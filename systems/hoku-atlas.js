@@ -1,7 +1,8 @@
 import {ROSTER} from '../characters/roster.js';
-import {drawFamilyActor} from './family-actor.js';
+import {drawFamilyActor,drawFramedFamilyActor} from './family-actor.js';
 import {saveStore,canonId} from './save.js';
 import {readWorld1Seals} from './world1-progress.js';
+import {WORLD1_ORDER} from './world1-rooms.js';
 import {world1SelectCards} from './world1-select.js';
 import {readKeepsakes} from './keepsakes.js';
 import {masteryOf} from './hero-mastery.js';
@@ -26,16 +27,25 @@ export function drawAtlasSky(c,w,h,t=0,hero='kilo',form=0,welcome=false){
  oval(c,ix,iy,iw,20,'#536d6c');oval(c,ix,iy-5,iw*.96,14,'#839b86');oval(c,ix,iy-5,iw*.68,9,'#a5b89b');
  for(const side of[-1,1]){const x=cx+side*iw*1.35,y=h*.62+side*20;oval(c,x,y,iw*.36,8,'#587975');c.fillStyle='#162b3c';c.beginPath();c.moveTo(x-iw*.35,y+2);c.lineTo(x+iw*.3,y+2);c.lineTo(x-side*iw*.08,y+28);c.closePath();c.fill();}
  const size=small?Math.min(130,w*.38):Math.min(h*.46,w*(welcome?.32:.48));
- drawFamilyActor(c,hero,cx,iy-8,size/60,time*60,{form,pose:'idle',performance:hero==='kilo'?'dance':undefined},reduced());
+ if(hero==='kilo')drawFamilyActor(c,hero,cx,iy-8,size/60,time*60,{form,pose:'idle',performance:'dance'},reduced());
+ else drawFramedFamilyActor(c,hero,cx,iy+4,w*.80,iy-h*.10,size/60,time*60,{form,pose:'idle'},reduced());
  if(welcome&&w>650){drawFamilyActor(c,'stitcho',cx-iw*1.4,h*.62-6,Math.min(h*.19,100)/60,time*60,{form:0},reduced());drawFamilyActor(c,'chispin',cx+iw*1.35,h*.65-8,Math.min(h*.19,100)/60,time*60,{form:0},reduced());}
 }
-const pads=new WeakMap();
+let padState={};
 function pollGamepad(root){
- let pad;try{pad=[...navigator.getGamepads()].find(p=>p?.connected);}catch{return;}if(!pad)return;
- if(!root)return;const intent=atlasGamepadIntent(pad,pads.get(root));pads.set(root,intent.state);
+ let pad;
+ try{pad=[...navigator.getGamepads()].find(p=>p?.connected);}catch{return;}
+ if(!pad){padState={};return;}
+ if(!root)return;
+ const intent=atlasGamepadIntent(pad,padState);
+ padState=intent.state;
  const dialog=root.querySelector('dialog[open]'),scope=dialog||root;
  const controls=[...scope.querySelectorAll('button:not([disabled]),a[href],summary')].filter(n=>n.getClientRects().length&&!n.closest('[hidden]')&&(!n.closest('dialog')||n.closest('dialog').open));
- if(intent.move&&controls.length){const i=controls.indexOf(document.activeElement);controls[(i+intent.move+controls.length)%controls.length].focus();}
+ if(intent.move&&controls.length){
+  const i=controls.indexOf(document.activeElement);
+  const next=i<0?(intent.move>0?0:controls.length-1):(i+intent.move+controls.length)%controls.length;
+  controls[next].focus();
+ }
  if(intent.confirm&&controls.includes(document.activeElement))document.activeElement.click();
  if(intent.back){if(dialog)dialog.close();else root.querySelector('.atlas-back')?.click();}
 }
@@ -46,14 +56,37 @@ export function mountAtlasWelcome(el,finish){
  const saved=saveStore.read(),valid=saved&&ROSTER.some(r=>r.id===canonId(saved.id));
  el.className='show ready atlas-welcome';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Ohana · Atlas de Hoku');el.setAttribute('aria-hidden','false');
  document.body.classList.remove('intro-complete');document.body.classList.add('intro-playing');
- el.innerHTML=`<canvas class="atlas-welcome-sky" aria-hidden="true"></canvas><div class="atlas-welcome-copy"><a class="atlas-signature" href="https://gracianb.github.io/GracianB/" target="_blank" rel="noopener">GB <span>PLAY / OHANA</span></a><p class="atlas-eyebrow">DIEZ VOCES. UN MUNDO POR DESCUBRIR.</p><h1>OHA<span>NA</span><i>Un lugar al que volver.</i></h1><p class="atlas-welcome-lead">Elige tu héroe. Encuentra tu camino.<br>Que nadie se quede atrás.</p><div class="atlas-welcome-actions"><button class="atlas-primary oi-enter" type="button">Preparar aventura <span>→</span></button>${valid?'<button class="atlas-resume" type="button">Continuar tu historia <span>→</span></button>':''}<button class="atlas-online" type="button">2 jugadores <span>→</span></button></div><div class="atlas-welcome-minor"><button type="button" data-welcome="story">Ver la historia</button><button type="button" data-welcome="album">Colección</button><button type="button" data-welcome="settings">Ajustes</button></div><p class="atlas-edition">ISLA HOKU <span>✦</span> LA RUTA DE LOS DIEZ</p></div><dialog class="atlas-dialog atlas-modes"><button class="atlas-dialog-close" aria-label="Cerrar multijugador">×</button><p class="atlas-eyebrow">MEJOR EN COMPAÑÍA</p><h2>Dos formas de jugar juntos.</h2>${online()}<p class="atlas-muted">Crea una sala o entra con el código de tu amigo.</p></dialog>`;
+ el.innerHTML=`
+  <canvas class="atlas-welcome-sky" aria-hidden="true"></canvas>
+  <div class="atlas-welcome-copy">
+   <a class="atlas-signature" href="https://gracianb.github.io/GracianB/" target="_blank" rel="noopener">GB <span>PLAY / OHANA</span></a>
+   <p class="atlas-eyebrow">ISLA HOKU</p>
+   <h1>OHA<span>NA</span><i>Un lugar al que volver.</i></h1>
+   <p class="atlas-welcome-lead">Elige entre ${ROSTER.length} héroes y recupera los ${WORLD1_ORDER.length} sellos de la isla.</p>
+   <div class="atlas-welcome-actions">
+    ${valid?'<button class="atlas-primary atlas-resume" type="button">Continuar tu historia <span>→</span></button>':''}
+    <button class="${valid?'atlas-secondary':'atlas-primary'} oi-enter" type="button">Preparar aventura <span>→</span></button>
+    <button class="atlas-online" type="button">2 jugadores <span>→</span></button>
+   </div>
+   <div class="atlas-welcome-minor">
+    <button type="button" data-welcome="story">Ver la historia</button>
+    <button type="button" data-welcome="album">Colección</button>
+    <button type="button" data-welcome="settings">Ajustes</button>
+   </div>
+  </div>
+  <dialog class="atlas-dialog atlas-modes">
+   <button class="atlas-dialog-close" aria-label="Cerrar multijugador">×</button>
+   <h2>Jugar en compañía</h2>${online()}
+   <p class="atlas-muted">Crea una sala o entra con el código de tu amigo.</p>
+  </dialog>`;
  const stop=animate(el.querySelector('canvas'),(c,w,h,t)=>drawAtlasSky(c,w,h,t,'kilo',0,true),()=>el.isConnected&&el.classList.contains('show'));
  let done=false;const close=(action='play')=>{if(done)return;done=true;stop();removeEventListener('keydown',keys,true);finish();el.remove();dispatchEvent(new CustomEvent('ohana-atlas-open',{detail:{action}}));if(action==='resume')dispatchEvent(new Event('ohana-atlas-continue'));};
- const keys=e=>{if(el.querySelector('dialog[open]'))return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}else if(e.key==='Enter'&&!e.target.closest('button,a')){e.preventDefault();e.stopImmediatePropagation();close();}else trap(el,e);};addEventListener('keydown',keys,true);
+ const primary=el.querySelector('.atlas-primary');
+ const keys=e=>{if(el.querySelector('dialog[open]'))return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}else if(e.key==='Enter'&&!e.target.closest('button,a')){e.preventDefault();e.stopImmediatePropagation();primary.click();}else trap(el,e);};addEventListener('keydown',keys,true);
  el.querySelector('.oi-enter').onclick=()=>close();el.querySelector('.atlas-resume')?.addEventListener('click',()=>close('resume'));
  const modes=el.querySelector('dialog');el.querySelector('.atlas-online').onclick=()=>modes.showModal();el.querySelector('.atlas-dialog-close').onclick=()=>modes.close();
  for(const b of el.querySelectorAll('[data-welcome]'))b.onclick=()=>close(b.dataset.welcome);
- el.querySelector('.oi-enter').focus({preventScroll:true});
+ primary.focus({preventScroll:true});
 }
 export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,document:doc=globalThis.document}={}){
  const menu=doc.getElementById('char-select');if(!menu||doc.getElementById('hoku-atlas'))return;
@@ -61,7 +94,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
  const host=doc.createElement('section');host.id='hoku-atlas';host.setAttribute('aria-label','Prepara tu aventura en el Atlas de Hoku');
  host.innerHTML=`<header class="atlas-header"><button type="button" class="atlas-home" aria-label="Volver a la portada">OHANA <span>ATLAS DE HOKU</span></button><nav aria-label="Opciones del Atlas"><button type="button" id="atlas-resume" hidden>↶ Continuar historia</button><button type="button" data-atlas-dialog="online">2 jugadores →</button><button type="button" data-atlas-action="album">Colección</button><button type="button" data-atlas-dialog="settings" aria-label="Ajustes">⚙</button></nav></header><nav class="atlas-steps" aria-label="Preparar aventura"><button type="button" data-atlas-step="0"><span>01</span> Personaje</button><button type="button" data-atlas-step="1"><span>02</span> Destino</button><button type="button" data-atlas-step="2"><span>03</span> Forma</button></nav><div class="atlas-main"><section class="atlas-stage-wrap"><canvas id="atlas-stage" role="img" aria-label="Tu héroe en una isla del Atlas"></canvas><div class="atlas-stage-caption"><span id="atlas-stage-index">01 / 10</span><span>UNA HISTORIA QUE EMPIEZA CONTIGO</span></div></section><section class="atlas-choice"><p class="atlas-eyebrow" id="atlas-kicker"></p><h2 id="atlas-title"></h2><p id="atlas-description"></p><div id="atlas-characters" class="atlas-panel"></div><div id="atlas-destinations" class="atlas-panel" hidden></div><div id="atlas-forms" class="atlas-panel" hidden></div><details id="atlas-details"><summary>Conocer a este héroe <span>+</span></summary><p id="atlas-mastery"></p><p id="atlas-form-name"></p></details><p id="atlas-feedback" role="status" aria-live="polite"></p></section></div><footer class="atlas-confirm"><button class="atlas-back" type="button">← Atrás</button><div class="atlas-summary"><strong id="atlas-summary-hero"></strong><span id="atlas-summary-route"></span></div><button type="button" class="atlas-primary" id="atlas-next">Elegir destino <span>→</span></button></footer><dialog class="atlas-dialog" id="atlas-online-dialog"><button type="button" class="atlas-dialog-close" aria-label="Cerrar multijugador">×</button><p class="atlas-eyebrow">MEJOR EN COMPAÑÍA</p><h2>Compartid la aventura.</h2>${online()}<p class="atlas-muted">El vestíbulo online permite crear sala, entrar con código y elegir héroes.</p></dialog><dialog class="atlas-dialog" id="atlas-settings-dialog"><button type="button" class="atlas-dialog-close" aria-label="Cerrar ajustes">×</button><p class="atlas-eyebrow">A TU MANERA</p><h2>Ajusta el viaje.</h2><p>Dificultad</p><div id="atlas-difficulty"></div><button type="button" class="atlas-setting" id="atlas-sound">Activar / desactivar sonido</button><button type="button" class="atlas-setting" id="atlas-memory" hidden>La constelación familiar</button><button type="button" class="atlas-setting" id="atlas-story">Ver la historia de Ohana</button></dialog>`;
  menu.append(host);
- // Reuse the ten real buttons and their native selection contract, not Canvas hit targets.
+ // Reuse the roster's native buttons and their selection contract.
  const chars=doc.getElementById('chars');host.querySelector('#atlas-characters').append(chars);host.querySelector('#atlas-difficulty').append(doc.getElementById('difficulty'));
 
  for(const button of chars.querySelectorAll('.char-card')){
@@ -70,25 +103,39 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   const label=doc.createElement('span');label.className='atlas-hero-label';label.textContent=ROSTER.find(r=>r.id===id).name;button.append(label);
  }
  const $=id=>host.querySelector('#'+id);let hero=menu.dataset.hero||'kilo',room=hero==='ia'?'w1-yomi':'w1-'+hero,form=0,step=0,progress;
- const refresh=()=>{progress=atlasProgress(localStorage,saveStore.read(),readWorld1Seals());};refresh();
+ const refresh=()=>{progress=atlasProgress(localStorage,saveStore.read(),readWorld1Seals());};
  const cards=()=>world1SelectCards({seals:progress.seals,keepsakes:readKeepsakes()});
- function drawDestinations(){
-  $('atlas-destinations').innerHTML=cards().map((card,i)=>`<button type="button" class="atlas-destination ${card.room===room?'is-selected':''}" data-atlas-room="${card.room}" aria-pressed="${card.room===room}" ${card.unlocked?'':'aria-disabled="true"'}><span class="atlas-destination-number">${card.final?'✦':String(i+1).padStart(2,'0')}</span><span><strong>${card.roomName}</strong><small>${card.final?(card.unlocked?'Diez sellos reunidos':'Requiere los diez sellos'):card.sealed?'Sello recuperado':'Capítulo abierto'}</small></span><b aria-hidden="true">${card.final&&!card.unlocked?'◇':card.sealed?'✓':'→'}</b></button>`).join('');
+ function drawDestinations(destinations,sealCount){
+  const panel=$('atlas-destinations');
+  const focusedRoom=panel.contains(doc.activeElement)?doc.activeElement.dataset.atlasRoom:null;
+  panel.innerHTML=destinations.map((card,i)=>`<button type="button" class="atlas-destination ${card.room===room?'is-selected':''}" data-atlas-room="${card.room}" aria-pressed="${card.room===room}" ${card.unlocked?'':'aria-disabled="true"'}><span class="atlas-destination-number">${card.final?'✦':String(i+1).padStart(2,'0')}</span><span><strong>${card.roomName}</strong><small>${card.final?(card.unlocked?'Relevo de guardianes antes de Quimera':`Requiere los diez sellos · ${sealCount} / ${WORLD1_ORDER.length}`):card.sealed?'Sello recuperado':card.hero==='nacar'?'Capítulo opcional':`Capítulo de ${card.name}`}</small></span><b aria-hidden="true">${card.final&&!card.unlocked?'◇':card.sealed?'✓':'→'}</b></button>`).join('');
+  if(focusedRoom)panel.querySelector(`[data-atlas-room="${focusedRoom}"]`)?.focus({preventScroll:true});
  }
- function drawForms(){const d=ROSTER.find(r=>r.id===hero),max=atlasEarnedForm(hero,progress);$('atlas-forms').innerHTML=d.forms.map((f,i)=>`<button type="button" data-atlas-form="${i}" class="atlas-form ${i===form?'is-selected':''}" aria-pressed="${i===form}" ${i>max?'disabled':''}><span>${i>max?'◇':String(i+1).padStart(2,'0')}</span><strong>${f.name}</strong><small>${i>max?'Consíguela durante su aventura':i===0?'Tu primera forma':'Conseguida'}</small></button>`).join('');}
+ function drawForms(def,max){
+  const panel=$('atlas-forms');
+  const focusedForm=panel.contains(doc.activeElement)?doc.activeElement.dataset.atlasForm:null;
+  panel.innerHTML=def.forms.map((f,i)=>`<button type="button" data-atlas-form="${i}" class="atlas-form ${i===form?'is-selected':''}" aria-pressed="${i===form}" ${i>max?'disabled':''}><span>${i>max?'◇':String(i+1).padStart(2,'0')}</span><strong>${f.name}</strong><small>${i>max?'Consíguela durante su aventura':i===0?'Tu primera forma':'Conseguida'}</small></button>`).join('');
+  if(focusedForm!=null)panel.querySelector(`[data-atlas-form="${focusedForm}"]`)?.focus({preventScroll:true});
+ }
  function update(){
   refresh();$('atlas-memory').hidden=!localStorage.getItem('ohana-family-memory-v500');
-  const saved=saveStore.read();$('atlas-resume').hidden=!(saved&&ROSTER.some(r=>r.id===canonId(saved.id)));const def=ROSTER.find(r=>r.id===hero);form=Math.min(form,atlasEarnedForm(hero,progress));host.dataset.hero=hero;host.dataset.final=String(room==='w1-final');host.dataset.world='1';host.dataset.form=String(form);host.dataset.step=String(step);host.style.setProperty('--atlas-accent',def.color);
+  const saved=progress.save;
+  $('atlas-resume').hidden=!(saved&&ROSTER.some(r=>r.id===canonId(saved.id)));
+  const def=ROSTER.find(r=>r.id===hero),mastery=masteryOf(hero),max=atlasEarnedForm(hero,progress);
+  const destinations=cards(),destination=destinations.find(c=>c.room===room);
+  form=Math.min(form,max);host.dataset.hero=hero;host.dataset.final=String(room==='w1-final');host.dataset.world='1';host.dataset.form=String(form);host.dataset.step=String(step);host.style.setProperty('--atlas-accent',def.color);
   for(const button of host.querySelectorAll('[data-atlas-step]')){const active=Number(button.dataset.atlasStep)===step;button.setAttribute('aria-current',active?'step':'false');button.classList.toggle('is-current',active);}
   $('atlas-characters').hidden=step!==0;$('atlas-destinations').hidden=step!==1;$('atlas-forms').hidden=step!==2;
-  $('atlas-kicker').textContent=['LA FAMILIA','TU PRÓXIMA HISTORIA','LO QUE HAS CONSEGUIDO'][step];
+  $('atlas-kicker').textContent=[mastery.name,'Destino',`${max+1} de ${def.forms.length} formas disponibles`][step];
   $('atlas-title').textContent=step===0?def.name:step===1?'Elige tu rumbo.':'Tu forma de jugar.';
-  $('atlas-description').textContent=step===0?masteryOf(hero).desc:step===1?'Cada isla tiene su héroe y su propia manera de despertar.':'Selecciona una evolución conseguida. Las demás te esperan en la aventura.';
+  $('atlas-description').textContent=step===0?mastery.desc:step===1?'Elige un capítulo. El Corazón de Ohana se abre con los diez sellos.':room==='w1-final'?'Cada héroe combate contra su guardián. Al reunir los diez recuerdos, elige quién desafía a Quimera.':'Elige con qué forma empezar este capítulo.';
   $('atlas-stage-index').textContent=String(ROSTER.indexOf(def)+1).padStart(2,'0')+' / '+ROSTER.length;$('atlas-stage').setAttribute('aria-label',def.name+' · '+def.forms[form].name+' · personaje animado real');
-  $('atlas-summary-hero').textContent=def.name+' · '+def.forms[form].name;$('atlas-summary-route').textContent=cards().find(c=>c.room===room)?.roomName||'';
-  $('atlas-next').innerHTML=(step===0?'Elegir destino':step===1?'Elegir forma':'Entrar en '+(cards().find(c=>c.room===room)?.roomName||'su capítulo'))+' <span>→</span>';
-  $('atlas-mastery').textContent=masteryOf(hero).name+' · '+masteryOf(hero).desc;$('atlas-form-name').textContent=def.forms[form].name;
-  $('atlas-details').hidden=step===1;drawDestinations();drawForms();
+  $('atlas-summary-hero').textContent=def.name+' · '+def.forms[form].name;$('atlas-summary-route').textContent=destination?.roomName||'';
+  $('atlas-next').innerHTML=(step===0?'Elegir destino':step===1?'Elegir forma':'Entrar en '+(destination?.roomName||'su capítulo'))+' <span>→</span>';
+  $('atlas-mastery').textContent=`Destino · ${destination?.roomName||''}`;$('atlas-form-name').textContent=def.forms[form].name;
+  $('atlas-details').hidden=step===1;
+  drawDestinations(destinations,progress.seals.length);
+  drawForms(def,max);
  }
  function choose(id){if(!ROSTER.some(r=>r.id===id))return;hero=id;room=hero==='ia'?'w1-yomi':'w1-'+hero;form=0;select?.(id);update();}
  const external=e=>{if(e.detail?.id&&e.detail.id!==hero)choose(e.detail.id);};addEventListener('ohana-title-hero',external);
@@ -104,7 +151,10 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
  $('atlas-memory').onclick=()=>{$('atlas-settings-dialog').close();doc.getElementById('btn-family-memory')?.click();};
  $('atlas-resume').onclick=()=>{if(!$('atlas-resume').hidden)onContinue?.();};
  $('atlas-sound').onclick=()=>doc.getElementById('btn-mute')?.click();$('atlas-story').onclick=()=>{$('atlas-settings-dialog').close();onStory?.();};
- const open=e=>{refresh();update();if(e.detail?.action==='story')onStory?.();else if(e.detail?.action==='settings')$('atlas-settings-dialog').showModal();else if(e.detail?.action==='album')doc.getElementById('btn-festival-title')?.click();else host.querySelector('#chars-grid .selected')?.focus({preventScroll:true});};addEventListener('ohana-atlas-open',open);addEventListener('ohana-atlas-continue',()=>onContinue?.());
+ const open=e=>{update();if(e.detail?.action==='story')onStory?.();else if(e.detail?.action==='settings')$('atlas-settings-dialog').showModal();else if(e.detail?.action==='album')doc.getElementById('btn-festival-title')?.click();else host.querySelector('#chars-grid .selected')?.focus({preventScroll:true});};
+ const resume=()=>onContinue?.();
+ addEventListener('ohana-atlas-open',open);
+ addEventListener('ohana-atlas-continue',resume);
  // Native buttons provide keyboard and assistive-technology activation. Arrows
  // navigate within a group; selecting never doubles as starting the adventure.
  host.addEventListener('keydown',e=>{
@@ -113,11 +163,14 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
    const group=e.target.closest('#chars-grid,#atlas-destinations,#atlas-forms,.atlas-steps');if(!group)return;
    const buttons=[...group.querySelectorAll('button:not([disabled])')],i=buttons.indexOf(e.target.closest('button'));if(i<0)return;
-   const n=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)+buttons.length)%buttons.length;
+   const vertical=e.key==='ArrowUp'||e.key==='ArrowDown';
+   const columns=group.id==='chars-grid'?getComputedStyle(group).gridTemplateColumns.split(' ').length:1;
+   const stride=vertical?columns:1;
+   const n=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-stride:stride)+buttons.length)%buttons.length;
    e.preventDefault();e.stopImmediatePropagation();buttons[n].focus();if(group.id==='chars-grid')buttons[n].click();
   }
  },true);
  const stop=animate($('atlas-stage'),(c,w,h,t)=>{drawAtlasSky(c,w,h,t,hero,form);const cv=$('atlas-stage');cv.dataset.paintedHero=hero;cv.dataset.paintedForm=String(form);},()=>menuPaintAllowedInDocument(doc));
- const observer=new MutationObserver(()=>{if(menuPaintAllowedInDocument(doc)){refresh();update();}});observer.observe(doc.body,{attributes:true,attributeFilter:['class']});update();
- return {choose,destroy(){stop();observer.disconnect();removeEventListener('ohana-title-hero',external);removeEventListener('ohana-atlas-open',open);host.remove();}};
+ const observer=new MutationObserver(()=>{if(menuPaintAllowedInDocument(doc))update();});observer.observe(doc.body,{attributes:true,attributeFilter:['class']});update();
+ return {choose,destroy(){stop();observer.disconnect();removeEventListener('ohana-title-hero',external);removeEventListener('ohana-atlas-open',open);removeEventListener('ohana-atlas-continue',resume);host.remove();}};
 }

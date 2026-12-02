@@ -1114,7 +1114,12 @@ if (P.strings > 0.05) {
 }
 
 slicePath(ctx, F, tipY);
-ctx.fillStyle = c.cheese; // V370: flat cheese + highlight band, no per-frame gradient
+const baked=ctx.createLinearGradient(-W*.36,F.top,W*.38,tipY);
+baked.addColorStop(0,f===4?'#ffd384':'#fff2b9');
+baked.addColorStop(.32,c.cheese);
+baked.addColorStop(.72,c.cheese);
+baked.addColorStop(1,f===4?'#ba431e':'#cc842f');
+ctx.fillStyle = baked;
 ctx.fill();
 
 ctx.save();
@@ -1146,8 +1151,12 @@ for (let i = 0; i < 6; i++) {
 
 ctx.fillStyle = R.alpha(R.lighten(c.cheese, f === 4 ? 0.62 : 0.35), 0.55);
 ctx.beginPath(); ctx.ellipse(-W * 0.14, F.top + 16, W * 0.16, -F.top * 0.28, -0.25, 0, TAU); ctx.fill();
-ctx.fillStyle = "rgba(120,40,0,0.16)";
-ctx.fillRect(W * 0.22, F.top - 10, W, -F.top + 10);
+for(let i=0;i<10;i++){
+  const [bx,by]=uv(F,tipY,frac(i*.618)*1.46-.74,.17+frac(i*.382)*.70);
+  const bubble=1.3+(i%4)*.35;
+  ctx.fillStyle=f===4?'#7f2c1e70':'#a54b255e';
+  ctx.beginPath();ctx.ellipse(bx,by,bubble,bubble*.48,-.4,0,TAU);ctx.fill();
+}
 
 R.shine(ctx, -W * 0.28, F.top + 14, 5.5, 2.5, 0.62);
 if (f === 4) {

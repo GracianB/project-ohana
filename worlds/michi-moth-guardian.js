@@ -26,8 +26,20 @@ export function drawMichiMothGuardian(c,e,cam,t,reduced,lantern){
  }
  oval(c,0,-70,21,46,'#3c5264');oval(c,0,-112+breath,25,23,'#c6c9b4');
  for(let j=0;j<7;j++)line(c,'#c7d1bd',2,()=>{const xx=(j-3)*6;c.moveTo(xx,-119);c.lineTo(xx-2,-133-Math.abs(j-3)*2);});
- for(const side of[-1,1]){oval(c,side*9,-114+breath,5,8,'#283347',side*.14);oval(c,side*9+1,-117+breath,1.8,2.8,'#fff1cc');}
- line(c,'#697d88',1,()=>{c.moveTo(-4,-102+breath);c.quadraticCurveTo(0,-98+breath,4,-102+breath);});
+ const faceY=-114+breath;
+ oval(c,0,faceY+1,19,14,rest?'#e7e2bb':'#e5d1b3');
+ for(const side of[-1,1]){
+  const x=side*9;
+  if(rest){
+   line(c,'#2c3548',2.4,()=>{c.moveTo(x-3,faceY);c.quadraticCurveTo(x,faceY+3,x+3,faceY);});
+  }else{
+   oval(c,x,faceY,warn?4.7:5.4,warn?5.4:7.3,'#283347',side*.14);
+   oval(c,x+1,faceY-2.6,1.8,2.4,active?'#ffe9b0':'#fff4d4');
+   if(warn)line(c,'#493f4a',2,()=>{c.moveTo(x+side*5,faceY-8);c.lineTo(x-side*4,faceY-5);});
+  }
+ }
+ if(active)oval(c,0,faceY+10,4,3.8,'#393548');
+ else line(c,'#393548',1.7,()=>{c.moveTo(-4,faceY+9);c.quadraticCurveTo(0,faceY+(rest?14:7),4,faceY+9);});
  lantern(c,0,-47,rest,time,true,reduced);
  if(rest){c.globalAlpha=.16;oval(c,0,-49,37,44,'#ffe2aa');c.globalAlpha=1;}
  c.restore();

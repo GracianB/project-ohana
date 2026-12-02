@@ -152,6 +152,11 @@ function drawMichiMythic(ctx,pose,r,f){
   // A single joined cheek/muzzle surface reads frontally around a centered nose.
   shape(muzzle,()=>{ctx.moveTo(-17,7);ctx.quadraticCurveTo(-10,-1,-1,8);ctx.quadraticCurveTo(8,0,19,7);ctx.bezierCurveTo(24,17,14,23,2,22);ctx.bezierCurveTo(-11,22,-22,18,-17,7);},0);
   shape('#fff8f3',()=>{ctx.moveTo(-21,-11);ctx.quadraticCurveTo(-14,-25,1,-25);ctx.quadraticCurveTo(-8,-19,-12,-10);ctx.closePath();},0);
+  // Short fur tufts follow the cheek contour and preserve the face at small sizes.
+  for(const side of [-1,1]){
+   line(shadow,.78,()=>{ctx.moveTo(side*25,4);ctx.quadraticCurveTo(side*22,7,side*20,7);});
+   line('#fff3e3b8',.82,()=>{ctx.moveTo(side*24,12);ctx.quadraticCurveTo(side*21,14,side*17,15);});
+  }
   eye(-12,-3.5,8);eye(12,-3.5,8);
   oval(-20,10,3.5,1.45,'#efbbd4');oval(20,10,3.5,1.45,'#efbbd4');
   shape('#d995b0',()=>{ctx.moveTo(-2,9);ctx.quadraticCurveTo(1,7,5,9);ctx.quadraticCurveTo(4,12,1,12);ctx.closePath();},.75);

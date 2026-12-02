@@ -1,5 +1,6 @@
 // V614 — Mercado Dorado de Frita: arte vectorial puro para 5 especies de comiditas,
 // géiseres de aceite burbujeante con premios dorados y atmósfera de festival diner.
+import {fritaLanding,fritaVentState} from './frita-yomi-chapters.js';
 const TAU = Math.PI * 2;
 
 function _rr(c, x, y, w, h, r = 4) {
@@ -189,6 +190,7 @@ export function drawFritaCreature(ctx, e, cam, t, reduced = false) {
 
 export function drawFritaVentV614(ctx, g, s, cam, done, t, reduced = false) {
  const x = s.x - cam.x, y = s.y - cam.y;
+ const state=fritaVentState(g.world1?.tick||0,s);
  ctx.save();
 
  // Rejilla / fosa de freidora industrial de acero inoxidable
@@ -201,8 +203,8 @@ export function drawFritaVentV614(ctx, g, s, cam, done, t, reduced = false) {
 
  // Chorro geotérmico / géiser de vapor dorado
  const cycle = reduced ? 0.7 : (t * 0.05 + s.id * 1.5) % 1;
- const h = 60 + Math.sin(cycle * Math.PI) * 45;
- ctx.fillStyle = 'rgba(255, 238, 88, 0.45)';
+ const h = (state==='ready'?60:15) + Math.sin(cycle * Math.PI) * (state==='ready'?45:12);
+ ctx.fillStyle = state==='ready'?'rgba(255, 238, 88, 0.45)':'rgba(233, 222, 190, 0.25)';
  ctx.beginPath();
  ctx.moveTo(x - 14, y - 6);
  ctx.quadraticCurveTo(x - 24, y - 6 - h * 0.5, x - 6, y - 6 - h);
@@ -242,10 +244,21 @@ export function drawFritaVentV614(ctx, g, s, cam, done, t, reduced = false) {
   ctx.restore();
  }
 
+ const landing=fritaLanding(g.roomDef,s);
+ if(landing&&(!done||g.world1?.launchedGeyser===s.id&&!g.player?.grounded)){
+  const lx=landing.x-cam.x,ly=landing.y-cam.y;
+  ctx.fillStyle='#392b31';ctx.fillRect(lx-34,ly-23,68,21);
+  ctx.strokeStyle='#fff0b9';ctx.lineWidth=2.5;
+  for(const side of [-1,1]){
+   ctx.beginPath();ctx.moveTo(lx+side*29,ly-19);ctx.lineTo(lx+side*29,ly-6);ctx.lineTo(lx+side*17,ly-6);ctx.stroke();
+  }
+  ctx.fillStyle='#fff0b9';ctx.font='600 12px sans-serif';ctx.textAlign='center';
+  ctx.fillText('↓',lx,ly-8);
+ }
  // Rótulo del géiser
  ctx.fillStyle = done ? '#c8e6c9' : '#ffe082';
  ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
- ctx.fillText(done ? `GÉISER ${s.id + 1} ACTIVO ✓` : `↑ GÉISER ${s.id + 1} · IMPULSO`, x, y - 36);
+ ctx.fillText(done?'PATATA RECOGIDA ✓':state==='ready'?'↑ LISTO · PISA':state==='warn'?'PREPÁRATE':'ESPERA LA RECARGA',x,y-36);
 
  ctx.restore();
 }

@@ -17,4 +17,20 @@ const MOVES=Object.freeze({
  discs:[['Doble reparto','Salta el disco bajo y deja pasar el alto.'],['Horno rasante','Una rueda baja rápida: salta cerca de su llegada.'],['Tijera del chef','Ruedas a dos alturas y una masa dirigida: cambia el ritmo.']],
  prism:[['Voz horizontal','El haz recuerda tu altura al avisar. Cambia de altura.'],['Eco de dos voces','Dos alturas fijadas: busca el espacio entre los haces.'],['Archivo sellado','Haz bajo y notas dirigidas: salta fuera de la línea marcada.']]
 });
-export function guardianTechnique(pattern,turn){const variant=Math.max(0,(turn-1)%3),[name,cue]=MOVES[pattern]?.[variant]||MOVES.prism[0];return {variant,name,cue};}
+const SIGNATURES=Object.freeze({
+ tide:['Compás partido','Salta la onda rápida. Habrá una segunda onda más lenta.'],
+ crossfire:['Agujas gemelas','Busca el hueco entre las dos agujas. El abanico llegará después.'],
+ lightning:['Trueno a destiempo','Primero caen los rayos exteriores. Sal del centro cuando se marque.'],
+ moons:['Luna quebrada','El primer abanico es ancho. Cambia de altura ante la segunda ráfaga.'],
+ charge:['Finta del alba','La onda sale primero. Cruza el corredor antes de que arranque el ciervo.'],
+ fire:['Dos braseros','Sal de las brasas laterales y esquiva la nota que apunta al centro.'],
+ quake:['Réplicas del fósil','Una onda precede al salto. Vuelve a saltar tras el aterrizaje.'],
+ geysers:['Tres tiempos de vapor','Dos chorros marcan los lados. El centro se abre al final.'],
+ discs:['Horno a dos pisos','Pasa bajo las ruedas altas. Salta cuando salga la tanda baja.'],
+ prism:['Cierre del archivo','Tres haces ocupan alturas distintas. Quédate entre las franjas.']
+});
+export function guardianTechnique(pattern,turn,signature=false){
+ const variant=signature?3:Math.max(0,(turn-1)%3);
+ const [name,cue]=(signature?SIGNATURES[pattern]:MOVES[pattern]?.[variant])||MOVES.prism[0];
+ return {variant,name,cue};
+}

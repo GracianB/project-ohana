@@ -6,11 +6,11 @@ import {drawStitchoPart,drawStitchoPartStation} from './stitcho-chapter-art-v607
 import {drawChispinRod} from './chispin-chapter-art-v608.js';
 import {drawCatMoonJelly,drawCatCrystalBridge} from './cat-chapter-art-v609.js';
 import {updateFinalGauntlet} from './final-gauntlet.js';
-import {finalRitualObjective} from './final-ritual.js';
+import {finalRitualObjective,IA_OBSERVATORY_SEAL} from './final-ritual.js';
 import {KEEPSAKES} from './keepsakes.js';
 import {enterExpedition,updateExpedition,expeditionReady,expeditionObjective,drawExpedition} from './chapter-expedition-v2.js';
-import {fritaVentState,noteFritaLaunch,yomiNodeState,drawFritaVent,drawYomiTerminal} from './frita-yomi-chapters.js';
-import {pizzaOvens,nearestPizzaOven,notePizzaBake,PIZZA_ROUTE_TICKS,drawPizzaChapter,drawPizzaOven,drawPizzaCustomer} from './pizza-chapter.js';
+import {fritaLanding,fritaVentState,noteFritaLaunch,yomiNodeState,drawFritaVent,drawYomiTerminal} from './frita-yomi-chapters.js';
+import {pizzaOvens,nearestPizzaOven,pizzaRoute,notePizzaBake,PIZZA_ROUTE_TICKS,drawPizzaChapter,drawPizzaOven,drawPizzaCustomer} from './pizza-chapter.js';
 import {drawPizzaOvenV615,drawPizzaGuestV615,drawPizzaAtmosphere} from './pizza-chapter-art-v615.js';
 import {drawFritaVentV614,drawFritaAtmosphere} from './frita-chapter-art-v614.js';
 import {drawYomiTerminalV616,drawYomiAtmosphere} from './yomi-chapter-art-v616.js';
@@ -143,6 +143,11 @@ export function world1NextObjective(g) {
   if(r?.growthChapter==='dragon'){const dgo=dragonObjective(g);if(dgo)return dgo;}
   if(r?.growthChapter==='dino'){const dno=dinoObjective(g);if(dno)return dno;}
   if (w.sealed) return { x: r.width - 80, y: r.seal?.altar?.y || 1134, label: "Salida del este", action: "Sigue hacia la siguiente sala" };
+  const launched=r.fritaChapter&&!p.grounded&&w.stations.find(s=>s.id===w.launchedGeyser);
+  if(launched?.done){
+    const landing=fritaLanding(r,launched);
+    if(landing)return {...landing,label:'Aterrizaje',action:'Vuelve a la marca del suelo.'};
+  }
   if(kiloGuardianRequired(g)&&w.stations.every(s=>s.done))return {x:(KILO_CHAPTER_ARENA.left+KILO_CHAPTER_ARENA.right)/2,y:KILO_CHAPTER_ARENA.floor,label:'Tambor del Claro',action:'Las cuatro notas están listas · vence al guardián. Salta sus ondas y ataca cuando se recupere.'};
   const workshopGoal=stitchoObjective(g)||chispinObjective(g)||catObjective(g)||nextChapterObjective(g);if(workshopGoal)return workshopGoal;
   const remaining = w.stations.filter(s => !s.done && s.kind !== "oven");
@@ -154,12 +159,27 @@ export function world1NextObjective(g) {
     else { label = "Pieza de la nave"; action = "Recógela y llévala a su taller"; }
   } else if (w.kind === "reparto") {
     if (w.carry === "pizza") { label = "Cliente esperando"; action = "Entrega la pizza caliente · quedan " + Math.max(0, Math.ceil((w.pizzaUntil - w.tick) / 60)) + " s"; }
-    else { target = g.roomDef?.pizzaChapter?nearestPizzaOven(g):w.stations.find(s => s.kind === "oven"); label = "Horno"; action = "Recoge una pizza para el próximo cliente"; }
+    else {
+      target = r.pizzaChapter?nearestPizzaOven(g):w.stations.find(s => s.kind === "oven");
+      label = "Horno";
+      const route=pizzaRoute(g,target);
+      const crossings=route?.gaps? ` · ${route.gaps} ${route.gaps===1?'hueco':'huecos'} por suelo`:'';
+      action=route?`Cliente ${route.customer.id} al ${route.direction}${crossings}. Despeja el camino antes de recoger.`:"Recoge una pizza para el próximo cliente";
+    }
   } else if (w.kind === "cadena") { label = "Antena " + ((target?.id ?? 0) + 1); action = "Acércate o golpéala · la conexión se conserva"; }
   else if (w.kind === "geiseres") {
+    if(launched&&!launched.done)target=launched;
     const inFlight = target && !p.grounded && w.launchedGeyser === target.id;
     label = inFlight ? "Patata dorada" : "Géiser de aceite";
     action = inFlight ? "Dirige el vuelo hacia la patata" : "Pisa el géiser: te impulsa hasta la patata";
+    if(r.fritaChapter&&target){
+      const direction=target.prize.x>target.x?'derecha':'izquierda';
+      if(inFlight)action+=w.fritaSteered?". Busca la marca de aterrizaje al bajar.":" · J permite una corrección.";
+      else {
+        const state=fritaVentState(w.tick,target);
+        action=state==='ready'?`Pisa el géiser y dirígete a la ${direction}.`:`Espera a que el géiser esté listo. La patata queda a la ${direction}.`;
+      }
+    }
     if (inFlight) target = target.prize;
   }
   else if (w.kind === "prismas") label = "Prisma " + ["I","II","III"][w.order];
@@ -224,6 +244,11 @@ export function awardSeal(g) {
   if (p) { p.health = Math.min(p.maxHealth || p.health, (p.health || 0) + 25); p.xp = (p.xp || 0) + 3; }
   w.cinema = { t: 0, max: g.reduceMotion ? 90 : 200, kicker: "Sello despertado · " + w.stations.length + " ecos", title: "SELLO DE " + heroName(w.hero).toUpperCase(), line: WORLD1_ROOM_STORY[w.hero].seal, color: WORLD1_THEMES[w.hero].color, seal: true };
   g.flash = Math.max(g.flash || 0, g.reduceMotion ? 3 : 12); g.flashColor = WORLD1_THEMES[w.hero].color;
+  if(!g.onlineAdventure&&w.hero==='yomi'&&p?.id==='ia'){
+    g.secrets||={};
+    g.secrets[w.room]||=[];
+    if(!g.secrets[w.room].includes(IA_OBSERVATORY_SEAL))g.secrets[w.room].push(IA_OBSERVATORY_SEAL);
+  }
   g.onWorld1Beat?.("seal", w.hero);
   g.save?.();
   return true;
@@ -274,7 +299,7 @@ export function updateWorld1(g,hurt) {
       // A network is restored antenna by antenna, not erased by a hidden race.
       // Contact and the existing attack verbs both work for every hero/form.
       for (const antenna of w.stations) {
-        if (!antenna.done && (near(p, antenna.x, antenna.y - 40, Math.max(58, p.w / 2 + 20), 100) || playerAttacking(g, antenna, 120))) {
+        if (!antenna.done && (antenna.chispinJ || near(p, antenna.x, antenna.y - 40, Math.max(58, p.w / 2 + 20), 100) || playerAttacking(g, antenna, 120))) {
           w.order++;
           complete(g, antenna, "ANTENA CONECTADA");
         }

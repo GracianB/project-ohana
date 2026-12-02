@@ -28,7 +28,7 @@ export function dinoLanding(g, s) {
  if (!enough) {
   if (!s.warnAt || w.tick - s.warnAt > 90) {
    s.warnAt = w.tick;
-   g.nums?.add?.(s.x, s.y - 80, 'SUBE MÁS · USA LA CORNISA', '#fff0bd', true);
+   g.nums?.add?.(s.x, s.y - 80, `CAÍDA ${Math.max(0,Math.floor(height))}/${s.dropHeight||40} · SUBE A LA CORNISA`, '#fff0bd', true);
   }
   return false;
  }
@@ -36,7 +36,8 @@ export function dinoLanding(g, s) {
  w.dinoImpact = { x: s.x, t: 32, height };
  // A deliberate impact opens nearby formations, without bypassing boss armour.
  for (const e of g.enemies || []) {
-  if (!e.miniBoss && !e.boss && e.hp > 0 && Math.abs(e.x + e.w / 2 - s.x) < 280) {
+  if (!e.miniBoss && !e.boss && e.hp > 0 &&
+      Math.abs(e.x + e.w / 2 - s.x) < 280 && Math.abs(e.y + e.h - s.y) <= 65) {
    e.stun = Math.max(e.stun || 0, 25);
    e._shieldFacing = 0;
    e._guardBreak = Math.max(e._guardBreak || 0, 45);
@@ -134,7 +135,7 @@ export function dinoObjective(g) {
   return {
    x: unlit.x, y: unlit.y,
    label: unlit.name || 'Fósil dormido',
-   action: `Sube a una cornisa alta y cae desde ${req}px (o pulsa K en el aire) para despertar la placa fósil.`
+   action: `Cae desde ${req}px o más. Sube a la cornisa y, una vez arriba, usa K si quieres acelerar la caída.`
   };
  }
  if (stations.every(s => s.done)) {

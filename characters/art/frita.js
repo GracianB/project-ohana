@@ -128,6 +128,14 @@ for (let i = 0; i < nd; i++) {
     ctx.fillRect(p[0] - r * 0.4, p[1] - r * 0.4, 1.2, 1.2);
   }
 }
+// Cooked ridges follow the curved potato even in the dash or wall pose.
+for(const side of [-1,1]){
+ for(let i=0;i<3;i++){
+  const from=.18+i*.21;
+  strokeAlong(ctx,sp,w*(side*.25),from,from+.08,Math.max(.5,w*.06),
+    R.alpha(side<0?'#ffe6a3':'#c37936',opt.crisp?.6:.47));
+ }
+}
 if (opt.dipped > 0) {
   ctx.fillStyle = KETCHUP;
   ctx.globalAlpha = opt.dipped;

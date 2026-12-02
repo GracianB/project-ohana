@@ -255,20 +255,29 @@ function drawHead(ctx,F,f,col,glow,accent,mood,blink,look,t,pulse,faceY,sway,dro
   line(ctx,glow,.8);ctx.beginPath();ctx.moveTo(side*hw*.4,y+hh*.26);ctx.lineTo(side*(hw*.47+spread-2),y+hh*.12);ctx.stroke();
  }
  // Shell
- ctx.fillStyle=col[0];rrect(ctx,x,y,hw,hh,f===0?12:13);ctx.fill();line(ctx,LINE,3);ctx.stroke();
+ ctx.fillStyle=col[0];rrect(ctx,x,y,hw,hh,f===0?12:13);ctx.fill();line(ctx,LINE,2.65);ctx.stroke();
+ ctx.save();ctx.clip();
+ ctx.fillStyle=col[1];ctx.beginPath();ctx.moveTo(x+hw*.78,y);ctx.lineTo(x+hw,y);
+ ctx.lineTo(x+hw,y+hh);ctx.lineTo(x+hw*.56,y+hh);ctx.closePath();ctx.fill();
+ line(ctx,f>=3?'#fffbea':'#f8ffff',1.6);ctx.beginPath();
+ ctx.moveTo(x+5,y+hh*.56);ctx.quadraticCurveTo(x+5,y+3,x+hw*.37,y+3);
+ ctx.lineTo(x+hw*.64,y+3);ctx.stroke();ctx.restore();
  // back-side shade band
  ctx.save();ctx.globalAlpha=.55;ctx.fillStyle=col[1];ctx.beginPath();
  ctx.moveTo(x+4,y+hh-3);ctx.quadraticCurveTo(x+hw*.5,y+hh+1,x+hw-4,y+hh-3);ctx.lineTo(x+hw-6,y+hh-6);ctx.quadraticCurveTo(x+hw*.5,y+hh-3,x+6,y+hh-6);ctx.closePath();ctx.fill();ctx.restore();
  // Visor screen
  const vx=x+4.5,vy=y+4.5,vw=hw-9,vh=hh-9.5;
  ctx.fillStyle=f===4?INDIGO:SCREEN;rrect(ctx,vx,vy,vw,vh,f===0?8:9);ctx.fill();
+ ctx.save();ctx.clip();ctx.fillStyle=f===4?'#51477962':'#37587785';ctx.beginPath();
+ ctx.moveTo(vx,vy+vh*.67);ctx.quadraticCurveTo(vx+vw*.45,vy+vh*.24,vx+vw,vy+vh*.19);
+ ctx.lineTo(vx+vw,vy);ctx.lineTo(vx,vy);ctx.closePath();ctx.fill();ctx.restore();
  line(ctx,"#3a4a8a",1.2);ctx.stroke();
  if(f===4){
   // F4's face is a pocket of night sky.
   for(let i=0;i<9;i++){const sx=vx+3+hn(i)*(vw-6),sy=vy+2+hn(i+30)*(vh-4);ctx.save();ctx.globalAlpha=.45+.4*((Math.sin(t*.06+i*1.7)+1)/2);ellipse(ctx,sx,sy,.7,.7,"#fff6d8");ctx.restore();}
  }
- // gloss (flat, not a gradient)
- ctx.save();ctx.globalAlpha=.22;ctx.fillStyle="#ffffff";ctx.beginPath();
+ // Muted reflection leaves the signal eyes as the brightest features.
+ ctx.save();ctx.globalAlpha=.11;ctx.fillStyle="#ffffff";ctx.beginPath();
  ctx.moveTo(vx+3,vy+vh*.62);ctx.lineTo(vx+vw*.38,vy+1.5);ctx.lineTo(vx+vw*.52,vy+1.5);ctx.lineTo(vx+vw*.18,vy+vh*.75);ctx.closePath();ctx.fill();ctx.restore();
  // scanline cursor drifting down the screen (stops in reduced motion; t=0)
  ctx.save();ctx.globalAlpha=.16;ctx.fillStyle=glow;ctx.fillRect(vx+2,vy+((t*.35)%vh),vw-4,1.2);ctx.restore();

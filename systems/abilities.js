@@ -1,3 +1,4 @@
+import { addHeroImpact,combatTier } from './combat-fx.js';
 import {drawSanctuaryYarn,drawSanctuaryPurr} from './michi-sanctuary-spells.js';
 import {HERO_IDENTITY} from '../characters/identity-v2.js';
 import {showBlockedHit} from './combat-feedback.js';
@@ -1138,6 +1139,7 @@ if (o.nums !== false) g.nums.add(cx(e) - 4, e.y, crit ? d + "!" : "" + d, crit ?
 addCombo(g, 1);
 g.comboT = 480;
 addScore(g, 10 * g.combo);
+addHeroImpact(g,e,{color:o.color,dir:Math.sign(o.kx||0),tier:combatTier(g.combo,crit),impactHero:o.impactHero});
 g.fx.emit(cx(e), cy(e), { color: o.color || "#fff", count: o.parts ?? (crit ? 14 : 8), size: crit ? 4 : 3, up: 1.2, star: !!crit });
 
 if (g.player) addPlayerXp(g.player, Number.isFinite(o.xp) ? o.xp : 2);

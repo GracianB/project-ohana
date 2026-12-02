@@ -1,5 +1,6 @@
 // One clean save, one page, physical controls from Kilo to the ending.
 // No loadRoom, setPlayer, setEvo, setInvulnerable or seal/XP/win mutation.
+// OHANA_CAMPAIGN_RESUME=1 restores the previous run's last earned chapter save.
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {chromium} from 'playwright';import {startServer} from './server.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
@@ -10,10 +11,19 @@ const server=await startServer(0);let browser;
 try{
  browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{});
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],journal=[];
+ const resume=process.env.OHANA_CAMPAIGN_RESUME==='1';
+ if(resume){
+  const progress=JSON.parse(await fs.readFile('test-results/v600/campaign-progress.json','utf8'));
+  const storage=JSON.parse(await fs.readFile('test-results/v600/campaign-checkpoint-storage.json','utf8'));
+  journal.push(...progress.journal);
+  const items=storage.origins[0]?.localStorage;
+  assert.ok(items?.some(item=>item.name==='ohana'),'resume requires an earned campaign checkpoint');
+  await page.addInitScript(items=>{for(const item of items)localStorage.setItem(item.name,item.value);},items);
+ }
  page.on('pageerror',e=>errors.push(e.message));await fs.mkdir('test-results/v600',{recursive:true});
  await page.clock.install({time:new Date('2026-10-25T12:00:00Z')});await page.clock.pauseAt(new Date('2026-10-25T12:00:01Z'));
  await page.goto(`http://127.0.0.1:${server.address().port}/?e2e=1`);
- await page.evaluate(()=>{localStorage.clear();localStorage.setItem('ohana-difficulty','normal');const e=window.__OHANA_E2E;e.setSeed(73);e.startWorld1('kilo');});
+ await page.evaluate(resume=>{if(resume)localStorage.setItem('ohana-resume','1');else localStorage.clear();localStorage.setItem('ohana-difficulty','normal');const e=window.__OHANA_E2E;e.setSeed(73);e.startWorld1('kilo');},resume);
  const state=()=>page.evaluate(()=>window.__OHANA_E2E.state());
  const step=async n=>{await advanceTerrainControls(page,n);await page.clock.runFor(16);return state();};
  const press=k=>page.keyboard.press(k),hold=k=>page.keyboard.down(k),release=k=>page.keyboard.up(k);
@@ -25,17 +35,16 @@ try{
  }
  let s=await step(600);await films();s=await state();
  const order=await page.evaluate(async()=>(await import('/systems/world1-rooms.js')).WORLD1_ORDER);
- for(const [chapter,hero] of order.entries()){
+ for(const [chapter,hero] of [...order.entries()].slice(journal.length)){
   assert.equal(s.roomId,'w1-'+hero);assert.equal(s.hero,hero);assert.equal(s.evo,0,'each new chapter starts baby');
   const expeditionNodes=await page.evaluate(async hero=>(await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-'+hero].expedition?.nodes||[],hero);
   const allStations=await page.evaluate(async hero=>(await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-'+hero].seal.stations,hero);
   const stations=hero==='pizza'?allStations.filter(q=>q.kind==='guest'):allStations;
-  // Michi has a genuine multi-level sanctuary. Its arches, not a direct X
-  // sprint into a lower floor, are the legal route between earned faroles.
+  // Traverse level trails on foot and use the arches between floors.
   const michiRoom=hero==='cat'?await page.evaluate(async()=>{
    return (await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-cat'];
   }):null;
-  let michiZone='court';
+  let michiZone='court',lastMichiSample=null;
   const forms=new Set([0]);let deaths=0,iterations=0,minHp=s.hp,railRun=false;
   for(let i=0;i<7000&&!s.world1.sealed;i++){
    iterations=i;
@@ -128,7 +137,21 @@ try{
       s.world1.done,s.world1.sealed,expedition?.done.length||0);
     assert.ok(michiZone===destination||michiPassage,
       'Missing legal Michi passage '+michiZone+' → '+destination);
-    if(michiPassage){
+    if(michiPassage?.walkThrough){
+     const center=p.x+p.w/2,foot=p.y+p.h;
+     const garden=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
+     const bridge=michiRoom.michiSanctuary.garden.mechanisms.find(q=>q.kind==='bridge');
+     const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');
+     const arrival=michiZoneAtArrival(michiRoom,michiPassage);
+     target=needsBridge?bridge.x:michiPassage.toX;
+     if(needsBridge&&Math.abs(center-target)<55&&Math.abs(foot-bridge.floor)<80){
+      await press('e');s=await step(12);continue;
+     }
+     if(!needsBridge&&Math.abs(center-target)<100&&garden.zone===arrival){
+      michiZone=arrival;continue;
+     }
+     if(!needsBridge&&p.grounded&&Math.abs(center-target)>100)jump=true;
+    }else if(michiPassage){
      target=michiPassage.x;jump=false;
      const center=p.x+p.w/2,foot=p.y+p.h;
      if(michiShouldDescendToArch(p,michiPassage)){
@@ -146,6 +169,8 @@ try{
        s=arrived;continue;
       }
      }
+     if(Math.abs(center-michiPassage.x)<95&&foot>michiPassage.floor+70&&
+       (p.grounded||p.vy>=0&&p.jumps<p.maxJumps))jump=true;
     }
    }
    const dx=target-p.x-p.w/2;
@@ -173,28 +198,58 @@ try{
    }
    if(!station&&b?.phase==='warn'&&i%3===0)jump=true;
    if(jump)await hold('w');
-   if(!node&&p.grounded&&p.y<1000&&hero!=='cat')await hold('s');else await release('s');
+   const aboveMichiEcho=hero==='cat'&&node&&!michiPassage&&p.y+p.h/2<node.y-20&&Math.abs(dx)<180;
+   if(aboveMichiEcho||!node&&p.grounded&&p.y<1000&&hero!=='cat')await hold('s');else await release('s');
    s=await step(node&&jump?16:Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);
-   await release('d');await release('a');if(node&&hero==='kilo'){await release('w');await release('s');}if(jump){await release('w');s=await step(1);}
+   await release('d');await release('a');if(aboveMichiEcho)await release('s');if(node&&hero==='kilo'){await release('w');await release('s');}if(jump){await release('w');s=await step(1);}
    assert.equal(s.runtimeFaults,0,
      'First runtime exception '+JSON.stringify({hero,iteration:i,room:s.roomId,
        x:Math.round(s.player.x),evo:s.evo,phase:s.world1Cine,
        fault:s.lastRuntimeFault}));
-   if(i%150===0){await fs.writeFile('test-results/v600/campaign-debug.json',JSON.stringify({s,expedition,node}));await page.screenshot({path:'test-results/v600/campaign-current.png'});}
+   if(i%150===0){
+    const sample=JSON.stringify({x:Math.round(s.player.x),y:Math.round(s.player.y),done:s.world1.done,expedition:expedition?.done.length,boss:boss?.hp});
+    if(hero==='cat'){assert.notEqual(sample,lastMichiSample,'Michi pilot stalled: '+sample);lastMichiSample=sample;}
+    await fs.writeFile('test-results/v600/campaign-debug.json',JSON.stringify({s,expedition,node}));await page.screenshot({path:'test-results/v600/campaign-current.png'});
+   }
    if(i%150===0)console.log('CAMPAIGN',JSON.stringify({hero,i,x:Math.round(s.player.x),hp:s.hp,done:s.world1.done,evo:s.evo,boss:boss?.hp,expedition:expedition?.done.length,target:node?.id,y:Math.round(s.player.y)}));
   }
   assert.equal(s.world1.sealed,true,hero+' earned seal');assert.equal(s.world1.expedition?.done??0,expeditionNodes.length,'all authored Act II discoveries');if(hero==='kilo')assert.equal(s.world1.expedition,null,'Kilo instruments replace the generic Act II errands');assert.deepEqual([...forms].sort(),[0,1,2,3,4]);
   assert.deepEqual(s.world1Seals,order.slice(0,chapter+1),'one continuous earned seal inventory');
   journal.push({hero,deaths,forms:[...forms],minHp,iterations,sealCount:s.world1Seals.length,discoveries:s.world1.expedition?.done??0});
   await page.screenshot({path:`test-results/v600/campaign-${hero}-sealed.png`});await films();
+  if(hero==='cat'){
+   for(let i=0;i<380;i++){
+    const {zone}=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
+    if(zone==='return')break;
+    if(zone)michiZone=zone;
+    const passage=michiNextPassage(michiRoom,michiZone,'return',5,true,3);
+    assert.ok(passage,'Michi must have a physical route to the final boat');
+    const x=passage.walkThrough?passage.toX:passage.x;
+    const p=s.player,dx=x-p.x-p.w/2,foot=p.y+p.h;
+    const climb=foot>passage.floor+65&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps);
+    const keys=Math.abs(dx)>34?[dx>0?'d':'a']:[];
+    if(climb||passage.walkThrough&&p.grounded&&Math.abs(dx)>110)keys.push('w');
+    if(Math.abs(dx)<60&&foot<passage.floor-55)keys.push('s');
+    if(!passage.walkThrough&&Math.abs(dx)<49&&Math.abs(foot-passage.floor)<65)await press('e');
+    for(const key of keys)await hold(key);
+    s=await step(12);
+    for(const key of keys)await release(key);
+   }
+   assert.equal(await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().zone),'return');
+   await films();s=await state();
+  }
   for(let n=0;n<160&&s.roomId==='w1-'+hero;n++){await hold('d');s=await step(20);}await release('d');
   assert.notEqual(s.roomId,'w1-'+hero,'earned east exit crosses physically');await films();s=await state();
   await fs.writeFile('test-results/v600/campaign-progress.json',JSON.stringify({journal,current:s.roomId},null,2));
+  await page.context().storageState({path:'test-results/v600/campaign-checkpoint-storage.json'});
  }
- // Entering the Heart preserves Yomi, the tenth earned hero. The ritual,
- // not the east doorway, allows a deliberate fighter choice for Quimera.
+ // The doorway preserves the last fighter. When the ritual runs, the first
+ // mirror takes control of its own fighter before the deliberate Quimera choice.
  assert.equal(s.roomId,'w1-final');
- assert.equal(s.hero,order.at(-1),'final-room entry must preserve the last earned hero until the ritual');
+ if(s.gauntlet?.phase==='gathering'){
+  assert.equal(s.gauntlet.hero,order[0]);
+  assert.equal(s.hero,order[0],'the first active mirror assigns its own fighter');
+ }else assert.equal(s.hero,order.at(-1),'entry preserves the last fighter until the ritual activates');
  assert.equal(s.evo,4);
  const gauntlet=await playGauntlet(page);s=await state();
  assert.equal(s.gauntlet.found.length,10);

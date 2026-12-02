@@ -9,9 +9,11 @@ import {updateCampaignEnemy} from '../systems/campaign-enemies.js';
 import {packSave,unpackSave} from '../systems/save.js';
 const game=()=>{const r=WORLD1_ROOMS['w1-dino'],g={roomId:r.id,roomDef:{...r,expedition:null},player:{id:'dino',x:2400,y:1094,w:40,h:40,grounded:true,evo:0,xp:0},score:0,save(){}};enterWorld1(g);return g;};
 test('Dino rejects shallow landings and an earned impact opens nearby shields only',()=>{
- const g=game(),s=g.world1.stations[3],foe={x:s.x,w:40,hp:50,stun:0,_shieldFacing:1,_campaign:{active:0,wind:20}},boss={...foe,miniBoss:true};g.enemies=[foe,boss];
+ const g=game(),s=g.world1.stations[3],foe={x:s.x,y:s.y-40,w:40,h:40,hp:50,stun:0,_shieldFacing:1,_campaign:{active:0,wind:20}},boss={...foe,miniBoss:true};
+ const airborne={...foe,y:s.y-150,_campaign:{active:0,wind:20}};g.enemies=[foe,boss,airborne];
  g.world1.dinoPeak=s.y-s.dropHeight+1;assert.equal(dinoLanding(g,s),false);assert.equal(foe._shieldFacing,1);
  g.world1.dinoPeak=s.y-s.dropHeight;assert.equal(dinoLanding(g,s),true);assert.equal(foe._shieldFacing,0);assert.equal(foe._campaign.active,45);assert.equal(boss._shieldFacing,1);
+ assert.equal(airborne._shieldFacing,1);assert.equal(airborne._campaign.wind,20);
  Object.assign(foe,{campaignRole:'shield',y:1094,h:40,vy:0,invuln:0});Object.assign(g,{cam:{x:s.x-500,y:400},worldW:9600,worldH:1400,platforms:[{x:0,y:1134,w:9600,h:200}],projectiles:[]});g.player.x=s.x+60;
  updateCampaignEnemy(foe,g,()=>{});assert.equal(foe._shieldFacing,0);assert.equal(foe._guardBreak,44);
 });

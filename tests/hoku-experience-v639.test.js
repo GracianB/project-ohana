@@ -12,6 +12,7 @@ test('atlas only offers forms earned by this hero, a valid save or its seal',()=
 });
 test('atlas locks the Corazón and confirms one coherent owner/destination/form',()=>{
  assert.equal(atlasSelection('kilo','w1-final',4).allowed,false);
+ assert.equal(atlasSelection('kilo','w1-final',4,{seals:[...WORLD1_ORDER.slice(0,9),'ia','nacar']}).allowed,false);
  assert.equal(atlasSelection('kilo','w1-final',4,{seals:WORLD1_ORDER}).allowed,true);
  assert.deepEqual(atlasSelection('kilo','w1-stitcho',4),{hero:'stitcho',room:'w1-stitcho',form:0,allowed:true});
 });

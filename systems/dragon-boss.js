@@ -1,4 +1,4 @@
-import {chapterBossStart,chapterBossFinish} from './chapters-lunar-prism-embers.js';
+import {chapterBossStart,chapterBossFinish,chapterBossOpening} from './chapters-lunar-prism-embers.js';
 // CORDILLERA DE LAS BRASAS — Guardián del Núcleo Ígneo (Dragon's personal mini boss).
 // 100% vector Canvas drawing: colossal igneous dragon guardian with molten magma scales.
 // Three phases: magma charge, volcanic eruption barrage, and full solar flare overload.
@@ -144,6 +144,7 @@ export function updateDragonBoss(e,g,hurt){
 export function drawDragonBossSignals(ctx,e,cam,t=0,reduced=false){
  if(!e?._dragonBoss)return;
  const b=e._igneousDragon,x=e.x-cam.x,y=e.y-cam.y,cx=x+e.w/2;
+ const opening=chapterBossOpening(e,b);
  const panW=260,panH=72,px=cx-panW/2,py=Math.max(12,y-106);
 
  ctx.save();
@@ -197,7 +198,7 @@ export function drawDragonBossSignals(ctx,e,cam,t=0,reduced=false){
  const ATTACK_NAMES=['¡EMBESTIDA ÍGNEA! SALTA','VOLEA DE ROCAS DE LAVA','GOLPE DE MAGMA · ONDA SÍSMICA','ERUPCIÓN SOLAR · CAMBIA DE ALTURA','☄ LLUVIA DE METEOROS · MOVERSE'];
  const PHASE_INFO={
   intro:{icon:'◎',col:'#ffb74d',txt:'DESPERTANDO GUARDIÁN ÍGNEO'},
-  rest:{icon:'◉',col:'#80cbc4',txt:'¡VULNERABLE! ATACA EN SU RECUPERACIÓN'},
+  rest:opening?{icon:'◉',col:'#80cbc4',txt:'NÚCLEO ABIERTO · ATACA'}:{icon:'◎',col:'#ffb74d',txt:'NÚCLEO CERRADO · ALÉJATE'},
   warn:{icon:'▲',col:'#ff6d00',txt:ATTACK_NAMES[b.attack]||ATTACK_NAMES[0]},
   attack:{icon:'✦',col:'#ff1744',txt:ATTACK_NAMES[b.attack]||'DESCARGA DE FUEGO'}
  };
@@ -206,6 +207,10 @@ export function drawDragonBossSignals(ctx,e,cam,t=0,reduced=false){
  ctx.fillText(pi.icon,px+10,py+56);
  ctx.fillStyle='rgba(255,243,224,0.95)';ctx.font='10px monospace';
  ctx.fillText(pi.txt,px+26,py+56);
+ if(e._growthChapter&&opening){
+  ctx.fillStyle='#284743';ctx.fillRect(barX,py+63,barW,3);
+  ctx.fillStyle='#a0e0ca';ctx.fillRect(barX,py+63,barW*opening,3);
+ }
 
  // Telegraph direccional en el suelo
  if(b.phase==='warn'){
@@ -361,7 +366,7 @@ export function drawDragonBoss(ctx,e,cam,t,reduceMotion=false){
  }
 
  // Núcleo ígneo expuesto en fase de reposo/vulnerabilidad
- if(b.exposed||b.phase==='rest'){
+ if(e._growthChapter?chapterBossOpening(e,b)>0:b.exposed||b.phase==='rest'){
   const coreGlow=ctx.createRadialGradient(8,-50,2,8,-50,22);
   coreGlow.addColorStop(0,'#ffffff');
   coreGlow.addColorStop(0.35,'#ffe082');

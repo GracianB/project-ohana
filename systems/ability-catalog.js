@@ -29,7 +29,7 @@ cheese: { name: "Hilo de queso", key: "K", cd: 1600, color: "#ffd84a", desc: "Te
 oven: { name: "Horno total", key: "L", cd: 6500, color: "#ff8a2a", desc: "Ola de calor y lluvia de porciones." },
 ofuda: { name: "Ping curioso", key: "J", cd: 560, color: "#4ff0c8", desc: "J analiza enemigos y rebota. En los terminales de su capítulo, prolonga una ventana AHORA cercana para poder alcanzarla. Lo analizado recibe más daño de L." },
 sleeve: { name: "Escáner", key: "K", cd: 2900, color: "#7ef7e4", desc: "K: barrido de radar (300–480 px según forma) que daña, aturde y ANALIZA a todos los enemigos que toca, y borra los disparos enemigos (cortafuegos)." },
-maw: { name: "Síntesis", key: "L", cd: 5800, color: "#ff7f6e", desc: "L: carga un prisma con lo aprendido y dispara un haz frontal largo. Los enemigos analizados reciben crítico, pierden la marca y cada uno cura a Yomi." },
+maw: { name: "Síntesis", key: "L", cd: 5800, color: "#ff7f6e", desc: "L: carga un prisma con lo aprendido y dispara un haz frontal largo. Los enemigos analizados pierden la marca, reciben daño crítico y te devuelven vida." },
 gleam: { name: "Onda arcoíris", key: "J", cd: 480, color: "#ffe9a8", desc: "J: una onda de siete colores nace del cuerno y atraviesa hasta tres enemigos." },
 gallop: { name: "Prrrf arcoíris", key: "K", cd: 1600, color: "#f2c1ff", desc: "K: toma impulso, suelta una nube arcoíris y galopa. Su estela dura 3 s y daña a los enemigos que la pisan." },
 rainbow: { name: "Corona de los Siete Cuernos", key: "L", cd: 5600, color: "#fff6c8", desc: "L: siete cuernos curvos siguen el borde de la onda real, con tres arcos iris de nácar." },

@@ -1,9 +1,11 @@
 // Stitcho's campaign progression belongs to the workshop, never to the hub.
 import {XP_NEED,applyChapterXpFloor} from './xp.js';
-import {drawStitchoStarCruiser,drawStitchoMaintenanceRail} from './stitcho-chapter-art-v607.js';
+import {drawStitchoStarCruiser,drawStitchoMaintenanceRail,drawStitchoPlasmaPractice} from './stitcho-chapter-art-v607.js';
 export const STITCHO_CHAPTER_BOSS_ID='w1-stitcho-glitch-v1';
 export const STITCHO_CHAPTER_ARENA=Object.freeze({left:8260,right:9320,floor:1134});
 export const STITCHO_RAIL=Object.freeze({id:'w1-stitcho-main-rail-v1',left:3000,right:3320,y:1134});
+export const STITCHO_PRACTICE=Object.freeze({x:750,y:1134,w:32,h:61,safeUntil:920});
+const RAIL_ENTRY_WIDTH=70;
 const railOf=g=>g?.roomDef?.stitchoRail||STITCHO_RAIL;
 const arenaOf=g=>g?.roomDef?.stitchoArena||STITCHO_CHAPTER_ARENA;
 const shipXOf=g=>g?.roomDef?.stitchoShipX??7900;
@@ -18,16 +20,24 @@ export function stitchoGrowth(g){
  const stage=s[0]?.done?(s[1]?.done?(s[2]?.done?4:3):(stitchoRailDone(g)?2:1)):0;
  const floor=XP_NEED[stage]||0;return applyChapterXpFloor(g,floor);
 }
+function updateStitchoPractice(g){
+ const w=g.world1,p=g.player,target=STITCHO_PRACTICE;
+ if(p.id!=='stitcho'||w.sealed||w.stations[0]?.done||w.stitchoPlasmaHit||p.x>=target.x)return;
+ const hit=g.projectiles?.some(shot=>shot.owner==='player'&&shot.shape==='bolt'&&shot.vx>0&&shot.life>0&&
+  shot.x<target.x+target.w/2&&shot.x+shot.w>target.x-target.w/2&&shot.y<target.y&&shot.y+shot.h>target.y-target.h);
+ if(hit)w.stitchoPlasmaHit=true;
+}
 export function updateStitchoChapter(g){
  if(!stitchoChapter(g)||!g.world1||!g.player)return;
  const w=g.world1,p=g.player,r=railOf(g);
+ updateStitchoPractice(g);
  if(!w.sealed&&w.stations[0]?.done&&!stitchoRailDone(g)){
   const x=p.x+p.w/2;
   const rolling=p.id==='stitcho'&&p._abilMove==='roll'&&p.grounded&&Math.abs(p.y+p.h-r.y)<24;
   // An attempt must enter from the west and remain a continuous real roll.
   // Reject a discontinuous jump across the sensor even if a stale roll flag exists.
   if(!rolling||w.railLastX!=null&&(x<w.railLastX-2||x-w.railLastX>40))w.railStarted=false;
-  if(rolling&&x>=r.left-70&&x<=r.left)w.railStarted=true;
+  if(rolling&&x>=r.left-RAIL_ENTRY_WIDTH&&x<=r.left)w.railStarted=true;
   if(rolling&&w.railStarted&&x>=r.right){
    g.secrets||={};const found=g.secrets['w1-stitcho']||=[];found.push(r.id);
    w.railStarted=false;g.score=(g.score||0)+150;stitchoGrowth(g);
@@ -41,19 +51,25 @@ export function updateStitchoChapter(g){
 export function stitchoObjective(g){
  if(!stitchoChapter(g)||g.world1?.sealed)return null;
  const s=g.world1.stations,r=railOf(g),arena=arenaOf(g);
- if(s[0]?.done&&!stitchoRailDone(g))return {x:r.left-50,y:r.y,label:'Raíl de mantenimiento',action:'Desde la marca de entrada, pulsa K y rueda hacia la derecha hasta el final del raíl'};
+ if(s[0]?.done&&!stitchoRailDone(g))return {x:r.left-50,y:r.y,label:'Raíl de mantenimiento',action:'Pulsa K desde la marca del suelo y mantén derecha hasta la baliza'};
  if(s.every(s=>s.done))return {x:Math.round((arena.left+arena.right)/2),y:arena.floor,label:'Núcleo Glitch',action:'La nave está reparada · vence al Núcleo. Esquiva el aviso y aprovecha su recuperación'};
  return null;
 }
 export function drawStitchoChapter(ctx,g,cam){
  if(!stitchoChapter(g))return;
  const r=railOf(g),done=stitchoRailDone(g);
- const railScreen={left:r.left-cam.x,right:r.right-cam.x,y:r.y-cam.y};
+ const railScreen={left:r.left-cam.x,right:r.right-cam.x,y:r.y-cam.y,entry:r.left-RAIL_ENTRY_WIDTH-cam.x};
  const shipX=shipXOf(g)-cam.x,shipY=1134-cam.y;
  const parts=g.world1?.stations.filter(s=>s.done).length||0;
  const t=g.world1?.tick||0,reduced=!!g.reduceMotion;
  const rolling=!!g.world1?.railStarted;
 
- drawStitchoStarCruiser(ctx,shipX,shipY,parts,t,reduced);
- drawStitchoMaintenanceRail(ctx,railScreen,done,t,rolling,reduced);
+ const width=g.viewW||1280,practiceX=STITCHO_PRACTICE.x-cam.x;
+ if(!parts&&practiceX>-160&&practiceX<width+160){
+  drawStitchoPlasmaPractice(ctx,practiceX,STITCHO_PRACTICE.y-cam.y,!!g.world1?.stitchoPlasmaHit);
+ }
+ if(shipX>-640&&shipX<width+640)drawStitchoStarCruiser(ctx,shipX,shipY,parts,t,reduced);
+ if(railScreen.right>-150&&railScreen.left<width+160){
+  drawStitchoMaintenanceRail(ctx,railScreen,done,t,rolling,reduced,parts>0);
+ }
 }

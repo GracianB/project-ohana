@@ -44,3 +44,37 @@ export function drawFamilyActor(ctx,hero,x,y,scale=1,t=0,acting={},reduced=false
  ctx.save();ctx.translate(x,y);drawCharacter(ctx,actor,{x:0,y:0},reduced?0:t,{reduceMotion:reduced});ctx.restore();
  return true;
 }
+
+// Optical dimensions of the real actor, in the same units as drawFamilyActor.
+// The padding leaves room for appendage motion after the still pose is fitted.
+const portraitBounds=new Map();
+function measureFamilyActor(hero,form){
+ const key=hero+':'+form;
+ if(portraitBounds.has(key))return portraitBounds.get(key);
+ if(typeof document==='undefined')return null;
+ const canvas=document.createElement('canvas');
+ canvas.width=320;canvas.height=256;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ if(!ctx)return null;
+ const center=160,foot=192;
+ if(!drawFamilyActor(ctx,hero,center,foot,1,0,{form},true))return null;
+ const {data}=ctx.getImageData(0,0,canvas.width,canvas.height);
+ let minX=canvas.width,minY=canvas.height,maxX=0,maxY=0;
+ for(let y=0;y<canvas.height;y++){
+  for(let x=0;x<canvas.width;x++){
+   if(data[(y*canvas.width+x)*4+3]<38)continue;
+   minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+  }
+ }
+ if(minX>maxX||minY>maxY)return null;
+ const bounds={left:minX-center-10,right:maxX-center+10,top:minY-foot-9,bottom:maxY-foot+7};
+ portraitBounds.set(key,bounds);
+ return bounds;
+}
+export function drawFramedFamilyActor(ctx,hero,x,foot,width,height,nominal,time,acting={},reduced=false){
+ const bounds=measureFamilyActor(hero,acting.form??0);
+ if(!bounds)return drawFamilyActor(ctx,hero,x,foot,nominal,time,acting,reduced);
+ const scale=Math.min(nominal,width/(bounds.right-bounds.left),height/(bounds.bottom-bounds.top));
+ return drawFamilyActor(ctx,hero,x-(bounds.left+bounds.right)*scale*.5,
+  foot-Math.max(0,bounds.bottom)*scale,scale,time,acting,reduced);
+}

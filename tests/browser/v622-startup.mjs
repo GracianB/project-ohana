@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {startServer} from './server.mjs';
+import {ROSTER} from '../../characters/roster.js';
 const server=await startServer(0),base='http://127.0.0.1:'+server.address().port+'/';
 const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{});
 const report=[];let release;
@@ -23,10 +24,13 @@ try{
   assert.match(await page.locator('#startup-screen [role=status]').innerText(),/Puedes esperar/);
   await page.screenshot({path:'test-results/v622/startup-slow.png'});
   release();await page.waitForLoadState('networkidle');
-  await page.waitForFunction(()=>document.documentElement.dataset.ohanaBoot==='ready');
+  await page.waitForFunction(()=>document.documentElement.dataset.ohanaBoot==='ready').catch(async error=>{
+    const status=await page.locator('#startup-screen [role=status]').textContent({timeout:1000}).catch(()=>null);
+    throw new Error(`Startup after the delayed module: ${status||'no startup message'}. ${errors.join(' | ')}`,{cause:error});
+  });
   assert.equal(await page.locator('#startup-screen').count(),0);
   assert.equal(await page.locator('#char-select').getAttribute('inert'),null);
-  assert.equal(await page.locator('#chars-grid .char-card canvas').count(),10);
+  assert.equal(await page.locator('#chars-grid .char-card canvas').count(),ROSTER.length);
   await page.locator('#ohana-intro.ready .oi-enter').click();
   await page.locator('.char-card[data-id="kilo"]').click();for(let step=0;step<3;step++)await page.locator('#atlas-next').click();
   // The start animation calls the campaign asynchronously. Wait for its
@@ -83,7 +87,7 @@ try{
   await early.keyboard.press('Enter');
   assert.equal(await early.evaluate(()=>document.body.classList.contains('intro-complete')),true,'one early Enter must reach selection');
   assert.equal(await early.evaluate(()=>document.body.classList.contains('playing')),false,'the same Enter cannot also start a game');
-  assert.equal(await early.locator('#chars-grid .char-card').count(),10);
+  assert.equal(await early.locator('#chars-grid .char-card').count(),ROSTER.length);
   report.push({scenario:'Enter before the first animation frame',singleInputReachesSelection:true,doesNotStartGame:true});
   await quick.close();await fs.writeFile('test-results/v622/startup.json',JSON.stringify(report,null,2));
   console.log('PASS V622 native slow/failed startup, mobile retry and earned-save preservation');

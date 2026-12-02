@@ -573,10 +573,28 @@ function drawBody(ctx, R, f, S, C, bx, by, rx, ry, t, horizontal) {
     ctx.beginPath(); ctx.ellipse(bx + rx * 0.2, by + ry * 0.9, rx * 1.1, ry * 0.45, 0, 0, TAU); ctx.fill();
   });
   if(f>=1){
-   ctx.save();ctx.strokeStyle='#214450';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(bx-rx*.65,by-ry*.68);ctx.quadraticCurveTo(bx+rx*.1,by,bx+rx*.72,by+ry*.62);ctx.stroke();ctx.strokeStyle='#b2efdd';ctx.lineWidth=2;ctx.stroke();
-   ctx.fillStyle='#f3ead2';ctx.strokeStyle='#274458';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(bx+rx*.2,by+ry*.16,5.5,6.5,-.4,0,TAU);ctx.fill();ctx.stroke();
-   ctx.fillStyle=f===4?'#c5f6f0':'#437d95';ctx.beginPath();ctx.arc(bx+rx*.2,by+ry*.16,2.5,0,TAU);ctx.fill();
-   if(f>=3){ctx.strokeStyle='#a9f5ed';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx-rx*.65,by+ry*.3);ctx.lineTo(bx-rx*.38,by+ry*.5);ctx.lineTo(bx-rx*.1,by+ry*.25);ctx.stroke();}ctx.restore();
+    ctx.save();
+    const strap=()=>{
+      ctx.beginPath();ctx.moveTo(bx-rx*.65,by-ry*.68);
+      ctx.quadraticCurveTo(bx+rx*.1,by,bx+rx*.72,by+ry*.62);
+    };
+    strap();ctx.strokeStyle='#263a56';ctx.lineWidth=5.2;ctx.stroke();
+    strap();ctx.strokeStyle=f===4?'#bfe4d5':'#599dc0';ctx.lineWidth=3;ctx.stroke();
+    ctx.strokeStyle='#f8ddae';ctx.lineWidth=1;ctx.beginPath();
+    for(let i=1;i<7;i++){
+      const k=i/7,d=1-k;
+      const x=bx+rx*(-.65*d*d+.20*d*k+.72*k*k),y=by+ry*(-.68*d*d+.62*k*k);
+      ctx.moveTo(x-1.4,y+.7);ctx.lineTo(x+.55,y-1.2);
+    }
+    ctx.stroke();
+    ctx.translate(bx+rx*.20,by+ry*.16);ctx.rotate(-.48);
+    ctx.fillStyle='#d8bb9f';ctx.strokeStyle='#262341';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.roundRect(-5,-5.5,10,11,2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=f===4?'#a4f1df':'#36758c';
+    ctx.beginPath();ctx.roundRect(-3,-3.5,6,7,1.6);ctx.fill();
+    ctx.strokeStyle='#fcf0c7';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-1.8,.8);ctx.lineTo(-.4,-1.35);ctx.lineTo(.45,.35);ctx.lineTo(2,-1.25);ctx.stroke();
+    ctx.restore();
   }
   R.shine(ctx, bx - rx * 0.1, by - ry * 0.55, rx * 0.25, ry * 0.12, 0.35);
   if (S.spikes) {

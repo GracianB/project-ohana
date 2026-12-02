@@ -506,7 +506,7 @@ export function playTitleIntro(options = {}) {
 
     // V353: Michi watches the family's mayhem and judges everyone with
     // five connected acts in her real kitten/cloud/moon/guardian anatomy.
-    const nacarSpot=openingCastSpot('nacar',W,H,direction),nacarBeat=nacarWelcomeBeat(loop,reduce),nacarHeight=openingHeroHeight('nacar',heroH,direction);
+    const nacarSpot=openingCastSpot('nacar',W,L.H,direction),nacarBeat=nacarWelcomeBeat(loop,reduce),nacarHeight=openingHeroHeight('nacar',heroH,direction);
     if(welcomeSpotlightAllows('nacar',direction))drawNacarWelcomeFX(ctx,nacarSpot.x,nacarSpot.foot,nacarHeight,t,nacarBeat,'back');
     actor("nacar",nacarSpot.x,nacarSpot.foot,nacarHeight,tf,{facing:1,pose:'idle',nacarWelcome:nacarBeat});
     if(welcomeSpotlightAllows('nacar',direction))drawNacarWelcomeFX(ctx,nacarSpot.x,nacarSpot.foot,nacarHeight,t,nacarBeat,'front');
@@ -648,7 +648,7 @@ export function playTitleIntro(options = {}) {
     // V348: Yomi remains fully readable THROUGH the entire 14-second loop.
     // The shadow is a local theatrical curtain, never eight seconds of absence.
     const yomiBeat=yomiWelcomeBeat(loop,reduce);
-    const iaSpot=openingCastSpot('ia',W,H,direction),iaHeight=openingHeroHeight('ia',heroH,direction);
+    const iaSpot=openingCastSpot('ia',W,L.H,direction),iaHeight=openingHeroHeight('ia',heroH,direction);
     actor("ia",iaSpot.x,iaSpot.foot,iaHeight,tf,{facing:-1,pose:'idle',yomiWelcome:yomiBeat});
     const yomiHeight=openingHeroHeight("yomi",heroH,direction)*1.03;
     if(welcomeSpotlightAllows("yomi",direction)) drawYomiWelcomeFX(ctx,yomi.x,yomi.foot,yomiHeight,t,yomiBeat,"back");

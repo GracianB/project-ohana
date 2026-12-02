@@ -16,7 +16,6 @@ try{
  for(const [width,height]of[[1280,900],[390,844],[320,568]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:width<500,isMobile:width<500,storageState:saved});
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
-  const activate=async locator=>width<500?locator.tap():locator.click();
   await page.clock.install({time:new Date('2026-10-29T13:00:00Z')});await page.clock.pauseAt(new Date('2026-10-29T13:00:01Z'));
   await page.goto(base+'/?e2e=1');await page.keyboard.press('Escape');
   await page.evaluate(()=>{localStorage.removeItem('ohana-resume');const e=window.__OHANA_E2E;e.startWorld1('cat');e.loadRoom('w1-final');});
@@ -31,12 +30,12 @@ try{
    }
   }
   await films();await page.locator('#game').focus();let current=await tick(80);
-  assert.equal(current.hero,'cat');assert.equal(current.gauntlet.phase,'gathering');assert.equal(current.gauntlet.hero,'kilo');assert.equal(current.gauntlet.guardian,null);assert.deepEqual(current.gauntlet.found,[]);
+  assert.equal(current.hero,'kilo');assert.equal(current.gauntlet.phase,'gathering');assert.equal(current.gauntlet.hero,'kilo');assert.equal(current.gauntlet.guardian,null);assert.deepEqual(current.gauntlet.found,[]);
   const before={xp:current.xp,seals:current.world1Seals,health:current.hp,max:current.maxHealth};
   // Walk across the three real floor pickups. The pilot uses only ordinary
   // movement and authored terrain jumps; no actor/goal position setters.
   let floorCaptured=false;
-  for(let step=0;step<180&&current.gauntlet.phase!=='choosing';step++){
+  for(let step=0;step<180&&current.gauntlet.phase!=='summoning';step++){
    const collected=current.gauntlet.resonances?.kilo||[],target=[822,900,978].find((_,index)=>!collected.includes(index));
    const dx=target-current.player.x-current.player.w/2;
    if(Math.abs(dx)>8)await page.keyboard.down(dx>0?'d':'a');
@@ -44,28 +43,14 @@ try{
    if(!floorCaptured&&current.gauntlet.resonances.kilo.length===1){floorCaptured=true;await page.screenshot({path:`${dir}/floor-objects-${width}.png`});}
    assert.equal(current.runtimeFaults,0);
   }
-  assert.equal(current.gauntlet.phase,'choosing');assert.deepEqual(current.gauntlet.resonances.kilo,[0,1,2]);assert.equal(current.gauntlet.guardian,null);
+  assert.equal(current.gauntlet.phase,'summoning');assert.deepEqual(current.gauntlet.resonances.kilo,[0,1,2]);assert.equal(current.gauntlet.guardian,null);
   assert.equal(current.xp,before.xp);assert.deepEqual(current.world1Seals,before.seals);assert.deepEqual(current.gauntlet.found,[]);
-  await page.locator('#final-hero-choice').waitFor({state:'visible'});
-  await page.keyboard.press('m');await page.keyboard.press('?');
-  assert.equal(await page.locator('#map-overlay.open,#help.open').count(),0,'map and help shortcuts cannot open another overlay beneath the fighter dialog');
-  assert.equal(await page.locator('.fr-hero').count(),10);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await page.screenshot({path:`${dir}/hero-choice-${width}.png`});
-  await activate(page.locator('.fr-choice-back'));assert.equal((await state()).gauntlet.phase,'gathering');assert.equal(await page.locator('#final-hero-choice').count(),0);
-  await page.locator('#game').focus();if(width<500){await tick(2);assert.equal(await page.locator('#prompt.show[data-touch-interact]').count(),1,'earned ritual must have a real E interaction prompt');assert.equal(await page.locator('.touch-btn.interact').isVisible(),true,'earned ritual exposes contextual touch E');await page.locator('.touch-btn.interact').tap();}else await page.keyboard.press('e');
-  try{await page.locator('#final-hero-choice').waitFor({state:'visible'});}catch(error){
-   console.log('RITUAL_REOPEN_FAILURE',JSON.stringify({width,state:await state(),overlays:await page.evaluate(()=>({classes:document.body.className,open:[...document.querySelectorAll('#map-overlay.open,#help.open,#pause-overlay.open,#evo-stage.show')].map(e=>e.id),focus:document.activeElement?.id}))}));
-   await page.screenshot({path:`${dir}/reopen-failure-${width}.png`});throw error;
-  }
-  if(width<500){await activate(page.locator('.fr-hero[data-hero="dino"]'));await activate(page.locator('.fr-choice-confirm'));}
-  else{await page.locator('.fr-hero[data-hero="dino"]').focus();await page.keyboard.press('Space');assert.equal(await page.locator('.fr-hero[data-hero="dino"]').getAttribute('aria-pressed'),'true');await page.locator('.fr-choice-confirm').focus();await page.keyboard.press('Enter');}
-  assert.equal((await state()).gauntlet.phase,'summoning');assert.equal(await page.locator('#final-hero-choice').count(),0);
   current=await tick(55);assert.ok(Math.abs(current.hp/current.maxHealth-before.health/before.max)<.001,'changing fighter cannot heal its health fraction');await films();current=await tick(2);
-  assert.equal(current.hero,'dino');assert.equal(current.gauntlet.hero,'kilo');assert.equal(current.gauntlet.guardian.pattern,'tide');assert.equal(current.gauntlet.phase,'fight');
+  assert.equal(current.hero,'kilo');assert.equal(current.gauntlet.hero,'kilo');assert.equal(current.gauntlet.guardian.pattern,'tide');assert.equal(current.gauntlet.phase,'fight');
   assert.equal(current.xp,before.xp);assert.deepEqual(current.world1Seals,before.seals);assert.deepEqual(current.gauntlet.found,[]);
   await page.keyboard.press('e');await tick(1);assert.equal(await page.locator('#final-hero-choice').count(),0,'a duel cannot reopen the fighter picker');
-  await page.screenshot({path:`${dir}/chosen-dino-vs-kilo-guardian-${width}.png`});
-  report.push({width,height,earnedSealBackup:true,priorRescuesRemovedForFixture:true,physicalFloorPickups:[0,1,2],movement:'ordinary keyboard controls',choiceInput:width<500?'native touch taps and E button':'native keyboard Space/Enter and E',noNewXpOrSeals:true,healthFractionPreserved:true,cancelReopensWithE:true,noOpeningGestureConfirmation:true,mapAndHelpBlockedDuringChoice:true,fighter:'dino',guardian:'kilo',noMidFightSwap:true,cinemasSeparate:true});
+  await page.screenshot({path:`${dir}/kilo-vs-kilo-guardian-${width}.png`});
+  report.push({width,height,earnedSealBackup:true,priorRescuesRemovedForFixture:true,physicalFloorPickups:[0,1,2],movement:'ordinary keyboard controls',noNewXpOrSeals:true,healthFractionPreserved:true,automaticFighter:true,fighter:'kilo',guardian:'kilo',noMidFightSwap:true,cinemasSeparate:true});
 
   if(width===1280){
    const gallery=await page.evaluate(async()=>{
@@ -93,6 +78,6 @@ try{
   }
   await context.close();
  }
- assert.deepEqual(errors,[]);await fs.writeFile(`${dir}/ritual-relics.json`,JSON.stringify({report,errors,scope:'First final ritual replay from earned seals with earlier final rescues removed in an isolated fixture; actual floor pickup movement and native fighter choice. Artwork contact sheet is a rendering fixture.'},null,2));
- console.log('PASS V630: physical three-object ritual, real hero choice/cancel, Dino vs Kilo guardian, ten distinct Canvas relics, desktop/mobile');
+ assert.deepEqual(errors,[]);await fs.writeFile(`${dir}/ritual-relics.json`,JSON.stringify({report,errors,scope:'First final ritual replay from earned seals with earlier final rescues removed in an isolated fixture; actual floor pickup movement and automatic assignment to Kilo. Artwork contact sheet is a rendering fixture.'},null,2));
+ console.log('PASS V630: physical three-object ritual, automatic Kilo duel, ten distinct Canvas relics, desktop/mobile');
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

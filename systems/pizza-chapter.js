@@ -7,6 +7,15 @@ export function pizzaOvens(g){
  return [base,...[{id:'relay1',x:4320,after:1},{id:'relay2',x:5920,after:2}].filter(o=>stations.some(s=>s.id===o.after&&s.done)).map(o=>({...o,y:1134,kind:'oven'}))].filter(Boolean);
 }
 export function nearestPizzaOven(g){return pizzaOvens(g).sort((a,b)=>Math.abs(a.x-g.player.x)-Math.abs(b.x-g.player.x))[0];}
+export function pizzaRoute(g,oven){
+ if(!g.roomDef?.pizzaChapter||!g.world1||!oven)return null;
+ const customer=g.world1.stations.filter(s=>s.kind==='guest'&&!s.done)
+  .reduce((best,s)=>!best||Math.abs(s.x-oven.x)<Math.abs(best.x-oven.x)?s:best,null);
+ if(!customer)return null;
+ const left=Math.min(oven.x,customer.x),right=Math.max(oven.x,customer.x);
+ const gaps=(g.roomDef.hazards||[]).filter(h=>h.type==='death'&&h.x<right&&h.x+h.w>left).length;
+ return {customer,direction:customer.x>oven.x?'este':'oeste',gaps};
+}
 export function notePizzaBake(g){
  if(!g.roomDef?.pizzaChapter||pizzaBaked(g))return;
  g.secrets||={};g.secrets['w1-pizza']||=[];g.secrets['w1-pizza'].push(PIZZA_FIRST_BAKE);g.player.xp=Math.max(g.player.xp||0,55);g.save?.();
@@ -29,7 +38,21 @@ export function drawPizzaCustomer(ctx,s,cam,done){
 export function drawPizzaChapter(ctx,g,cam){
  if(!g.roomDef?.pizzaChapter)return;
  for(const oven of pizzaOvens(g).filter(o=>o.id!=='0'&&o.id!==0))drawPizzaOven(ctx,oven,cam,true);
- const w=g.world1,p=g.player;if(w?.carry!=='pizza')return;
+ const w=g.world1,p=g.player;
+ if(!w||!p)return;
+ if(w.carry!=='pizza'){
+  const oven=nearestPizzaOven(g),route=pizzaRoute(g,oven);
+  if(route){
+   const position=oven.x-cam.x,y=oven.y-cam.y-191;
+   const width=g.viewW||1280;
+   if(position<-86||position>width+86)return;
+   const x=Math.max(88,Math.min(width-88,position));
+   ctx.save();ctx.textAlign='center';ctx.font='600 12px sans-serif';
+   ctx.fillStyle='#334944';ctx.fillRect(x-86,y-15,172,22);
+   ctx.fillStyle='#fff1cb';ctx.fillText(`CLIENTE ${route.customer.id} ${route.direction==='este'?'→':'←'}`,x,y);ctx.restore();
+  }
+  return;
+ }
  const x=p.x+p.w/2-cam.x,y=p.y-cam.y-34,ratio=Math.max(0,Math.min(1,(w.pizzaUntil-w.tick)/PIZZA_ROUTE_TICKS));ctx.save();ctx.fillStyle='#f3deba';ctx.strokeStyle='#846e58';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-22,y,44,12,3);ctx.fill();ctx.stroke();
  ctx.fillStyle='#3c5552';ctx.fillRect(x-40,y-15,80,5);ctx.fillStyle=ratio>.3?'#edba73':'#d18472';ctx.fillRect(x-40,y-15,80*ratio,5);ctx.fillStyle='#3c5552';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('CALIENTE · '+Math.ceil((w.pizzaUntil-w.tick)/60)+' s',x,y-23);ctx.restore();
 }

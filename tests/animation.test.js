@@ -142,8 +142,8 @@ test("las 50 formas tienen transformación corporal progresiva por personaje", (
   }
 });
  
-test("los 10 golpes básicos y las 30 habilidades tienen firmas visuales estables", () => {
-  assert.equal(Object.keys(BASIC_ATTACK_SIGNATURES).length, 10);
+test("los 12 golpes básicos y las 30 habilidades tienen firmas visuales estables", () => {
+  assert.equal(Object.keys(BASIC_ATTACK_SIGNATURES).length, 12);
   assert.equal(Object.values(BASIC_ATTACK_SIGNATURES).length, new Set(Object.values(BASIC_ATTACK_SIGNATURES)).size);
   assert.equal(Object.keys(ABILITY_VISUAL_SIGNATURES).length, 30);
   assert.equal(Object.values(ABILITY_VISUAL_SIGNATURES).length, new Set(Object.values(ABILITY_VISUAL_SIGNATURES)).size);

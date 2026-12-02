@@ -262,13 +262,19 @@ function spikeAt(ctx, R, x, y, a, len, wd, col, lw = 1.8) {
 function plateAt(ctx, R, x, y, a, len, wd, col) {
   const nx = Math.cos(a + PI / 2), ny = Math.sin(a + PI / 2);
   const ux = Math.cos(a), uy = Math.sin(a);
-  R.blob(ctx, [
-    [x + nx * wd * 0.6, y + ny * wd * 0.6],
-    [x + ux * len * 0.55 + nx * wd, y + uy * len * 0.55 + ny * wd],
-    [x + ux * len, y + uy * len],
-    [x + ux * len * 0.55 - nx * wd, y + uy * len * 0.55 - ny * wd],
-    [x - nx * wd * 0.6, y - ny * wd * 0.6],
-  ], col, { lw: 2 });
+  const points=[
+    [x+nx*wd*.6,y+ny*wd*.6],
+    [x+ux*len*.55+nx*wd,y+uy*len*.55+ny*wd],
+    [x+ux*len,y+uy*len],
+    [x+ux*len*.55-nx*wd,y+uy*len*.55-ny*wd],
+    [x-nx*wd*.6,y-ny*wd*.6]
+  ];
+  R.blob(ctx, points,col,{lw:2});
+  const middle=[x+ux*len*.53,y+uy*len*.53];
+  R.poly(ctx,[points[0],points[1],points[2],middle],R.lighten(col,.23),{line:false,shade:false});
+  R.poly(ctx,[points[2],points[3],points[4],middle],R.darken(col,.24),{line:false,shade:false});
+  ctx.strokeStyle=R.alpha('#fff0c1',.54);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(...points[1]);ctx.lineTo(...middle);ctx.stroke();
 }
 
 function crystal(ctx, R, x, y, a, len, wd) {

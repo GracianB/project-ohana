@@ -218,7 +218,7 @@ ctx.restore();
 
 export const BASIC_ATTACK_SIGNATURES = Object.freeze({
 kilo: "note", stitcho: "claws", chispin: "bolt", cat: "paw", dragon: "flame",
-dino: "bite", frita: "salt", pizza: "wedge", yomi: "byte", cuerno: "poke",
+dino: "bite", frita: "salt", pizza: "wedge", yomi: "paper", cuerno: "poke", ia: "scanner", nacar: "foam",
 });
 
 export const ABILITY_VISUAL_SIGNATURES = Object.freeze({
@@ -622,9 +622,38 @@ case "flame": {
   ctx.lineWidth = lw0; ctx.globalAlpha = a0; ctx.strokeStyle = color;
   break;
 }
-case "byte":
-  for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? "#ff7f6e" : "#4ff0c8"; const x = f * (reach * 0.40 + H * i * 0.05), y = -H * (0.50 - (i % 3) * 0.05); ctx.fillRect(x - H * 0.02, y - H * 0.02, H * 0.04, H * 0.04); }
+case "paper": {
+  const x=f*reach*.68,y=-H*.49,span=H*(.11+k*.12);
+  ctx.save();ctx.translate(x,y);ctx.rotate(f*(-.4+k*.6));
+  ctx.strokeStyle='#fbd2ad';ctx.fillStyle='#c66b8b8f';
+  ctx.beginPath();ctx.moveTo(-span,-span*.33);ctx.lineTo(span,-span*.52);
+  ctx.lineTo(span*.76,span*.4);ctx.lineTo(-span*.84,span*.52);ctx.closePath();
+  ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-span*.68,span*.12);ctx.lineTo(span*.5,-span*.1);ctx.stroke();ctx.restore();
   break;
+}
+case "scanner": {
+  const x=f*reach*.64,y=-H*.47,half=H*.14,leg=half*.56;
+  ctx.strokeStyle='#9df4df';ctx.beginPath();
+  for(const side of [-1,1]) {
+    const edge=x+side*half;
+    ctx.moveTo(edge,y-leg*.55);ctx.lineTo(edge,y-half);ctx.lineTo(edge-side*leg,y-half);
+    ctx.moveTo(edge,y+leg*.55);ctx.lineTo(edge,y+half);ctx.lineTo(edge-side*leg,y+half);
+  }
+  ctx.moveTo(x-half*.61,y);ctx.lineTo(x+half*.61,y);ctx.stroke();
+  break;
+}
+case "foam": {
+  const x=f*reach*.62,y=-H*.51;
+  ctx.strokeStyle='#aef9ee';ctx.beginPath();ctx.moveTo(x-f*H*.20,y+H*.05);
+  ctx.quadraticCurveTo(x+f*H*.02,y-H*.23,x+f*H*.21,y+H*.015);
+  ctx.quadraticCurveTo(x+f*H*.13,y+H*.12,x+f*H*.055,y+H*.05);ctx.stroke();
+  ctx.fillStyle='#e8fff1';
+  for(const [dx,dy] of [[.13,-.05],[.24,.05],[.18,.14]]){
+    ctx.beginPath();ctx.ellipse(x+f*H*dx,y+H*dy,H*.024,H*.033,0,0,Math.PI*2);ctx.fill();
+  }
+  break;
+}
 case "bite":
 case "fang": {
   // Dino primal Rex crushing jaws snap
@@ -1019,7 +1048,7 @@ if (pose.state === "run" && intensity > 0.28) drawSpeedLines(ctx, H, color, t, i
 drawLocomotionFX(ctx, H, color, pose, t);
 drawMasteryMotionFX(ctx, p, H, t);
 drawLandingImpact(ctx, H, color, pose);
-drawAttackFX(ctx, H, color, pose);
+if(p.id==="kilo"||!BASIC_ATTACK_SIGNATURES[p.id])drawAttackFX(ctx, H, color, pose);
 if(p.id!=="chispin")drawEvolutionCombatFX(ctx, p, H, pose, t);
 // Independent, low-cost character acting layered atop the original art.
 drawKineticSignature(ctx,p,H,pose,t,reduceMotion);

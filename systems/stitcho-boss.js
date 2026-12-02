@@ -1,5 +1,7 @@
 // Stitcho's own three-phase encounter. Uses the same enemy hit pipeline as
 // ordinary campaign foes, so H/J/K/L, team echoes and XP remain authoritative.
+import {STITCHO_CHAPTER_BOSS_ID} from './stitcho-chapter.js';
+
 export const STITCHO_BOSS_ID='hub-stitcho-glitch-v1';
 export const STITCHO_BOSS=Object.freeze({hp:480,left:3120,right:3990,floor:1134});
 const PATTERNS=Object.freeze(['sweep','charge','cross','meteor']);
@@ -11,6 +13,8 @@ export function createStitchoBoss(makeFoe,rng=()=>.5,options={}){
   e._stitchoArena=arena;
   e.x=x;e.y=arena.floor-92;e.w=112;e.h=92;
   e.hp=e.max=arena.hp;
+  e._stitchoChapter=options.encounterId===STITCHO_CHAPTER_BOSS_ID;
+  if(e._stitchoChapter)e.damageTakenScale=0;
   e.miniBoss=true;e._stitchoBoss=true;
   e._campaignOriginal=true;e.spawnIndex=997;
   e._encounterSaveId=options.encounterId||STITCHO_BOSS_ID;
@@ -37,14 +41,14 @@ export function updateStitchoBoss(e,g,hurt){
  if(b.phase==='intro'){
   if(visible&&Math.abs(dx)<670){
    if(--b.clock===60)g.nums?.add?.(e.x,e.y-40,'ERROR 626 · EL NÚCLEO DESPIERTA','#bbebff',true);
-   if(b.clock<=0){b.phase='rest';b.clock=50;}
+   if(b.clock<=0){b.phase='rest';b.clock=50;b.openDuration=b.clock;}
   }
  }else if(b.phase==='rest'){
   b.exposed=true;
   if(--b.clock<=0&&visible&&Math.abs(dx)<900){b.aim=Math.sign(dx)||1;b.phase='warn';b.clock=b.tier===3?36:55;b.exposed=false;}
  }else if(b.phase==='warn'){
   e.telegraph=true;e.wind=b.clock;
-  if((e.stun||0)>=24){b.phase='rest';b.clock=95;b.exposed=true;g.nums?.add?.(e.x,e.y-30,'¡CIRCUITO INTERRUMPIDO!','#a4ffe0',true);}
+  if((e.stun||0)>=24){b.phase='rest';b.clock=95;b.openDuration=b.clock;b.exposed=true;g.nums?.add?.(e.x,e.y-30,'¡CIRCUITO INTERRUMPIDO!','#a4ffe0',true);}
   else if(--b.clock<=0){b.phase='attack';b.clock=b.attack===1?28:18;b.burst=0;}
  }else if(b.phase==='attack'){
   e.lunge=b.clock;
@@ -61,7 +65,7 @@ export function updateStitchoBoss(e,g,hurt){
    if(Math.abs(dx)<(e.w+p.w)/2&&Math.abs(p.y+p.h/2-e.y-e.h/2)<(p.h+e.h)/2)
      hurt?.(b.tier===3?22:16,'EMBESTIDA GLITCH');
   }
-  if(--b.clock<=0){b.phase='rest';b.clock=b.tier===3?37:72;b.attack=(b.attack+1)%PATTERNS.length;b.exposed=true;}
+  if(--b.clock<=0){b.phase='rest';b.clock=b.tier===3?37:72;b.openDuration=b.clock;b.attack=(b.attack+1)%PATTERNS.length;b.exposed=true;}
  }
  if(!b.exposed&&(e.flash||0)>0)g.fx?.emit?.(e.x+e.w/2,e.y+e.h*.45,{color:'#67ddff',count:3,size:2,life:10});
  e.stun=Math.min(e.stun||0,2);
@@ -71,6 +75,7 @@ export function updateStitchoBoss(e,g,hurt){
 export function drawStitchoBossSignals(ctx,e,cam,t=0,reduced=false){
  if(!e?._stitchoBoss||e.hp<=0)return;
  const b=e._glitch,x=e.x+e.w/2-cam.x,y=e.y-cam.y;
+ const open=b.phase==='rest'&&(!e._stitchoChapter||e.damageTakenScale>0&&e.damageWindowRemaining>0);
  ctx.save();ctx.textAlign='center';ctx.lineJoin='round';ctx.lineCap='round';
  // Cybernetic Holographic HUD Placard
  ctx.fillStyle='#092338f2';ctx.strokeStyle=b.tier===3?'#ff5252':b.tier===2?'#b388ff':'#67ddff';ctx.lineWidth=1.5;
@@ -83,18 +88,18 @@ export function drawStitchoBossSignals(ctx,e,cam,t=0,reduced=false){
  const tierLabel=b.tier===3?'FASE 3: CORRUPCIÓN CRÍTICA 💥':b.tier===2?'FASE 2: SOBRECARGA DE PLASMA ⚡':'FASE 1: PROTOCOLO NORMAL';
  ctx.fillStyle=b.tier===3?'#ff80ab':b.tier===2?'#e1bee7':'#e3faff';
  ctx.font='bold 12px Outfit,sans-serif';ctx.fillText('NÚCLEO GLITCH · '+tierLabel,x,y-65);
- const cue=b.phase==='intro'?'INICIALIZANDO SUBSISTEMAS...':b.phase==='rest'?'¡APERTURA VULNERABLE! · ¡DESCARGA TU COMBO!':b.phase==='warn'?[
+ const cue=open?(e._stitchoChapter?'NÚCLEO ABIERTO · ATACA':'¡APERTURA VULNERABLE! · ¡DESCARGA TU COMBO!'):b.phase==='intro'?'INICIALIZANDO SUBSISTEMAS...':b.phase==='warn'?[
   '⚡ BARRIDO DE PLASMA · ¡SALTA LA ONDA!',
   '⏩ EMBESTIDA HIPERSÓNICA · ¡SALTA POR ENCIMA!',
   '✦ ONDAS CRUZADAS · ¡BUSCA EL CENTRO!',
   '☄️ LLUVIA DE CIRCUITOS · ¡SAL DEL IMPACTO!'
  ][b.attack]:'EVITA EL CONTACTO DIRECTO';
  ctx.font='600 10.5px Outfit,sans-serif';
- ctx.fillStyle=b.phase==='rest'?'#69f0ae':b.tier===3?'#ff80ab':'#b9efff';
+ ctx.fillStyle=open?'#69f0ae':b.tier===3?'#ff80ab':'#b9efff';
  ctx.fillText(cue,x,y-47,244);
  // Energy Meter with Notched Phase Thresholds (60% and 26%)
  ctx.fillStyle='#132d42';ctx.fillRect(x-110,y-34,220,6);
- ctx.fillStyle=b.phase==='rest'?'#69f0ae':b.tier===3?'#ff1744':b.tier===2?'#d500f9':'#00e5ff';
+ ctx.fillStyle=open?'#69f0ae':b.tier===3?'#ff1744':b.tier===2?'#d500f9':'#00e5ff';
  ctx.fillRect(x-110,y-34,220*Math.max(0,e.hp/e.max),6);
  // Phase 2 & 3 threshold ticks
  ctx.fillStyle='#ffffff';
@@ -123,7 +128,11 @@ export function drawStitchoBossSignals(ctx,e,cam,t=0,reduced=false){
   ctx.fillStyle='#fff5c5';ctx.font='bold 13px sans-serif';
   ctx.fillText(['SALTA EL PULSO','ESQUIVA LA CARGA','DOBLE ONDA','LLUVIA DE CIRCUITOS'][b.attack],x,y-84);
  }
- if(b.phase==='rest'){
+ if(open&&e._stitchoChapter){
+  const fraction=Math.max(0,Math.min(1,b.clock/(b.openDuration||1)));
+  ctx.fillStyle='#193b3a';ctx.fillRect(x-110,y-22,220,3);
+  ctx.fillStyle='#9bf2cb';ctx.fillRect(x-110,y-22,220*fraction,3);
+ }else if(open){
   ctx.fillStyle='#c5ffdf';ctx.font='bold 12px sans-serif';ctx.fillText('VENTANA DE ATAQUE',x,y-83);
  }
  if(!reduced){ctx.globalAlpha=.4+.3*Math.sin(t*.13);ctx.strokeStyle='#b9efff';ctx.strokeRect(x-66,y-15,132,12);}
@@ -131,7 +140,8 @@ export function drawStitchoBossSignals(ctx,e,cam,t=0,reduced=false){
 }
 export function drawStitchoBossBody(ctx,e,cam,t=0,reduced=false){
  if(!e?._stitchoBoss||e.hp<=0)return false;
- const b=e._glitch,phase=b.tier||1,active=b.phase==='attack',warning=b.phase==='warn',rest=b.phase==='rest';
+ const b=e._glitch,phase=b.tier||1,active=b.phase==='attack',warning=b.phase==='warn';
+ const rest=b.phase==='rest'&&(!e._stitchoChapter||e.damageTakenScale>0&&e.damageWindowRemaining>0);
  const cx=e.x+e.w/2-cam.x,cy=e.y+e.h/2-cam.y;
  const time=reduced?0:t,sw=Math.sin(time*.09);
  ctx.save();ctx.translate(cx,cy);

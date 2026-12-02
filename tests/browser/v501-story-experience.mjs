@@ -32,11 +32,11 @@ try{
  // Dragon has ordinary XP growth. Kilo intentionally requires four earned
  // instruments, so Ctrl+Z cannot bypass his authored growth gates.
  const start=await page.evaluate(()=>window.__OHANA_E2E.startWorld1('dragon'));
- assert.equal(start.roomId,'w1-dragon');assert.equal(start.world1Cine,'intro');
+ assert.equal(start.roomId,'w1-dragon');assert.equal(start.world1Cine,'roomEnter');
  const button=page.locator('#world1-cine-next');
  await button.waitFor({state:'visible'});
  await page.waitForFunction(()=>document.querySelector('#world1-cine-next')?.getAttribute('aria-disabled')==='false');
- assert.match(await page.locator('#world1-cine-controls p').innerText(),/Diez héroes/);
+ assert.match(await page.locator('#world1-cine-controls p').innerText(),/braseros/);
  const before=await page.evaluate(()=>window.__OHANA_E2E.state());
  await page.keyboard.press('j');await page.keyboard.down('d');
  await page.evaluate(()=>window.__OHANA_E2E.step(25));
@@ -67,6 +67,45 @@ try{
   assert.ok(notice.includes(key+' · '+name),notice);
   assert.ok(!notice.includes('U, supremo'));
  }
+
+ const skip=page.locator('#world1-cine-skip');
+ for(const [hero,lesson,input] of [['stitcho',/plasma con J.*K por el raíl/,'touch'],['chispin',/J corta los arcos.*cruza con K/,'keyboard']]){
+  const entry=await page.evaluate(id=>window.__OHANA_E2E.startWorld1(id),hero);
+  assert.equal(entry.world1Cine,'roomEnter');
+  assert.equal(entry.evo,0);
+  await skip.waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#world1-cine-skip')?.getAttribute('aria-disabled')==='false');
+  assert.match(await page.locator('#world1-cine-controls p').innerText(),lesson);
+  assert.ok((await skip.boundingBox()).height>=44);
+  if(input==='touch')await skip.tap();
+  else {
+   await button.focus();
+   await page.keyboard.press('Tab');
+   assert.equal(await page.evaluate(()=>document.activeElement?.id),'world1-cine-skip');
+   await page.keyboard.press('Space');
+  }
+  await skip.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>window.__OHANA_E2E.state().world1Cine),null);
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'game');
+ }
+
+ // The browser API is emulated here, with genuine simulation ticks handling button edges.
+ await page.evaluate(()=>{
+  const buttons=Array.from({length:16},()=>({pressed:false}));
+  window.storyTestPad=buttons;
+  buttons[1].pressed=true;
+  Object.defineProperty(navigator,'getGamepads',{value:()=>[null,{connected:true,buttons,axes:[]}]});
+  window.__OHANA_E2E.startWorld1('chispin');
+ });
+ await page.waitForFunction(()=>document.querySelector('#world1-cine-skip')?.getAttribute('aria-disabled')==='false');
+ assert.equal(await page.evaluate(()=>window.__OHANA_E2E.state().world1Cine),'roomEnter','held Back does not dismiss an opening scene');
+ await page.evaluate(()=>{
+  window.storyTestPad[1].pressed=false;
+  window.__OHANA_E2E.step(2);
+  window.storyTestPad[1].pressed=true;
+ });
+ await skip.waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'game');
  assert.deepEqual(errors,[]);
- console.log('PASS V501 experience: new-game touch story, frozen gameplay, restored controls, correct K/L/I/P unlock notices through real evolution (debug XP fixture).');
+ console.log('PASS V501 experience: chapter arrivals, touch and keyboard cinema controls, gamepad button edges, frozen gameplay, restored focus and K/L/I/P evolution notices.');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

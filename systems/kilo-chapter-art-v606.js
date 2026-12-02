@@ -143,16 +143,17 @@ export function drawKiloGuardian(c,e,cam,t,reduced=false){
  fill(c,gradient(c,-40,-176,83,69,'#d1bf8d','#9d815e','#6a6650'),()=>{c.moveTo(-30,-174);c.bezierCurveTo(-48,-160,-42,-128,-29,-115);c.quadraticCurveTo(0,-101,29,-115);c.bezierCurveTo(43,-129,48,-160,30,-174);c.quadraticCurveTo(0,-188,-30,-174);},2.8);
  for(const side of [-1,1]){
   leaf(c,side*31,-142,34,14,side*1.2,'#6b9874');
-  fill(c,'#537c64',()=>{c.moveTo(side*4,-158);c.quadraticCurveTo(side*22,-172,side*37,-157);c.lineTo(side*29,-137);c.quadraticCurveTo(side*16,-136,side*7,-142);},1.7);
+  fill(c,'#31594c',()=>{c.moveTo(side*4,-158);c.quadraticCurveTo(side*22,-172,side*37,-157);c.lineTo(side*29,-137);c.quadraticCurveTo(side*16,-136,side*7,-142);},1.7);
+  stroke(c,'#efdba0',1.6,()=>{c.moveTo(side*7,-159);c.quadraticCurveTo(side*20,-168,side*32,-157);});
   if(rest){
    // Dazed spirit expression during recovery window
-   stroke(c,'#264b47',1.8,()=>{
+   stroke(c,'#fff1cb',2.2,()=>{
     c.moveTo(side*17-3,-148);c.quadraticCurveTo(side*17,-152,side*17+3,-148);
     c.quadraticCurveTo(side*17+3,-144,side*17-1,-144);c.quadraticCurveTo(side*17-3,-148,side*17,-150);
    });
    ellipse(c,side*27,-160,2,3,'#80deea',side*.2,0.8);
   }else{
-   eye(c,side*17,-148,9,aim,{hurt:hit,blink:!reduced&&!warn&&!strike&&(time+side*7)%210<6,angry:warn||strike});
+   eye(c,side*17,-148,10.2,aim,{hurt:hit,blink:!reduced&&!warn&&!strike&&(time+side*7)%210<6,angry:warn||strike});
    if(round===2&&!hit)ellipse(c,side*17+aim*2,-147,2.2,2.2,'#ffd54f',0,0);
   }
   ellipse(c,side*27,-130,7,3.5,'#d79d7f',side*.1,0);

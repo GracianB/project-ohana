@@ -4,6 +4,10 @@ import {drawDinoCreature} from '../systems/dino-chapter-art-v613.js';
 import {drawDragonCreature} from '../systems/dragon-chapter-art-v611.js';
 import {chapterThreatState,drawChapterThreatCue} from '../systems/chapter-threat-cues.js';
 import {updateDragonChapter} from '../systems/dragon-chapter.js';
+import {drawDinoBossSignals} from '../systems/dino-boss.js';
+import {drawDragonBossSignals} from '../systems/dragon-boss.js';
+import {damageEnemy} from '../systems/mutations.js';
+import {drawChapterBossHud} from '../systems/chapters-lunar-prism-embers.js';
 
 // A real Canvas command recorder, not a no-op proxy. Rejects nonfinite pixel
 // coordinates and verifies that every renderer restores its Canvas state.
@@ -31,6 +35,31 @@ function trace(draw){
   'Canvas save/restore must balance');
  return JSON.stringify(ops);
 }
+
+test('both guardians stop advertising a weak point as soon as the recovery budget is spent',()=>{
+ for(const [hero,key,draw,open,closed] of [
+  ['dino','_stoneColossus',drawDinoBossSignals,'GEODA EXPUESTA','GEODA CERRADA'],
+  ['dragon','_igneousDragon',drawDragonBossSignals,'NÚCLEO ABIERTO','NÚCLEO CERRADO']
+ ]){
+  const enemy={x:8750,y:960,w:156,h:174,hp:640,max:640,_growthChapter:hero,_dragonBoss:hero==='dragon',
+   damageTakenScale:1,damageWindowRemaining:15,[key]:{phase:'rest',clock:20,tier:1,attack:0}};
+  const paint=()=>trace(ctx=>draw(ctx,enemy,{x:8300,y:780},0,true));
+  const hud=()=>trace(ctx=>drawChapterBossHud(ctx,enemy,{x:8300,y:780}));
+  assert.ok(paint().includes(open));
+  assert.equal(hud(),'[]','the themed panel is the only recovery display');
+  assert.ok(damageEnemy(enemy,20));
+  assert.equal(enemy.hp,625);
+  assert.equal(enemy.damageWindowRemaining,0);
+  assert.ok(paint().includes(closed));
+  assert.ok(!paint().includes(open));
+  assert.equal(hud(),'[]');
+  if(hero==='dragon'){
+   enemy[key].phase='warn';
+   enemy[key].airRays=[{vx:2,vy:-3}];
+   assert.match(hud(),/CAMBIA DE ALTURA · ABANICO/);
+  }
+ }
+});
 
 const cases=[
  ['dino','cucaracho','pursuer'], ['dino','rana','jumper'],

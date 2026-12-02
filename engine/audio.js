@@ -191,6 +191,75 @@ const BANK = {
   maw: () => noise(0.18, 0.08, 0, { type: "lowpass", f0: 400 }),
 };
 
+// Short contact layers tuned to each material. They signal confirmed hits.
+const HERO_CONTACT = {
+  stitcho:{tone:[880,215,'triangle'],noise:[1900,540],tail:470},
+  chispin:{tone:[1460,460,'triangle'],noise:[4800,940],tail:1970},
+  cat:{tone:[580,350,'sine'],noise:[2500,870],tail:810},
+  cuerno:{tone:[1040,680,'sine'],noise:[3200,1650],tail:1560},
+  dragon:{tone:[175,61,'triangle'],noise:[830,220]},
+  dino:{tone:[120,45,'sine'],noise:[410,150]},
+  frita:{tone:[580,185,'triangle'],noise:[5700,1700]},
+  pizza:{tone:[255,125,'triangle'],noise:[920,450],tail:360},
+  yomi:{tone:[660,288,'sine'],noise:[1300,510],tail:990},
+  ia:{tone:[760,310,'triangle'],noise:[2200,920],tail:1140},
+  nacar:{tone:[396,735,'sine'],noise:[960,2100],tail:880}
+};
+export function heroContactSound(hero,tier=0,kind='mark') {
+  const voice=HERO_CONTACT[hero];
+  if(muted||!audioUnlocked||!voice)return false;
+  // A blast catching a whole pack shares one sound. Voice budget is global.
+  const now=performance.now();
+  if(now-(lastPlay.get('heroContact')??-Infinity)<86)return true;
+  lastPlay.set('heroContact',now);
+  const power=kind==='power',accent=Math.min(4,Math.max(0,tier))*.006;
+  const [start,end,osc]=voice.tone,[bright,decay]=voice.noise;
+  try {
+    tone(start,end,power?.105:.077,.037+accent,osc);
+    noise(.05,.042+accent,0,{f0:bright,f1:decay,q:.9});
+    if(voice.tail)tone(voice.tail,voice.tail*.88,.11,.018+(power?.01:0),'sine',.027);
+  }catch(_){return false;}
+  return true;
+}
+const GUARDIAN_TONES={
+ kilo:[215,'triangle'],stitcho:[430,'triangle'],chispin:[677,'sine'],cat:[360,'sine'],
+ cuerno:[524,'sine'],dragon:[145,'triangle'],dino:[118,'sine'],frita:[268,'triangle'],
+ pizza:[198,'triangle'],yomi:[467,'sine']
+};
+export function guardianCombatSound(hero,beat,signature=false){
+ const voice=GUARDIAN_TONES[hero];
+ if(muted||!audioUnlocked||!voice)return;
+ const [hz,wave]=voice;
+ const now=performance.now(),key='guardian:'+beat;
+ if(now-(lastPlay.get(key)??-Infinity)<130)return;
+ lastPlay.set(key,now);
+ try{
+  if(beat==='warn'){
+   tone(hz*.56,hz,.16,.04,wave);
+   if(signature)tone(hz*1.50,hz*1.27,.20,.034,'sine',.085);
+  }else if(beat==='followup'){
+   tone(hz*1.26,hz*1.53,.08,.037,'sine');
+  }else if(beat==='strike'){
+   tone(hz*.53,hz*.31,.1,.036,wave);
+   noise(.055,.042,0,{f0:hz*3.1,f1:hz*1.5,q:.75});
+  }else if(beat==='footstep'){
+   const heel=hero==='kilo'?88:Math.round(54+hz*.26);
+   tone(heel,heel*.61,.075,.025,wave);
+  }else if(beat==='wingbeat'){
+   noise(.068,.025,0,{f0:920,f1:440,q:.62});
+  }else if(beat==='block'){
+   tone(435,230,.08,.048,'triangle');
+   noise(.034,.031,0,{f0:1870,f1:899,q:1.2});
+  }else if(beat==='landing'){
+   const titan=hero==='chispin';
+   tone(titan?280:126,titan?90:46,.18,.062,'triangle');
+   noise(.055,.046,0,{f0:titan?2150:820,f1:titan?470:186,q:.7});
+  }else if(beat==='opening'){
+   tone(hz*1.25,hz*1.06,.12,.038,'sine');
+   tone(hz*1.68,hz*1.56,.16,.026,'sine',.055);
+  }
+ }catch(_){}
+}
 /** Toca un efecto por nombre (ignora nombres desconocidos). */
 export function sfx(type) {
   if (muted) return;

@@ -604,7 +604,21 @@ export function drawStitchoStarCruiser(c, shipX, shipY, parts=0, t=0, reduced=fa
   c.restore();
 }
 
-export function drawStitchoMaintenanceRail(c, rail, done, t=0, rolling=false, reduced=false){
+export function drawStitchoPlasmaPractice(c,x,y,hit){
+  const accent=hit?'#82efbc':'#8ee9ff';
+  c.save();
+  fill(c,'#173344',()=>c.rect(x-5,y-32,10,32),2);
+  ellipse(c,x,y-39,16,21,'#142e43',0,2.5);
+  stroke(c,accent,2.5,()=>c.ellipse(x,y-39,11,16,0,0,TAU));
+  ellipse(c,x,y-39,4,6,accent,0,0);
+  fill(c,'#102635',()=>roundRect(c,x-164,y-102,138,27,5),1.8);
+  c.fillStyle=accent;c.textAlign='center';c.font='700 12px Outfit,sans-serif';
+  c.fillText(hit?'PLASMA RECIBIDO':'J · PRUEBA EL PLASMA',x-95,y-84);
+  if(!hit)stroke(c,accent,2,()=>{c.moveTo(x-36,y-91);c.lineTo(x-31,y-87);c.lineTo(x-36,y-83);});
+  c.restore();
+}
+
+export function drawStitchoMaintenanceRail(c, rail, done, t=0, rolling=false, reduced=false, enabled=true){
   const time = reduced ? 0 : t;
   const left = rail.left, right = rail.right, y = rail.y, w = right - left;
 
@@ -621,6 +635,15 @@ export function drawStitchoMaintenanceRail(c, rail, done, t=0, rolling=false, re
   }
 
   const railColor = done ? '#68f0b0' : CYAN;
+  if(enabled&&!done&&Number.isFinite(rail.entry)){
+    const marker=rolling?'#68f0b0':'#b0f1ff';
+    stroke(c,marker,2.4,()=>{
+      c.moveTo(rail.entry,y-10);c.lineTo(rail.entry,y-17);c.lineTo(left,y-17);c.lineTo(left,y-10);
+      for(let x=rail.entry+14;x<left-4;x+=16){
+        c.moveTo(x-4,y-24);c.lineTo(x,y-21);c.lineTo(x-4,y-18);
+      }
+    });
+  }
   for (const dy of [-5, 1]) {
     stroke(c, INK, 3.8, () => { c.moveTo(left - 26, y + dy); c.lineTo(right + 26, y + dy); });
     stroke(c, railColor, 2.4, () => { c.moveTo(left - 26, y + dy); c.lineTo(right + 26, y + dy); });
@@ -662,7 +685,7 @@ export function drawStitchoMaintenanceRail(c, rail, done, t=0, rolling=false, re
 
   c.font = '800 10px Outfit, sans-serif';
   c.fillStyle = done ? '#68f0b0' : '#8cedff';
-  c.fillText(done ? 'Tracción y velocidad en línea' : 'PULSA K · RUEDA HACIA LA DERECHA', archX + 15, y - 87);
+  c.fillText(done ? 'Tracción y velocidad en línea' : !enabled ? 'REPARA EL MOTOR PARA DESBLOQUEAR K' : rolling ? 'MANTÉN DERECHA HASTA LA BALIZA' : 'DESDE LA MARCA · K + DERECHA', archX + 15, y - 87);
 
   const beaconX = right + 18;
   fill(c, '#183447', () => {

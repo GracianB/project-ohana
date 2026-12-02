@@ -103,11 +103,15 @@ body.playing #notification-container{top:166px;}
 
 /* Let the story own the screen, with the same advance action on touch/keyboard. */
 body.playing.world1-story :is(#hud,#top-actions,#controls-hint,#ability-bar,#touch,#notification-container,#boss-wrap,#experience-ribbon){visibility:hidden;pointer-events:none;}
-#world1-cine-controls{position:fixed;z-index:85;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);}
+#world1-cine-controls{position:fixed;z-index:85;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100vw - 24px);}
 #world1-cine-controls[hidden]{display:none;}
+@media(min-width:700px){body:not(.michi-story,.legacy-kilo-story) #world1-cine-controls{left:auto;right:max(24px,6.6vw);bottom:max(20px,env(safe-area-inset-bottom));transform:none}}
 #world1-cine-next{min-height:44px;min-width:156px;padding:10px 22px;border:1px solid #dac9ff88;border-radius:12px;background:#211a36;color:#fff4df;font:600 15px Outfit,sans-serif;touch-action:manipulation;cursor:pointer;}
-#world1-cine-next:focus-visible{outline:3px solid #ffe9a8;outline-offset:3px;}
-#world1-cine-next[aria-disabled="true"]{opacity:.6;}
+#world1-cine-skip{min-height:44px;min-width:108px;padding:9px 12px;border:1px solid #aeb9b080;border-radius:12px;background:#13243a;color:#f4f3ee;font:500 13px Outfit,sans-serif;touch-action:manipulation;cursor:pointer;}
+#world1-cine-skip[hidden]{display:none;}
+#world1-cine-controls button:focus-visible{outline:3px solid #ffe9a8;outline-offset:3px;}
+#world1-cine-controls button[aria-disabled="true"]{opacity:.6;}
+@media(max-width:360px){#world1-cine-controls{gap:6px}#world1-cine-next{min-width:0;padding-inline:12px}}
 
 /* Persistent goals share the notice position and stay readable as timers update. */
 body.playing #notification-container:has(.game-notification.objective){top:166px;bottom:auto;}

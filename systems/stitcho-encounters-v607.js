@@ -1,7 +1,7 @@
 // V607 · A single authored route replaces the overlapping encounter generators
 // in Stitcho. Same pattern as kilo-encounters-v606.js for the Claro.
 // Other chapters keep their accepted layouts and growth rules.
-import {STITCHO_CHAPTER_BOSS_ID,STITCHO_CHAPTER_ARENA,STITCHO_RAIL} from './stitcho-chapter.js';
+import {STITCHO_RAIL,STITCHO_PRACTICE} from './stitcho-chapter.js';
 const FLOOR=1134;
 
 // Three authored workshops replace generic seal stations.
@@ -124,7 +124,7 @@ export function authorStitchoEncounters(room){
    name:{cucaracho:'Escarabajo del muelle',arana:'Tejedora de cables',phosquito:'Chispa del astillero',ufo:'Dron de inspección',murcielago:'Vigía nocturno'}[kind],
    stitchoEncounter:true,stage,authoredEncounter:stage,
    anchorFloor:air?undefined:support,anchorY:y,homeX:x,
-   leash:{left:Math.max(600,x-430),right:Math.min(12200,x+530)},
+   leash:{left:i===0?STITCHO_PRACTICE.safeUntil:Math.max(600,x-430),right:Math.min(12200,x+530)},
    flightBand:air?{top:y-150,bottom:y+220}:undefined
   }];
  });
