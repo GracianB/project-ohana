@@ -46,7 +46,9 @@ const REUNION_POSITIONS = {
 const REUNION_KEEPSAKES=[['kilo',-.97],['stitcho',.02],['dino',.99]];
 const BACKDROPS = {
   mirrors: new URL('../assets/cinema/sala-de-espejos.webp', import.meta.url).href,
-  home: new URL('../assets/cinema/bahia-del-reencuentro.webp', import.meta.url).href
+  home: new URL('../assets/cinema/bahia-del-reencuentro.webp', import.meta.url).href,
+  kiloArrival:new URL('../assets/worlds/kilo-a1/arroyo.webp',import.meta.url).href,
+  kiloFarewell:new URL('../assets/worlds/kilo-a1/tambor.webp',import.meta.url).href
 };
 const SCENE_BACKDROPS={
   keepsakeIntro:'mirrors',keepsakeRescue:'mirrors',bossIntro:'mirrors',bossDefeat:'mirrors',ending:'home'
@@ -369,7 +371,8 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
   const k = clamp(c.t / Math.max(1, s.dur), 0, 1), reduce = !!g.reduceMotion;
   const fadeIn = reduce?1:Math.min(1, c.t / 18), fadeOut = reduce?1:Math.min(1, (s.dur - c.t) / 18);
   const newFraming=!(c.hero==='kilo'&&['roomEnter','awaken'].includes(c.id));
-  const backdrop=SCENE_BACKDROPS[c.id],castSize=Math.min(W,H),stageProgress=reduce&&newFraming?.67:k;
+  const kiloBackdrop=c.hero==='kilo'?(c.id==='roomEnter'?'kiloArrival':c.id==='awaken'?'kiloFarewell':null):null;
+  const backdrop=kiloBackdrop||SCENE_BACKDROPS[c.id],castSize=Math.min(W,H),stageProgress=reduce&&newFraming?.67:k;
   const shake = s.shake && !reduce ? Math.sin(c.t * 1.7) * 6 * (1 - k) : 0;
   ctx.save(); ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.shadowBlur=0;ctx.filter="none";ctx.translate(shake, 0);
   ctx.fillStyle = s.bg || "#120d24"; ctx.fillRect(-10, 0, W + 20, H);

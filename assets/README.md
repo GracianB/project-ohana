@@ -36,3 +36,7 @@ Los atlas `*-ohana.webp` redibujan los diez enemigos originales con los contorno
 Los [atlas ilustrados](sprites/guardians/) quedan como arte de exploración anterior.
 
 El [rostro de Quimera](sprites/guardians/quimera-head-ohana.webp) se redibujó con los guardianes de Espejos como referencia. El atlas contiene cuatro expresiones: guardia, preparación, ataque y recuperación. El motor lo combina con el cuerpo articulado y la paleta de cada fase.
+
+## Claro de Kilo · A1
+
+Los [recursos de A1](worlds/kilo-a1/) incluyen cuatro fondos originales para arroyo, corteza, dosel y Tambor, cinco sprites de fauna, cuatro instrumentos y los accesorios del jardín. Los fondos del arroyo y del Tambor se usan también en la entrada y el cierre. Los sprites se apoyan en la geometría del claro y las animaciones toman su señal del estado del juego.

@@ -1,12 +1,17 @@
 // Claro de Kilo: the grove's creatures, its living drummer and musical shrines.
 // Presentation only. The pose reads the existing warning/strike/recovery state;
 // these drawings never change collision, AI, XP or objective completion.
-const TAU=Math.PI*2,INK='#243f40',CREAM='#fff1ce';
+const TAU=Math.PI*2,INK='#273047',CREAM='#fff1ce';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
 function fill(c,color,draw,width=2){c.beginPath();draw();c.closePath();c.fillStyle=color;c.fill();if(width){c.strokeStyle=INK;c.lineWidth=width;c.stroke();}}
 function stroke(c,color,width,draw){c.beginPath();draw();c.strokeStyle=color;c.lineWidth=width;c.stroke();}
 function ellipse(c,x,y,rx,ry,color,rotation=0,width=1.8){fill(c,color,()=>c.ellipse(x,y,rx,ry,rotation,0,TAU),width);}
-function gradient(c,x,y,w,h,a,b,d){const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,a);if(d)g.addColorStop(.5,b);g.addColorStop(1,d||b);return g;}
+function gradient(c,x,y,w,h,a,b,d){
+ const g=c.createLinearGradient(x,y,x+w,y+h);
+ g.addColorStop(0,a);g.addColorStop(.34,a);g.addColorStop(.34,b);
+ if(d){g.addColorStop(.71,b);g.addColorStop(.71,d);}
+ g.addColorStop(1,d||b);return g;
+}
 function leaf(c,x,y,length,width,angle,color,vein=true){c.save();c.translate(x,y);c.rotate(angle);fill(c,color,()=>{c.moveTo(0,0);c.bezierCurveTo(-width*.8,-length*.3,-width*.6,-length*.77,0,-length);c.bezierCurveTo(width*.75,-length*.72,width*.8,-length*.25,0,0);},1.4);if(vein)stroke(c,'#cfdfaa',.9,()=>{c.moveTo(0,-3);c.quadraticCurveTo(-2,-length*.45,0,-length*.87);});c.restore();}
 function eye(c,x,y,r,aim=1,{hurt=false,blink=false,angry=false}={}){
  if(hurt||blink){stroke(c,INK,2.2,()=>{c.moveTo(x-r,y);c.quadraticCurveTo(x,y+(hurt?2:3),x+r,y);});return;}
@@ -425,6 +430,36 @@ function flyer(c,s,wasp){
  c.restore();
 }
 /** Authored five-species cast, reading only existing campaign combat state. */
+const A1_FAUNA={cucaracho:0,cangrejo:1,rana:2,planta:3,avispa:4};
+const A1_FAUNA_MOTION={
+ cucaracho:{warn:[-6,1.10,.88,-.10],strike:[6,1.12,.93,.13]},
+ cangrejo:{warn:[-2,.94,1.11,-.095],strike:[5,1.06,1.04,.11]},
+ rana:{warn:[-3,1.17,.73,0],strike:[3,.89,1.20,.12]},
+ planta:{warn:[-4,.96,1.08,-.13],strike:[5,1.10,.98,.17]},
+ avispa:{warn:[-5,1.04,.89,-.14],strike:[6,1.12,.90,.12]}
+};
+const A1_NEUTRAL=[0,1,1,0];
+let a1Fauna;
+function drawA1Fauna(c,kind,s){
+ const frame=A1_FAUNA[kind];
+ if(frame===undefined||typeof Image!=='function')return false;
+ if(!a1Fauna){
+  a1Fauna=new Image();
+  a1Fauna.src=new URL('../assets/worlds/kilo-a1/fauna.webp',import.meta.url).href;
+ }
+ if(!a1Fauna.naturalWidth)return false;
+ const size=a1Fauna.naturalHeight;
+ const motion=A1_FAUNA_MOTION[kind];
+ const [lean,widthScale,heightScale,tilt]=s.wind?motion.warn:s.active?motion.strike:A1_NEUTRAL;
+ c.save();
+ c.translate(lean,-Math.abs(s.step)*3);
+ if(!s.reduced)c.rotate(tilt+s.step*(kind==='avispa'?.13:.06));
+ c.scale(widthScale,heightScale);
+ const width=kind==='cangrejo'?112:kind==='avispa'?103:96;
+ c.drawImage(a1Fauna,frame*size,0,size,size,-width/2,-width+4,width,width);
+ c.restore();
+ return true;
+}
 export function drawKiloCreature(c,e,cam,t,reduced=false){
  if(e?.roomId!=='w1-kilo'||!e.campaignRole||e.miniBoss||e.boss)return false;
  const kinds=['cucaracho','cangrejo','rana','planta','phosquito','avispa'];if(!kinds.includes(e.kind))return false;
@@ -434,7 +469,9 @@ export function drawKiloCreature(c,e,cam,t,reduced=false){
  c.save();c.translate(e.x+e.w/2-cam.x,e.y+e.h-cam.y);c.scale(scale*aim,scale);c.lineJoin='round';c.lineCap='round';
  if(e.dying)c.globalAlpha=clamp(e.dying/28,0,1);
  if(hurt)c.rotate(-.12);else if(wind&&e.kind!=='rana'){c.translate(-2,1.5);c.scale(1.04,.97);}else if(active&&e.kind==='cucaracho')c.rotate(.12);
- if(e.kind==='cucaracho')beetle(c,s);else if(e.kind==='cangrejo')crab(c,s);else if(e.kind==='rana')frog(c,s);else if(e.kind==='planta')plant(c,s);else flyer(c,s,e.kind==='avispa');
+ if(!drawA1Fauna(c,e.kind,s)){
+  if(e.kind==='cucaracho')beetle(c,s);else if(e.kind==='cangrejo')crab(c,s);else if(e.kind==='rana')frog(c,s);else if(e.kind==='planta')plant(c,s);else flyer(c,s,e.kind==='avispa');
+ }
  if(e.campaignRole==='shield'&&e.kind!=='cangrejo'){
   fill(c,gradient(c,9,-47,30,44,'#dfd1a0','#b49662','#71856a'),()=>{c.moveTo(18,-46);c.quadraticCurveTo(43,-48,42,-22);c.quadraticCurveTo(36,-6,22,-4);c.quadraticCurveTo(12,-21,18,-46);},2);
   stroke(c,'#6b7959',1.4,()=>{c.moveTo(26,-41);c.quadraticCurveTo(35,-24,26,-9);});
@@ -454,6 +491,18 @@ export function drawKiloCreature(c,e,cam,t,reduced=false){
  return true;
 }
 export const KILO_RESONATOR_NAMES=Object.freeze(['Caracola del arroyo','Bambú del viento','Arpa del dosel','Hibisco del compás']);
+let a1Instruments;
+function drawA1Instrument(c,n){
+ if(typeof Image!=='function')return false;
+ if(!a1Instruments){
+  a1Instruments=new Image();
+  a1Instruments.src=new URL('../assets/worlds/kilo-a1/instrumentos.webp',import.meta.url).href;
+ }
+ if(!a1Instruments.naturalWidth)return false;
+ const size=a1Instruments.naturalHeight;
+ c.drawImage(a1Instruments,n*size,0,size,size,-60,-122,120,120);
+ return true;
+}
 /** A physical instrument anchored to its platform, never a floating token. */
 export function drawKiloResonator(c,s,cam,t,{reduced=false,progress,active=false,label,caption}={}){
  const n=clamp(s.note??s.id,0,3),done=!!s.done,x=s.x-cam.x,y=s.y-cam.y,time=reduced?0:t,wind=reduced?0:Math.sin(time*.025+n)*.025;
@@ -464,6 +513,7 @@ export function drawKiloResonator(c,s,cam,t,{reduced=false,progress,active=false
  fill(c,gradient(c,-45,-19,80,25,'#baaa7b','#7e916b'),()=>{c.moveTo(-47,-3);c.quadraticCurveTo(-40,-20,-19,-17);c.quadraticCurveTo(4,-27,24,-16);c.quadraticCurveTo(43,-16,48,-2);c.quadraticCurveTo(0,8,-47,-3);},2);
  for(const side of [-1,1]){leaf(c,side*28,-7,29,11,side*1.1,done?'#87b993':'#648c6d');leaf(c,side*39,-2,23,8,side*1.25,'#a4ba83');}
  c.save();c.rotate(wind);
+ if(!drawA1Instrument(c,n)){
  if(n===0){
   // A pearlescent conch is an actual spiral shell with a scalloped mouth.
   fill(c,gradient(c,-43,-103,78,80,'#fff0d8','#e3b79b','#bc837b'),()=>{c.moveTo(-26,-21);c.bezierCurveTo(-47,-42,-33,-91,-1,-100);c.bezierCurveTo(28,-111,51,-78,32,-53);c.quadraticCurveTo(24,-41,6,-38);c.lineTo(21,-18);c.quadraticCurveTo(-3,-4,-26,-21);},2.4);
@@ -495,6 +545,7 @@ export function drawKiloResonator(c,s,cam,t,{reduced=false,progress,active=false
   flower(c,0,-76,29,done?'#fff0d8':'#e8a199',wind);
   stroke(c,'#d6ad62',3,()=>{c.moveTo(0,-76);c.quadraticCurveTo(10,-80,20,-95);});
   for(let k=0;k<4;k++)ellipse(c,18+k*1.9,-94+k*.8,2.2,2.2,'#f8dd95',0,.5);
+ }
  }
  c.restore();
  if(bright){

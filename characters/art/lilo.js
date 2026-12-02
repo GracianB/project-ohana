@@ -634,6 +634,34 @@ function sashRibbon(ctx, R, x, y, len, wid, col, t, side, skirt) {
   ctx.lineWidth = 1.6; ctx.strokeStyle = R.INK; ctx.stroke();
 }
 
+// The costume carries a small visual echo of the instruments in the Claro.
+function groveStitch(ctx,R,f,x,y){
+ const tones=['#fff5cd','#ffdf8d','#ade9b6','#fbd384','#ff709d'];
+ ctx.save();ctx.translate(x,y);
+ ctx.strokeStyle=R.INK;ctx.lineWidth=1.35;ctx.lineJoin='round';
+ ctx.fillStyle=tones[f];ctx.beginPath();
+ if(f===0){
+  ctx.moveTo(-2,3);ctx.quadraticCurveTo(-6,-1,2,-5);ctx.quadraticCurveTo(5,1,-2,3);
+ }else if(f===1){
+  ctx.moveTo(-2,3);ctx.quadraticCurveTo(-5,-1,0,-4);ctx.quadraticCurveTo(6,-1,2,3);
+ }else if(f===2){
+  ctx.moveTo(-4,-2);ctx.lineTo(3,-4);ctx.lineTo(4,-1);ctx.lineTo(-2,4);
+ }else if(f===3){
+  ctx.moveTo(-4,3);ctx.lineTo(1,-5);ctx.lineTo(5,2);ctx.lineTo(2,4);
+ }else{
+  ctx.moveTo(0,-5);ctx.lineTo(4,-1);ctx.lineTo(2,4);ctx.lineTo(-3,4);ctx.lineTo(-4,-1);
+ }
+ ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.strokeStyle='#fff9db';ctx.lineWidth=1;
+ ctx.beginPath();
+ if(f===0){ctx.moveTo(-2,2);ctx.lineTo(1,-2);}
+ else if(f===1){ctx.arc(0,0,1.65,-.45,Math.PI*1.53);}
+ else if(f===2){ctx.moveTo(-2,-2);ctx.lineTo(0,1);ctx.moveTo(.4,-3);ctx.lineTo(2.2,-.4);}
+ else if(f===3){ctx.moveTo(-1,2);ctx.lineTo(1,-2);ctx.moveTo(1,2.4);ctx.lineTo(2,-.8);}
+ else{ctx.moveTo(-2,1);ctx.lineTo(2,-2);ctx.moveTo(0,-2);ctx.lineTo(1.7,1.8);}
+ ctx.stroke();
+ ctx.restore();
+}
 function torso(ctx, R, pose, f, d, r) {
   const t = pose.t, hipY = -d.ll, sy = hipY - d.th;
   const col = DRESS[f];
@@ -658,6 +686,7 @@ function torso(ctx, R, pose, f, d, r) {
     for (const side of [-1, 1]) R.ellipse(ctx, x0 + side * 4.2, sy + 2.2, 4.6, 2.6, "#ffffff", { lw: 1.6, rot: side * 0.35 });
     R.ellipse(ctx, x0 + 3, sy + d.th * 0.55, 5, 5, "#ffffff", { lw: 2 });
     hibiscus(ctx, R, x0 + 3, sy + d.th * 0.55, 3.2, "#ff5c8a");
+    groveStitch(ctx,R,0,x0-6,sy+d.th*.63);
     return;
   }
   const O = OUTFIT[f], wave = pose.reduceMotion ? 0 : t * 0.11 + (r.skirt || 0) * 1.5;
@@ -676,6 +705,7 @@ function torso(ctx, R, pose, f, d, r) {
   ctx.fillStyle = R.alpha(O.leaf, f === 4 ? 0.5 : 0.42); ctx.beginPath();
   for (const [fx, fy, a] of leaves) printLeaf(ctx, x0 + fx + ride(fy), sy + H * fy, 2.6, a + Math.sin(t * 0.04 + fx) * 0.08);
   ctx.fill();
+  groveStitch(ctx,R,f,x0-5+ride(.52),sy+H*.55);
   const flowers = [[-6, 0.25, 2], [4, 0.45, 2.4], [-2, 0.8, 2.1], [8, 0.95, 1.8], [-10, 1.05, 2.2], [2, 1.2, 1.9]];
   ctx.fillStyle = O.print; ctx.beginPath();
   for (const [fx, fy, sz] of flowers) printFlower(ctx, x0 + fx + ride(fy), sy + H * fy * 0.8, sz * (f >= 3 ? 0.85 : 1), fx * 0.3);
@@ -958,7 +988,7 @@ function draw(ctx, pose, R) {
   }
   if(st==='idle'&&!pose.kiloPerformance&&!pose.kiloWelcome&&pose.kiloPresence?.attention>.2){
     const attention=pose.kiloPresence.attention;r.headRot+=(pose.kiloPresence.lookY||0)*.04*attention;r.lean+=(pose.kiloPresence.lookX||0)*.025*attention;
-    if(pose.kiloPresence.kind==='friend'){r.mood='happy';r.mouth='smile';}
+    if(pose.kiloPresence.kind==='friend'||pose.kiloPresence.kind==='memory'){r.mood='happy';r.mouth='smile';}
     else if(pose.kiloPresence.kind==='listen'){r.mood='normal';r.mouth='o';r.hairLag+=attention*.035;}
   }
   const virtuoso=kiloVirtuosoRig(pose,f);
