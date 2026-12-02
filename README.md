@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/og/ohana-og.jpg" alt="Project OHANA — an original family of heroes on Isla Hoku" width="100%" />
+[![Project OHANA — an original family of heroes on Isla Hoku](assets/og/ohana-og.jpg)](https://gracianb.github.io/project-ohana/)
 
 # PROJECT OHANA
 
@@ -30,13 +30,9 @@ The game is being built around its heroes: each one brings a different silhouett
 
 ## Step into the game
 
-<div align="center">
+The live hero art is rendered by the game's Canvas engine rather than shown through old sprite sheets or static portraits.
 
-[![Open the OHANA game](assets/og/ohana-og.jpg)](https://gracianb.github.io/project-ohana/)
-
-**The image above is the project's cover artwork.** For the live Canvas-rendered characters and their forms, open the [interactive hero gallery](https://gracianb.github.io/project-ohana/gallery.html). The gallery draws the current character art in the browser rather than presenting old sprite sheets as current gameplay.
-
-</div>
+[**Open the interactive hero gallery**](https://gracianb.github.io/project-ohana/gallery.html) to inspect the current forms and animations.
 
 ## What makes OHANA different
 
