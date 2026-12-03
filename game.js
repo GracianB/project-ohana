@@ -8,7 +8,7 @@ import {gardenInteractionPrompt} from './systems/michi-garden-life.js';
 import {interactMichiSanctuary,sanctuaryInteractionPrompt} from './systems/michi-sanctuary.js';
 import {drawMichiSanctuary,drawMichiSanctuaryBackdrop} from './worlds/michi-sanctuary-art.js';
 import {drawKiloLivingGrove} from './worlds/kilo-living-grove.js';
-import {drawKiloA1,interactKiloA1,kiloA1Prompt,updateKiloA1} from './worlds/kilo-a1-garden.js';
+import {drawKiloA1,drawKiloA1Crystal,interactKiloA1,kiloA1Prompt,updateKiloA1} from './worlds/kilo-a1-garden.js';
 import {skillIcon,mountCompactHud} from './systems/compact-hud.js';
 import {updateMichiPresence} from './systems/michi-presence.js';
 import {steerMichiFlight,michiFlightState} from './characters/michi-flight.js';
@@ -3427,7 +3427,8 @@ Festival.draw(ctx,game.cam,t,game,{w:viewW,h:viewH});
 drawStitchoWebs(ctx, game, game.cam);
 for (const o of game.orbs) {
 if (o.taken || !visibleForRender(o,game.cam,viewportW,viewportH)) continue;
-drawCrystal(o);
+if(r.kiloEncounterVersion)drawKiloA1Crystal(ctx,o,game.cam,t,game.reduceMotion||reduceMotion);
+else drawCrystal(o);
 }
 for (const h of game.hearts) {
 if (h.taken || !visibleForRender(h,game.cam,viewportW,viewportH)) continue;

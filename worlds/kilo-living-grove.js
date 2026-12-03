@@ -1,13 +1,18 @@
 import {cachedGradient} from '../systems/canvas-gradient-cache.js';
 import {drawKiloA1NatureEcho} from './kilo-a1-garden.js';
 const TAU=Math.PI*2;
-const PANELS=['arroyo','corteza','dosel','tambor'];
+const PANELS=[
+ {past:0,art:'arroyo',fallback:['#143744','#568e8b','#bad4aa'],mote:'#c7fff0'},
+ {past:2400,art:'corteza',fallback:['#112f36','#3e7668','#a5c584'],mote:'#ffd594'},
+ {past:4800,art:'dosel',fallback:['#152d3e','#4d7d75','#9bc8a4'],mote:'#b7daff'},
+ {past:7200,art:'tambor',fallback:['#3f3441','#956d6d','#e9bd92'],mote:'#ffc286'}
+];
 const backdropArt=new Map();
 function sceneArt(index){
  if(typeof Image!=='function'||!PANELS[index])return null;
  if(!backdropArt.has(index)){
   const image=new Image();
-  image.src=new URL('../assets/worlds/kilo-a1/'+PANELS[index]+'.webp',import.meta.url).href;
+  image.src=new URL('../assets/worlds/kilo-a1/'+PANELS[index].art+'.webp',import.meta.url).href;
   backdropArt.set(index,image);
  }
  return backdropArt.get(index);
@@ -25,11 +30,11 @@ function layer(c,image,cam,w,h,floor,opacity){
 }
 function ellipse(c,x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();}
 export function drawKiloLivingGrove(c,g,cam,t,w,h){
- const x=g.player?.x||0,zone=Math.max(0,Math.min(3,Math.floor(x/2400))),reduced=!!g.reduceMotion,time=reduced?0:t;
- const pal=[['#143744','#568e8b','#bad4aa'],['#112f36','#3e7668','#a5c584'],['#152d3e','#4d7d75','#9bc8a4'],['#3f3441','#956d6d','#e9bd92']][zone];
+ const x=g.player?.x||0,zone=Math.max(0,PANELS.findLastIndex(panel=>x>=panel.past)),reduced=!!g.reduceMotion,time=reduced?0:t;
+ const panel=PANELS[zone],pal=panel.fallback,nextPanel=PANELS[zone+1];
  c.save();const bg=cachedGradient(c,`grove639:${zone}:${w}:${h}`,()=>{const a=c.createLinearGradient(0,0,0,h);a.addColorStop(0,pal[0]);a.addColorStop(.65,pal[1]);a.addColorStop(1,pal[2]);return a;});c.fillStyle=bg;c.fillRect(0,0,w,h);
  const floor=1134-cam.y;
- const edge=zone<3?Math.max(0,Math.min(1,(x-(zone+1)*2400+360)/360)):0;
+ const edge=nextPanel?Math.max(0,Math.min(1,(x-nextPanel.past+360)/360)):0;
  const scene=sceneArt(zone),next=edge>0?sceneArt(zone+1):null;
  const hasArt=layer(c,scene,cam,w,h,floor,1);
  if(hasArt){
@@ -70,7 +75,7 @@ export function drawKiloLivingGrove(c,g,cam,t,w,h){
    c.beginPath();c.ellipse(px,floor+143,6,3,-.25,0,TAU);c.fill();
   }
  }
- for(let i=0;i<7+voices*4;i++){const px=((i*193-cam.x*.07)%(w+80)+w+80)%(w+80)-40,py=floor-90-((i*83)%320)+(reduced?0:Math.sin(time*.035+i)*8);ellipse(c,px,py,1.8,1.8,voices?'#fff0b7':'#c8dcc670');}
+ for(let i=0;i<7+voices*4;i++){const px=((i*193-cam.x*.07)%(w+80)+w+80)%(w+80)-40,py=floor-90-((i*83)%320)+(reduced?0:Math.sin(time*.035+i)*8);ellipse(c,px,py,1.8,1.8,voices?panel.mote:'#c8dcc670');}
  drawKiloA1NatureEcho(c,g,cam,w,h);
  // Real wind columns and the earned upper bridge use their exact world boxes.
  for(const a of g.roomDef.windColumns||[]){const px=a.x-cam.x,py=a.y-cam.y;if(px+a.w<0||px>w)continue;c.globalAlpha=.14;c.fillStyle='#b7e5d7';c.fillRect(px,py,a.w,a.h);c.globalAlpha=.6;c.strokeStyle='#d5efdf';c.lineWidth=1.2;for(let i=0;i<4;i++){const dx=px+a.w*(i+1)/5,start=py+(reduced?a.h*.4:((time*2+i*70)%a.h));c.beginPath();c.moveTo(dx,start+30);c.quadraticCurveTo(dx-7,start,dx+3,start-30);c.stroke();}c.globalAlpha=1;}

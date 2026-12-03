@@ -1295,7 +1295,7 @@ q(pose.chispinWelcome?.coil,8),q(pose.chispinWelcome?.gills,8),
 q(pose.chispinWelcome?.breath,12),q(pose.chispinWelcome?.dragon,12),
 q(pose.chispinWelcome?.chase,12),q(pose.chispinWelcome?.yomi,12),
 q(pose.chispinWelcome?.dino,12),
-pose.kiloPresence?.kind||'',q(pose.kiloPresence?.attention,8),q(pose.kiloPresence?.lookX,8),q(pose.kiloPresence?.lookY,8),
+pose.kiloPresence?.kind||'',pose.kiloPresence?.a1||false,q(pose.kiloPresence?.attention,8),q(pose.kiloPresence?.lookX,8),q(pose.kiloPresence?.lookY,8),
 // V353 Michi cat: real form-specific ears/eyes/tail/wings invalidate canvas.
 pose.michiPresence?.kind||'',q(pose.michiPresence?.lookX,8),q(pose.michiPresence?.lookY,8),q(pose.michiPresence?.attention,8),q(pose.michiPresence?.idleTicks,8),pose.michiMotion?.flight||'',q(pose.michiMotion?.vx,4),q(pose.michiMotion?.vy,4),
 pose.michiWelcome?.phase || "",q(pose.michiWelcome?.inspect,12),

@@ -29,7 +29,9 @@ Cada una de las diez fases se cierra con esta misma lista, sin sustituir una mec
 4. Probar una interacción lateral y su guardado. Un recuerdo puede cambiar el recorrido o contar algo del lugar. Las recompensas opcionales deben respetar las condiciones de progreso de la ruta principal.
 5. Completar la ruta principal con controles de juego y revisar el cambio de sala. Revisar también el encuadre móvil, las instrucciones táctiles, la recarga de la partida y los recursos de la caché sin conexión. Registrar el modo, la plataforma y el tramo que se verificaron.
 
-En A1, la caracola, las cañas, el arpa y el hibisco estructuran el crecimiento de Kilo. El Tambor del Claro examina ese aprendizaje con salto, cambio de altura y elección del momento de atacar. Su redoble, carga y abanico tienen señales propias. La Flor Solar cierra el recorrido antes del paso a Stitcho.
+En A1, la caracola, las cañas, el arpa y el hibisco estructuran el crecimiento de Kilo. El Tambor del Claro examina ese aprendizaje con salto, cambio de altura y elección del momento de atacar. Su redoble, carga y abanico tienen señales propias. En la segunda fase alterna nuevas variaciones de suelo, elegidas en función de la altura y la distancia al iniciar el aviso. La Flor Solar cierra el recorrido antes del paso a Stitcho.
+
+Las variantes visuales de los cuatro tramos del Claro se ajustan en `worlds/kilo-living-grove.js`. Cada tramo tiene su punto de entrada, imagen, paleta de respaldo y color ambiental. Los apoyos, enemigos, instrumentos y puntos de retorno siguen definidos por el recorrido de `systems/kilo-encounters-v606.js`.
 
 ## Historial de entrega de repertorios
 

@@ -111,7 +111,7 @@ try{
  const result={mode:smoke?'first-instrument-smoke':'full-physical-chapter',difficulty,deaths,minimumHp,minimumHealthRatio,iterations,forms:[...forms],milestones,guardianPhases:[...guardianPhases],guardianPatterns:[...guardianPatterns],guardianAttacks,journal,final:{done:s.world1.done,evo:s.evo,hp:s.hp,x:s.player.x,sealed:s.world1.sealed,bossAlive:finalCast.some(e=>e.guardian&&e.hp>0)},errors};
  await fs.writeFile(`${art}/kilo-v606-${smoke?'smoke':'journey'}.json`,JSON.stringify(result,null,2));await capture(smoke?'kilo-v606-smoke-complete':'kilo-v606-journey-complete');
  assert.ok(s.world1.done>=targetInstruments,'physical pilot must earn its instrument targets');assert.deepEqual(errors,[]);
- if(!smoke){assert.equal(s.world1.sealed,true);assert.equal(s.evo,4);assert.deepEqual([...forms],[0,1,2,3,4]);assert.ok(guardianAttacks>=5);assert.deepEqual([...guardianPatterns].sort(),[0,1,2]);assert.equal(result.final.bossAlive,false);assert.ok(bossCaptures.has('charge-warning'));assert.ok(bossCaptures.has('rest'));await page.context().storageState({path:`${art}/earned-kilo-v606-storage.json`});}
+ if(!smoke){assert.equal(s.world1.sealed,true);assert.equal(s.evo,4);assert.deepEqual([...forms],[0,1,2,3,4]);assert.ok(guardianAttacks>=5);assert.ok([0,1,2].every(pattern=>guardianPatterns.has(pattern)));assert.equal(result.final.bossAlive,false);assert.ok(bossCaptures.has('charge-warning'));assert.ok(bossCaptures.has('rest'));await page.context().storageState({path:`${art}/earned-kilo-v606-storage.json`});}
  if(!smoke){
   await films();s=await state();
   assert.ok(filmed.has('awaken'),'the earned seal must play the Claro farewell');

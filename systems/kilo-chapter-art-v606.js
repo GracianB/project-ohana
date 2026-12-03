@@ -23,7 +23,7 @@ function rootLimb(c,x,y,ex,ey,tx,ty,color,width){stroke(c,INK,width+3.5,()=>{c.m
 function petal(c,x,y,r,color,turn=0){c.save();c.translate(x,y);c.rotate(turn);fill(c,color,()=>{c.moveTo(0,0);c.bezierCurveTo(-r*.9,-r*.3,-r*.7,-r*1.5,0,-r);c.bezierCurveTo(r*.8,-r*1.65,r*.95,-r*.2,0,0);},1.1);stroke(c,'#fff1d2',.8,()=>{c.moveTo(0,-2);c.quadraticCurveTo(-r*.12,-r*.6,0,-r*.82);});c.restore();}
 function flower(c,x,y,r,color='#f1aa9d',turn=0){for(let k=0;k<5;k++)petal(c,x,y,r,color,turn+k*TAU/5);ellipse(c,x,y,r*.21,r*.21,'#e9bc66',0,.8);}
 let claroDrummer;
-function drawClaroDrummer(c,b,{aim,round,walking,stride,lift,warn,strike,rest,reduced}){
+function drawClaroDrummer(c,b,{aim,round,walking,stride,lift,warn,strike,rest,reduced,hit,dying}){
  if(typeof Image!=='function')return false;
  if(!claroDrummer){
   claroDrummer=new Image();
@@ -31,7 +31,11 @@ function drawClaroDrummer(c,b,{aim,round,walking,stride,lift,warn,strike,rest,re
  }
  if(!claroDrummer.naturalWidth)return false;
  const size=claroDrummer.naturalHeight,pattern=b.pattern||0;
- const frame=rest?5:warn?[1,2,3][pattern]:strike?[4,2,3][pattern]:0;
+ const extended=claroDrummer.naturalWidth>=size*12;
+ const frame=extended?
+  dying?11:hit&&rest?10:rest?5:warn?[1,2,3,7,8][pattern]:
+   strike?[4,2,3,7,(b.elapsed||0)<26?8:9][pattern]:walking&&stride>.12?6:0:
+  rest?5:warn?[1,2,3,1,2][pattern]:strike?[4,2,3,4,4][pattern]:0;
  if(round===2){
   c.save();
   c.globalAlpha=warn?.72:.45;
@@ -40,6 +44,8 @@ function drawClaroDrummer(c,b,{aim,round,walking,stride,lift,warn,strike,rest,re
  }
  c.save();c.scale(aim<0?-1:1,1);
  c.translate(strike&&pattern===1?8:0,walking?-Math.abs(stride)*3:0);
+ if(pattern===3&&(warn||strike)){c.translate(-8,8);c.scale(1.05,.94);}
+ if(pattern===4&&(warn||strike)){c.translate(6,-6);c.scale(.93,1.08);}
  if(!reduced)c.rotate(stride*.035-(warn?lift*.035:0));
  c.scale(warn?1+lift*.035:1,rest?.91:1);
  c.drawImage(claroDrummer,frame*size,0,size,size,-119,-231,238,238);
@@ -88,7 +94,7 @@ export function drawKiloGuardian(c,e,cam,t,reduced=false){
  const hit=(e.flash||0)>0;if(hit&&!reduced){c.translate(-aim*3,1);c.rotate(-aim*.018);}
  // Planted root contact shadow
  ellipse(c,0,1,68,9,'#183f3d24',0,0);
- if(e._kiloGuardianV606&&drawClaroDrummer(c,b,{aim,round,walking,stride,lift,warn,strike,rest,reduced})){
+ if(e._kiloGuardianV606&&drawClaroDrummer(c,b,{aim,round,walking,stride,lift,warn,strike,rest,reduced,hit,dying:!!e.dying})){
   c.restore();
   return true;
  }
@@ -469,16 +475,19 @@ const A1_FAUNA_MOTION={
 const A1_NEUTRAL=[0,1,1,0];
 let a1Fauna;
 function drawA1Fauna(c,kind,s){
- const frame=A1_FAUNA[kind];
- if(frame===undefined||typeof Image!=='function')return false;
+ const baseFrame=A1_FAUNA[kind];
+ if(baseFrame===undefined||typeof Image!=='function')return false;
  if(!a1Fauna){
   a1Fauna=new Image();
   a1Fauna.src=new URL('../assets/worlds/kilo-a1/fauna.webp',import.meta.url).href;
  }
  if(!a1Fauna.naturalWidth)return false;
  const size=a1Fauna.naturalHeight;
+ const actionFrame=s.wind||kind==='cucaracho'&&s.step>.2||kind==='avispa'&&s.active;
+ const frame=baseFrame+(actionFrame&&a1Fauna.naturalWidth>=size*10?5:0);
  const motion=A1_FAUNA_MOTION[kind];
- const [lean,widthScale,heightScale,tilt]=s.wind?motion.warn:s.active?motion.strike:A1_NEUTRAL;
+ const [lean,widthScale,heightScale,tilt]=s.hurt?[-4,.92,1.05,-.16]:s.wind?motion.warn:s.active?motion.strike:
+  s.recover?[3,1.08,.88,.08]:s.sleep?[0,1.13,.77,-.06]:A1_NEUTRAL;
  c.save();
  c.translate(lean,-Math.abs(s.step)*3);
  if(!s.reduced)c.rotate(tilt+s.step*(kind==='avispa'?.13:.06));
@@ -493,7 +502,7 @@ export function drawKiloCreature(c,e,cam,t,reduced=false){
  const kinds=['cucaracho','cangrejo','rana','planta','phosquito','avispa'];if(!kinds.includes(e.kind))return false;
  const a=e._campaign||{},time=reduced?0:t,wind=(a.wind||0)>0||!!e.telegraph,active=(a.active||0)>0,hurt=(e.flash||0)>0||(e.invuln||0)>0||(e.stun||0)>5;
  const scale=Math.max(52,Math.min(108,e.h||58))/72,aim=Math.sign(e.vx)||a.aim||1;
- const s={time,wind,active,hurt,aim:1,reduced,step:Math.abs(e.vx||0)>.3&&!reduced?Math.sin(time*.19+(e.spawnIndex||0)):0};
+ const s={time,wind,active,hurt,recover:a.recover>0,sleep:e.sleep>0,aim:1,reduced,step:Math.abs(e.vx||0)>.3&&!reduced?Math.sin(time*.19+(e.spawnIndex||0)):0};
  c.save();c.translate(e.x+e.w/2-cam.x,e.y+e.h-cam.y);c.scale(scale*aim,scale);c.lineJoin='round';c.lineCap='round';
  if(e.dying)c.globalAlpha=clamp(e.dying/28,0,1);
  if(hurt)c.rotate(-.12);else if(wind&&e.kind!=='rana'){c.translate(-2,1.5);c.scale(1.04,.97);}else if(active&&e.kind==='cucaracho')c.rotate(.12);

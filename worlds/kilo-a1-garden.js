@@ -16,6 +16,7 @@ const LILIES=[
  {id:'upper',x:6162,y:980,w:94,h:16}
 ];
 const FRAMES={water:1,flower:2,chime:3};
+const TOKEN_COLORS=['#89e9dd','#ff9ea9','#deac83','#bbdfae','#86cfff','#ffcf98','#ffe087'];
 let props;
 function paintProp(c,frame,width,height=width){
  if(typeof Image!=='function')return false;
@@ -99,6 +100,25 @@ function path(c,fill,fn){
  c.strokeStyle='#26324a';c.lineWidth=2.8;c.stroke();
 }
 function disc(c,x,y,rx,ry,col){path(c,col,()=>c.ellipse(x,y,rx,ry,0,0,TAU));}
+export function drawKiloA1Crystal(c,o,cam,t,reduced=false){
+ const age=reduced?0:t/14+o.x*.037;
+ c.save();c.translate(o.x-cam.x,o.y-cam.y+Math.sin(age)*2.5);
+ path(c,'#f7ad59',()=>{c.moveTo(0,-14);c.lineTo(9,-3);c.lineTo(6,7);c.lineTo(0,13);c.lineTo(-6,7);c.lineTo(-9,-3);});
+ c.fillStyle='#ffed9e';c.beginPath();c.moveTo(0,-12);c.lineTo(7,-3);c.lineTo(0,2);c.lineTo(-7,-3);c.fill();
+ c.fillStyle='#fff9ce';c.beginPath();c.moveTo(0,-11);c.lineTo(0,8);c.lineTo(-4,-2);c.fill();
+ if(!reduced){c.globalAlpha=.5+.38*Math.sin(age*.7);c.fillStyle='#fff9ce';c.fillRect(10,-10,2,6);c.fillRect(8,-8,6,2);}
+ c.restore();
+}
+function memoryToken(c,i,y,color){
+ c.save();c.translate(0,y);
+ path(c,'#27354d',()=>{c.moveTo(0,-13);c.quadraticCurveTo(13,-10,13,0);c.quadraticCurveTo(10,12,0,14);c.quadraticCurveTo(-13,10,-13,0);c.quadraticCurveTo(-10,-10,0,-13);});
+ c.fillStyle=color;c.strokeStyle=color;c.lineWidth=1.6;c.beginPath();
+ if(i===5){c.rect(-6,-4,12,8);c.moveTo(-6,-4);c.lineTo(0,1);c.lineTo(6,-4);}
+ else if(i===6){c.roundRect(-4,-5,8,11,2);c.moveTo(-3,-8);c.lineTo(3,-8);}
+ else if(i===0||i===4){c.moveTo(-7,1);c.quadraticCurveTo(-3,-5,0,0);c.quadraticCurveTo(3,5,7,-1);c.moveTo(-5,5);c.quadraticCurveTo(0,0,5,4);}
+ else{c.moveTo(-5,6);c.quadraticCurveTo(-8,-5,5,-7);c.quadraticCurveTo(8,3,-5,6);c.moveTo(-5,6);c.lineTo(3,-4);}
+ c.stroke();c.restore();
+}
 export function drawKiloA1NatureEcho(c,g,cam,w,h){
  const s=states.get(g);
  if(!s||s.world!==g.world1)return;
@@ -183,6 +203,12 @@ export function drawKiloA1(c,g,cam,t,w,h){
     const side=j%2===0?-1:1,px=side*(15+9*j+Math.abs(wave)*6),py=-width*.57-j*9;
     disc(c,px,py,2.7+j*.4,2.7+j*.4,o.kind==='flower'?'#ffeb99':'#bdfbe1');
    }
+  }
+  const reading=s?.nodes[i].read||0;
+  if(painted&&(reading||found)){
+   const raised=reading?Math.min(1,(110-reading)/20):0;
+   c.globalAlpha=reading?1:.8;
+   memoryToken(c,i,-width*.79-raised*17,TOKEN_COLORS[i]);
   }
   c.restore();
  }

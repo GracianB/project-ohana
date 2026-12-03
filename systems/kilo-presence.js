@@ -7,5 +7,5 @@ export function updateKiloPresence(g){
  if(!p.dead){for(const e of g.enemies||[])if(e.hp>0&&!e.hidden&&!e.dead)see(e,'focus',240,-35);for(const s of g.world1?.stations||[])if(!s.done)see(s,'listen',150,15);const friend=g._evolutionAttacks?.guest;if(friend?.life>0)see(friend,'friend',210,-10);}
  if(!p.dead&&g.roomId==='w1-kilo'&&p._kiloA1Attention)see(p._kiloA1Attention,p._kiloA1Attention.kind,120,-8);
  const old=p._kiloPresence||{},weight=target?1:0;
- p._kiloPresence={kind:target?.kind||'idle',lookX:n(old.lookX)+(n(target?.x)-n(old.lookX))*.14,lookY:n(old.lookY)+(n(target?.y)-n(old.lookY))*.14,attention:n(old.attention)+(weight-n(old.attention))*.10};return true;
+ p._kiloPresence={kind:target?.kind||'idle',a1:!!g.roomDef?.kiloEncounterVersion,lookX:n(old.lookX)+(n(target?.x)-n(old.lookX))*.14,lookY:n(old.lookY)+(n(target?.y)-n(old.lookY))*.14,attention:n(old.attention)+(weight-n(old.attention))*.10};return true;
 }

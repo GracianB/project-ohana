@@ -990,6 +990,18 @@ function draw(ctx, pose, R) {
     const attention=pose.kiloPresence.attention;r.headRot+=(pose.kiloPresence.lookY||0)*.04*attention;r.lean+=(pose.kiloPresence.lookX||0)*.025*attention;
     if(pose.kiloPresence.kind==='friend'||pose.kiloPresence.kind==='memory'){r.mood='happy';r.mouth='smile';}
     else if(pose.kiloPresence.kind==='listen'){r.mood='normal';r.mouth='o';r.hairLag+=attention*.035;}
+    if(pose.kiloPresence.a1){
+      const {kind,lookX}=pose.kiloPresence;
+      if(kind==='memory'){
+        r.headRot+=.12*attention;r.handF[0]-=4*attention;r.handF[1]-=8*attention;
+        r.handB[0]+=4*attention;r.handB[1]-=5*attention;
+      }else if(kind==='listen'){
+        (lookX<0?r.handB:r.handF)[1]-=11*attention;
+        r.headRot-=.09*attention;
+      }else if(kind==='focus'){
+        r.lean+=.055*attention;r.handF[1]-=5*attention;r.footF[0]+=4*attention;r.mood='normal';
+      }
+    }
   }
   const virtuoso=kiloVirtuosoRig(pose,f);
   if(virtuoso.active&&!dead){r.lean+=virtuoso.lean;r.footF[0]+=virtuoso.plant;r.footB[0]-=virtuoso.plant*.4;if(virtuoso.focus)r.mood=st==='attack'?'angry':pose.castSlot===1?'happy':'normal';}

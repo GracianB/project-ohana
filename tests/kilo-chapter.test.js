@@ -83,6 +83,31 @@ test('Claro exposes the real opening and warns before the second wave hits the f
  assert.equal(kiloGuardianPresentation(g).phase,'opening');
 });
 
+test('Claro phase two selects a committed root mark and later switches to crossed waves',()=>{
+ const room=WORLD1_ROOMS['w1-kilo'],f=room.foes.find(entry=>entry[4]?.special);
+ const e={x:f[0],y:f[1],roomPersona:f[4]};initGroveGuardian(e);e.hp=e.max*.49;
+ const a=e._drummer,arena=e._groveArena;
+ const p={x:e.x-325,y:arena.floor-54,w:36,h:54,evo:4};
+ const g={roomId:room.id,enemies:[e],player:p,cam:{x:8000,y:600},projectiles:[],viewW:1440,viewH:800};
+ Object.assign(a,{phase:'step',turn:3});
+ const hits=[];
+ const tick=()=>updateGroveGuardian(e,g,(...hit)=>hits.push(hit));
+ tick();assert.equal(a.pattern,3);
+ const root=a.rootX;
+ p.x=root-18;p.y=arena.floor-150;
+ while(a.phase==='warn')tick();
+ for(let i=0;i<25;i++)tick();
+ assert.equal(a.rootX,root);assert.deepEqual(hits,[]);
+ tick();assert.deepEqual(hits,[],'flying above the marked roots dodges the attack');
+ a.elapsed=25;p.y=arena.floor-54;tick();assert.deepEqual(hits,[[24,'¡SAL DE LAS RAÍCES!']]);
+ Object.assign(a,{phase:'step',turn:6});
+ tick();assert.equal(a.pattern,4);
+ while(a.phase==='warn')tick();
+ for(let i=0;i<26;i++)tick();
+ assert.equal(g.projectiles.length,2);
+ assert.ok(g.projectiles[0].vx<0&&g.projectiles[1].vx>0);
+});
+
 test('the Claro plant waits for a clear shot and commits its aim once',()=>{
  const plant={x:1480,y:1040,w:40,h:56,grounded:true,campaignRole:'gunner',kind:'planta',
   roomPersona:{kiloEncounter:true,stage:0},_campaign:{age:0,cd:0,wind:0,active:0}};
