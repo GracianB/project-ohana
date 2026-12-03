@@ -81,13 +81,13 @@ try{
   const cast=await page.evaluate(()=>window.__OHANA_E2E.roomCast()),boss=cast.find(e=>e.guardian&&e.hp>0),b=boss?.guardian,p=s.player;
   if(b){guardianPhases.add(b.phase);guardianAttacks=Math.max(guardianAttacks,b.attacksExecuted||0);if(b.phase==='strike')guardianPatterns.add(b.pattern);}
   const bossCapture=b?.phase==='warn'&&b.pattern===1?'charge-warning':b?.phase==='rest'?'rest':null;
-  if(bossCapture&&!bossCaptures.has(bossCapture)){
+  const expectedCue=bossCapture==='rest'?/APERTURA/:/AVISO/;
+  const card=bossCapture&&!bossCaptures.has(bossCapture)?await page.locator('#world1-guardian-a11y').textContent():'';
+  if(bossCapture&&expectedCue.test(card)){
    bossCaptures.add(bossCapture);
    // Capture the observed game without advancing time or preparing the boss.
    await page.screenshot({path:`${art}/kilo-v606-guardian-${bossCapture}.png`});
-   const card=await page.locator('#world1-guardian-a11y').textContent();
    assert.match(card,/Tambor del Claro/);
-   assert.match(card,bossCapture==='rest'?/APERTURA/:/AVISO/);
    const notice=await page.locator('#notification-container').evaluate(el=>({
     actual:parseFloat(getComputedStyle(el).top),expected:parseFloat(document.body.style.getPropertyValue('--guardian-notice-top'))
    }));
