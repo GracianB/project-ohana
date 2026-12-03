@@ -41,7 +41,6 @@ if (combatValues.some((value) => !Number.isFinite(value) || value <= 0)) errors.
 
 for (const [content, label] of [
   [manifest.description || "", "manifest"],
-  [readme, "README"],
   [progress, "PROGRESS"],
   [improvements, "IMPROVEMENTS"],
 ]) {
@@ -52,6 +51,12 @@ for (const [content, label] of [
   if (!new RegExp("(?:\\b" + formsPerCharacter + "|\\b" + (activeCharacters * formsPerCharacter) + ")\\s+formas", "i").test(content)) errors.push(label + ": falta cifra de formas");
   if (!new RegExp(roomCount + "\\s+salas", "i").test(content)) errors.push(label + ": falta cifra de salas");
 }
+
+for (const character of ROSTER) {
+  const token = character.id === "cat" ? "Michi" : character.name;
+  if (!readme.includes(token)) errors.push("README: falta héroe " + token);
+}
+if (!/(?:\b5\b|\bfive\b)\s+(?:formas|forms)\b/i.test(readme)) errors.push("README: falta cifra de formas");
 
 const swVersion = sw.match(/const VERSION = "(ohana-\d+)"/)?.[1] || "";
 const indexVersions = [...index.matchAll(/ohana-(\d+)/g)].map((match) => match[0]);
