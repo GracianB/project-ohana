@@ -1,5 +1,14 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {gauntletPresentation,gauntletAccessibleText,gauntletHudLayout,guardianCameraFrame} from '../systems/final-gauntlet.js';
+
+test('Claro mobile camera frames its own guardian without a mirror state',()=>{
+ const guardian={x:690,y:930,w:180,h:176,hp:360,_kiloGuardianV606:true,_drummer:{phase:'waiting'}};
+ const game={roomId:'w1-kilo',player:{x:610,y:1040,w:40,h:56},enemies:[guardian],finalGauntlet:null};
+ assert.equal(guardianCameraFrame(game,390),null);
+ guardian._drummer.phase='warn';
+ assert.equal(guardianCameraFrame(game,390).guardianY,930+176*.43);
+ assert.equal(guardianCameraFrame(game,900),null);
+});
 const fixture=()=>({finalGauntlet:{phase:'fight',hero:'cuerno',found:['kilo'],guardian:{hp:450,max:740,damageWindowRemaining:195,_prismBeast:{phase:'rest'}}}});
 const measure={font:'12px sans-serif',measureText(text){return {width:text.length*(Number(this.font.match(/(\d+)px/)?.[1])||12)*.58};}};
 test('the guardian cannot advertise an opening after its damage budget closes',()=>{

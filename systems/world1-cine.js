@@ -133,11 +133,15 @@ export function buildWorld1Scene(id, hero = null, ctx = {}) {
         dur:205,bg:'#10384e',color:'#9de8e2',layout:'one',heroes:['nacar'],kicker:'El fondo marino',
         title:'Las cinco voces del océano',line:'Mantén salto para subir y bajar para sumergirte. Escucha las perlas cuando se abran.'
       }];
-      if(hero==='kilo')return [{
-        dur:230,bg:'#140f26',color:th.color,layout:'arrival',heroes:[hero],dim:false,
-        kicker:`Sala 1 de 10 · ${th.name}`,title:`${name}, sin su canción`,
-        line:'Recupera cuatro notas para crecer y vence al Tambor. I se prepara con tres ataques H o J que acierten.'
-      }];
+      if(hero==='kilo'){
+        const stage={bg:'#183043',color:th.color,layout:'arrival',heroes:[hero]};
+        return [
+          {...stage,dur:175,kicker:'Claro de Kilo',title:'La luz del otro lado',pose:'idle',
+            line:'Desde el arroyo, Kilo buscó la luz de casa. La caracola, que solía contestar, guardaba silencio.'},
+          {...stage,dur:150,kicker:'La primera nota',title:'Escucha la caracola',pose:'idle',close:true,
+            line:'Sigue el arroyo. Acércate a la caracola y toca J o usa E para devolverle la voz.'}
+        ];
+      }
       const subject=hero==='yomi'&&ctx.subject==='ia'?'ia':hero,chapter=CHAPTER_ARRIVALS[subject];
       if(!th||!chapter)return [];
       const setup={bg:'#16263b',color:th.color,layout:'arrival',heroes:[subject],camera:chapter.pan};
@@ -150,10 +154,10 @@ export function buildWorld1Scene(id, hero = null, ctx = {}) {
       if (!th) return [];
       const next = ALL[ALL.indexOf(hero) + 1];
       const subject=hero==='yomi'&&ctx.subject==='ia'?'ia':hero;
-      const shine=hero==='kilo'?{layout:'one'}:{layout:'sealClose',form:ctx.form??4};
+      const shine={layout:'sealClose',form:ctx.form??4};
       return [
         { dur:170,bg:'#1e1838',color:th.color,...shine,heroes:[subject],burst:true,kicker:'Sello despertado',
-          title:`¡${heroDisplayName(subject)} ha vuelto!`,line:subject==='ia'?'IA abre el archivo final. Ahora la familia sabe dónde encontrar al Eco.':WORLD1_ROOM_STORY[hero]?.seal||'' },
+          title:`¡${heroDisplayName(subject)} ha vuelto!`,line:hero==='kilo'?'La luz seguía encendida. Kilo tocó las cuatro notas juntas y el Claro le respondió.':subject==='ia'?'IA abre el archivo final. Ahora la familia sabe dónde encontrar al Eco.':WORLD1_ROOM_STORY[hero]?.seal||'' },
         { dur: 160, bg: "#1a1030", color: th.color, layout: "circle", heroes: ALL, lit: [...new Set([...restored, hero])], kicker: `Familia ${new Set([...restored, hero]).size}/10`, title: `${th.relic} recuperada`,
           line: next ? `Al este se abre el camino hacia ${heroDisplayName(next)}. Alguien más te espera.` : "Los diez sellos brillan. El camino lleva al Corazón de Ohana." }
       ];
@@ -198,7 +202,10 @@ export function playWorld1Cine(g, id, hero = null) {
 export function world1CineActive(g) { return !!(g?.world1Cine||g?._pendingWorld1Cine); }
 export function flushWorld1CineQueue(g){
  const pending=g?._pendingWorld1Cine;if(!pending||g.world1Cine||(g.canWorld1CineStart&&!g.canWorld1CineStart()))return false;
- g._pendingWorld1Cine=null;return playWorld1Cine(g,pending.id,pending.hero);
+ g._pendingWorld1Cine=null;
+ const started=playWorld1Cine(g,pending.id,pending.hero);
+ if(started&&pending.after)g._pendingWorld1Cine=pending.after;
+ return started;
 }
 export function world1CinePresentation(g) {
   const c = g?.world1Cine, s = c?.shots[c.i];
@@ -370,9 +377,8 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
   W = Math.max(1, num(W, 1280)); H = Math.max(1, num(H, 720)); t = num(t);
   const k = clamp(c.t / Math.max(1, s.dur), 0, 1), reduce = !!g.reduceMotion;
   const fadeIn = reduce?1:Math.min(1, c.t / 18), fadeOut = reduce?1:Math.min(1, (s.dur - c.t) / 18);
-  const newFraming=!(c.hero==='kilo'&&['roomEnter','awaken'].includes(c.id));
   const kiloBackdrop=c.hero==='kilo'?(c.id==='roomEnter'?'kiloArrival':c.id==='awaken'?'kiloFarewell':null):null;
-  const backdrop=kiloBackdrop||SCENE_BACKDROPS[c.id],castSize=Math.min(W,H),stageProgress=reduce&&newFraming?.67:k;
+  const backdrop=kiloBackdrop||SCENE_BACKDROPS[c.id],castSize=Math.min(W,H),stageProgress=reduce?.67:k;
   const shake = s.shake && !reduce ? Math.sin(c.t * 1.7) * 6 * (1 - k) : 0;
   ctx.save(); ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.shadowBlur=0;ctx.filter="none";ctx.translate(shake, 0);
   ctx.fillStyle = s.bg || "#120d24"; ctx.fillRect(-10, 0, W + 20, H);
@@ -382,7 +388,7 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
   }
   if(s.layout==='arrival'||s.layout==='sealClose'){
    if(c.hero==='kilo'){
-    drawHarborWelcome(ctx,W,H,reduce?0:t,reduce);
+    if(!painted)drawHarborWelcome(ctx,W,H,reduce?0:t,reduce);
     ctx.fillStyle='#102c3a99';ctx.fillRect(0,H*.12,W,H*.18);ctx.fillRect(0,H*.75,W,H*.16);
    }
    else {
@@ -405,7 +411,7 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
   (["fused","keeper","keepsake"].includes(s.layout)?[]:s.heroes).forEach((h, i) => {
     let [x,y,sc]=heroPos(s.layout,i,n,W,H,stageProgress,reduce?0:t);
     const on=lit.has(h)&&!s.dim,landing=H*.67;
-    if(s.layout==='arrival'&&newFraming){
+    if(s.layout==='arrival'){
       const eased=reduce?1:clamp(k*2.2,0,1);
       x=W*(s.close?.62:.30+eased*.20);
       y=landing-castSize*.12*(s.close?3.3:2.6)*.5;
@@ -417,10 +423,10 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
     if(c.id==='bossDefeat')ctx.globalAlpha*=reduce?1:clamp(k*1.7-i*.055,0,1);
     if(!on)ctx.globalAlpha*=.45;
     const foot=y+size*.5-hop;
-    if((painted&&c.id==='ending')||(newFraming&&(s.layout==='arrival'||s.layout==='sealClose')))stageShadow(ctx,x,foot,size*.29,.39);
+    if((painted&&c.id==='ending')||(s.layout==='arrival'||s.layout==='sealClose'))stageShadow(ctx,x,foot,size*.29,.39);
     actor(ctx,h,x,foot,size/60,
       s.layout==='arrival'
-        ? {pose:reduce?'idle':s.close?s.pose:!newFraming?(k<.45?'run':k<.7?'cast':'victory'):k<.35?'run':s.pose||'cast',form:0}
+        ? {pose:reduce?'idle':s.close?s.pose:k<.35?'run':s.pose||'cast',form:0}
         : {pose:on?(s.dance||c.id==='bossDefeat'||s.layout==='sealClose'?'victory':'idle'):'idle',form:s.form??0,facing:s.layout==='reunion'&&x>W*.53?-1:1});
     ctx.globalAlpha=fadeIn*fadeOut;
     if (s.dim && s.layout === "one") { ctx.globalAlpha = 0.5 * fadeIn; ctx.fillStyle = s.bg; ctx.fillRect(x - size, y - size * 0.8 + size * 1.6 * k * 0.6, size * 2, size * 1.6 * (1 - k * 0.6)); }
@@ -457,21 +463,7 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
     drawKeepsake(ctx,hero,W*.51,foot+18,Math.min(W*.12,62),{ghost:true});
    }else drawKeepsake(ctx,hero,right,foot+6-poseOffset,Math.min(W*.26,H*.24,175));
   }
-  if(newFraming){
-    drawFilmTitles(ctx,c,s,W,H,fadeIn,reduce);
-    ctx.restore();return;
-  }
-  // Bandas de cine.
-  const bh = H * 0.1; ctx.globalAlpha = 1; ctx.fillStyle = "#000"; ctx.fillRect(-10, 0, W + 20, bh); ctx.fillRect(-10, H - bh, W + 20, bh);
-  const textLayout = world1CineTextLayout(ctx, s, W, H);
-  // Textos: rótulo, título y frase con máquina de escribir.
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = fadeIn * fadeOut;
-  ctx.fillStyle = s.color; ctx.font = `bold ${Math.round(H * 0.024)}px sans-serif`; ctx.fillText(String(s.kicker || "").toUpperCase(), W / 2, bh * 0.5, W * 0.92);
-  ctx.fillStyle = "#fff"; ctx.font = `bold ${textLayout.titleSize}px sans-serif`; textLayout.titleLines.forEach((line,i,lines) => ctx.fillText(line, W / 2, H * 0.19 + (i - (lines.length - 1) / 2) * textLayout.titleSize * 1.2, textLayout.width));
-  ctx.font = `${textLayout.bodySize}px sans-serif`; ctx.fillStyle = "#f4ecff";
-  const shown = String(s.line || "").slice(0, reduce || c.revealed ? 999 : Math.floor(c.t * 1.6));
-  wrap(ctx, shown, textLayout.width).forEach((ln, i, arr) => ctx.fillText(ln, W / 2, H - bh - 18 - (arr.length - 1 - i) * textLayout.bodySize * 1.35 - textLayout.bodySize, textLayout.width));
-  ctx.globalAlpha = 0.6; ctx.fillStyle = "#cfc4ff"; ctx.font = `${Math.round(H * 0.018)}px sans-serif`; ctx.fillText(`${c.i + 1}/${c.shots.length} · Enter o Espacio`, W / 2, H - bh * 0.5);
+  drawFilmTitles(ctx,c,s,W,H,fadeIn,reduce);
   ctx.restore();
 }
 

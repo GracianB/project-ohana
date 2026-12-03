@@ -16,6 +16,7 @@ import {drawRealmSignatures} from './systems/realm-signatures.js';
 import {drawHudPortrait} from './systems/hud-portrait-v606.js';
 import {combatCoach} from './systems/combat-coach.js';
 import {kiloGrowthWaiting,kiloUnlockedForm} from './systems/kilo-encounters-v606.js';
+import {kiloLessonPrompt} from './systems/kilo-chapter.js';
 import {stitchoGrowthWaiting,stitchoUnlockedForm} from './systems/stitcho-encounters-v607.js';
 import {kiloChapterAbility,interactKiloInstrument} from './systems/world1-play.js';
 import {createAdventureStorage} from './multiplayer/adventure-progress.js';
@@ -23,7 +24,7 @@ import {drawLivingRealm} from './worlds/living-realms.js';
 import {drawPortalMirrors, FINAL_PORTALS} from './systems/final-portal-mirrors.js';
 import {IA_OBSERVATORY_SEAL,interactFinalRitual,FINAL_RITUAL_PORTALS,ambientOrbsForRoom,finalRitualInteractionPrompt} from './systems/final-ritual.js';
 import {openFinalHeroChoice,closeFinalHeroChoice} from './systems/final-hero-choice.js';
-import {resolveGuardianProjectileContact,updateGauntletGuardian,gauntletCineEnded,gauntletSnapshot,drawGauntletWorld,drawGauntletHud,gauntletPresentation,gauntletHudLayout,guardianCameraFrame,gauntletAccessibleText,drawGauntletProjectile} from './systems/final-gauntlet.js';
+import {resolveGuardianProjectileContact,updateGauntletGuardian,gauntletCineEnded,gauntletSnapshot,drawGauntletWorld,drawGauntletHud,drawGuardianCard,gauntletPresentation,gauntletHudLayout,guardianCameraFrame,gauntletAccessibleText,drawGauntletProjectile} from './systems/final-gauntlet.js';
 import {KEEPSAKES,readKeepsakes,mergeKeepsakes,persistKeepsakes} from './systems/keepsakes.js';
 import {chapterAtlasHTML,chapterMapDetail,drawAdventureGuide} from './systems/adventure-guide-v2.js';
 import {drawMemoryAura} from './systems/memory-rewards-v2.js';
@@ -45,7 +46,7 @@ import {drawKiloBayBackdrop} from "./worlds/kilo-bay.js";
 import {drawOhanaPlace} from "./worlds/ohana-environments.js";
 import {installFamilyConstellation} from "./systems/family-constellation.js";
 import {world1Guidance} from "./systems/world1-guidance.js";
-import {initGroveGuardian,updateGroveGuardian,drawGroveGuardianBody,drawGroveGuardianSignals} from './systems/grove-guardian.js';
+import {initGroveGuardian,updateGroveGuardian,drawGroveGuardianBody,drawGroveGuardianSignals,kiloGuardianPresentation,drawClaroProjectile} from './systems/grove-guardian.js';
 import {steerKiloFlight,stopKiloFlight} from './systems/kilo-flight.js';
 import {recordKiloHit,kiloComboStatus,resetKiloCombo} from './systems/kilo-combo.js';
 import {updatePlayerLocomotion,resetPlayerLocomotion} from './systems/player-movement.js';
@@ -1190,7 +1191,14 @@ document.getElementById("char-select")?.classList.add("hidden");
 renderAbilityBar();
 if (!loadRoom(roomId)) loadRoom(game.personalAdventureSolo ? "w1-kilo" : "hub");
 // Direct solo chapter entry keeps its own arrival instead of replacing it with Kilo's prologue.
-if (!resume && game.roomDef?.world1 && !game.world1Seals.length && (game.roomDef.hero === "kilo" || game.onlineAdventure)) playWorld1Cine(game, "intro");
+if (!resume && game.roomDef?.world1 && !game.world1Seals.length && (game.roomDef.hero === "kilo" || game.onlineAdventure)) {
+ const arrival=game.world1Cine||game._pendingWorld1Cine;
+ playWorld1Cine(game, "intro");
+ if(!game.onlineAdventure&&arrival?.id==='roomEnter'&&arrival.hero==='kilo'){
+  if(game.world1Cine?.id==='intro')game._pendingWorld1Cine={id:arrival.id,hero:arrival.hero};
+  else game._pendingWorld1Cine={id:'intro',hero:null,after:{id:arrival.id,hero:arrival.hero}};
+ }
+}
 if(game._resumeCheckpoint){const c=checkpointFor(game.roomDef,game.checkpoints?.[game.roomId]);if(c){game.player.x=c.x-game.player.w/2;game.player.y=c.y-game.player.h;}game._resumeCheckpoint=false;}
 if (game._magicSnap) { Magic.restore(game._magicSnap); game._magicSnap = null; }
 if (onlineMode) {
@@ -2184,8 +2192,10 @@ if (ok) {
 }
 }
 const r = room();
+const claroLesson=kiloLessonPrompt(game);
 if(nacarPrompt(game))setPrompt(nacarPrompt(game),true);
 else if(quimeraArenaPrompt(game))setPrompt(quimeraArenaPrompt(game),true);
+else if(claroLesson)setPrompt(claroLesson,true);
 else if (stitchoTrailPrompt(game))setPrompt(stitchoTrailPrompt(game),true);
 else if (chispinTrailPrompt(game))setPrompt(chispinTrailPrompt(game),true);
 else if(sanctuaryInteractionPrompt(game))setPrompt(sanctuaryInteractionPrompt(game),true);
@@ -3221,8 +3231,7 @@ lerp = 0.18;
 } else if(duelFrame){
  const margin=52;
  tx=Math.max(duelFrame.playerX-vw+margin,Math.min(duelFrame.center-vw/2,duelFrame.playerX-margin));
- const keeper=game.finalGauntlet.guardian;
- ty=(pcY*.72+(keeper.y+keeper.h*.43)*.28)-vh*.58;
+ ty=(pcY*.72+duelFrame.guardianY*.28)-vh*.58;
  lerp=.16;lerpY=.11;
 }
 game.cam.x += (tx - game.cam.x) * lerp;
@@ -3487,7 +3496,7 @@ Passives.draw(ctx, game, t);
 // touches performance.now() repeatedly, without changing synchronization.
 const peerCombatFresh=onlineCoop.hasFreshCombat(game);
 if(game.onlineAdventure&&game.coopAuthority===false&&game.roomId==='w1-final')for(const shot of game.coopFinalShots||[])if(shot.life>0)drawGauntletProjectile(ctx,shot,game.cam,t,game.reduceMotion||reduceMotion);
-for (const pr of game.projectiles) if ((!peerCombatFresh || pr.owner === "player") && visibleForRender(pr,game.cam,viewportW,viewportH)) {if(!drawGauntletProjectile(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion))drawProjectile(ctx, pr, game.cam, t);}
+for (const pr of game.projectiles) if ((!peerCombatFresh || pr.owner === "player") && visibleForRender(pr,game.cam,viewportW,viewportH)) {if(!drawGauntletProjectile(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion)&&!drawClaroProjectile(ctx,pr,game.cam))drawProjectile(ctx, pr, game.cam, t);}
 for (const b of game.bolts) if (visibleForRender(b,game.cam,viewportW,viewportH)) drawBolt(ctx, b, game.cam, t);
 for (const s of game.slashes || []) drawSlash(ctx, s, game.cam);
 onlineCoop.render(ctx, game, t);
@@ -3646,6 +3655,7 @@ if(game.roomDef?.world1){drawWorld1CollectHud(ctx,game,viewW,viewH,{badge:false}
 if(game.boss?._fusionBoss&&!game.world1Boss&&!world1CineActive(game))drawFusionBossOverlay(ctx,game.boss,viewW,viewH);
 if(game.world1Boss)drawWorld1BossOverlay(ctx,game,viewW,viewH,t);
 drawGauntletHud(ctx,game,viewW,viewH);
+drawGuardianCard(ctx,kiloGuardianPresentation(game),viewW,viewH);
 if(world1CineActive(game))drawWorld1Cine(ctx,game,viewW,viewH,t,{drawActor:w1CineActor});
 drawRelicCinema(ctx,game,viewW,viewH,drawCharacter);
 }
@@ -3720,7 +3730,8 @@ if(game._jumpHint!==jumpHint){
  const touchJump=document.querySelector('.touch-btn.jump');if(touchJump){const label=jumpHint==='saltar'?'Saltar':p.evo===1?'Saltar; mantener para aletear':'Mantener para volar; soltar para planear';touchJump.setAttribute('aria-label',label);touchJump.title=label;}
 }
 
-const guardianView=gauntletPresentation(game),chapterGuardianText=chapterBossAccessibleText(game);
+const kiloBossView=kiloGuardianPresentation(game);
+const guardianView=gauntletPresentation(game)||kiloBossView,chapterGuardianText=chapterBossAccessibleText(game);
 const goal = guardianView||chapterGuardianText?null:world1NextObjective(game);
 if (goal) {
   const progress = world1Snapshot(game);
@@ -3873,7 +3884,7 @@ if (bossA11y) {
 // The rematches use a Canvas HUD too. Announce phase changes and coarse health
 // bands without flooding assistive technology for every hit or animation frame.
 let guardianA11y=document.getElementById("world1-guardian-a11y");
-const guardianText=gauntletAccessibleText(game)||chapterGuardianText;
+const guardianText=gauntletAccessibleText(game)||(kiloBossView?`${kiloBossView.guardian}. ${kiloBossView.status}. ${kiloBossView.cue}`:chapterGuardianText);
 document.body.classList.toggle("guardian-fight",!!guardianView&&game.running);
 if(guardianView&&game.running){ctx.save();const layout=gauntletHudLayout(ctx,guardianView,viewW,viewH);ctx.restore();document.body.style.setProperty("--guardian-notice-top",(layout.y+layout.h+10)+"px");}else document.body.style.removeProperty("--guardian-notice-top");
 if(!guardianA11y&&guardianText){guardianA11y=document.createElement("span");guardianA11y.id="world1-guardian-a11y";guardianA11y.setAttribute("role","status");guardianA11y.setAttribute("aria-live","polite");guardianA11y.setAttribute("aria-atomic","true");guardianA11y.style.cssText="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0";document.body.appendChild(guardianA11y);}

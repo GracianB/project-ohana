@@ -173,13 +173,17 @@ function commitWarning(e,g,b,p,rhythm){
  g.onGauntletBeat?.('warn',e.gauntletBoss,signature);
 }
 export function guardianCameraFrame(g,width){
- const v=g?.finalGauntlet,p=g?.player,e=v?.guardian;
- if(g?.roomId!=='w1-final'||v?.phase!=='fight'||!p||!e||width>=700||g.world1Cine||g._pendingWorld1Cine)return null;
+ const p=g?.player;
+ if(!p||width>=700||g.world1Cine||g._pendingWorld1Cine)return null;
+ const v=g.finalGauntlet;
+ const e=g.roomId==='w1-final'&&v?.phase==='fight'?v.guardian:
+  g.roomId==='w1-kilo'?g.enemies?.find(enemy=>enemy._kiloGuardianV606&&enemy.hp>0&&enemy._drummer&&enemy._drummer.phase!=='waiting'):null;
+ if(!e)return null;
  const px=p.x+p.w/2,bx=e.x+e.w/2;
  if(Math.abs(px-bx)>610)return null;
  const silhouette=e.w*.89,heroSilhouette=Math.max(62,p.w*.85);
  const left=Math.min(px-heroSilhouette,bx-silhouette)-24,right=Math.max(px+heroSilhouette,bx+silhouette)+24;
- return {zoom:g.reduceMotion?.72:clamp(width/(right-left),.5,1.02),center:(left+right)/2,playerX:px};
+ return {zoom:g.reduceMotion?.72:clamp(width/(right-left),.5,1.02),center:(left+right)/2,playerX:px,guardianY:e.y+e.h*.43};
 }
 function guardianInView(e,g){return !g.cam||!Number.isFinite(g.viewW)||(e.x+e.w>g.cam.x+20&&e.x<g.cam.x+g.viewW-20);}
 function updateTamborMotion(e,b,g){
@@ -493,7 +497,10 @@ function hudPhaseGlyph(c,kind,x,y){
  c.stroke();
 }
 export function drawGauntletHud(c,g,W,H){
- const p=gauntletPresentation(g);if(!p)return;
+ drawGuardianCard(c,gauntletPresentation(g),W,H);
+}
+export function drawGuardianCard(c,p,W,H){
+ if(!p)return;
  c.save();
  const L=gauntletHudLayout(c,p,W,H),phase=PHASE_STYLE[p.phase],edge=L.x+L.pad;
  c.textAlign='left';c.textBaseline='top';
@@ -503,7 +510,7 @@ export function drawGauntletHud(c,g,W,H){
  c.fillStyle='#fff1db';c.font=`700 ${L.titleSize}px Outfit,sans-serif`;
  L.title.forEach((line,i)=>c.fillText(line,edge,L.titleY+i*(L.titleSize+2)));
  c.fillStyle='#ccd2c9';c.font='650 11px Outfit,sans-serif';c.textAlign='right';
- c.fillText((p.stage===2?'II  ·  ':'')+p.found+' / 10',L.x+L.w-L.pad,L.titleY+3);c.textAlign='left';
+ c.fillText(p.badge??((p.stage===2?'II  ·  ':'')+p.found+' / 10'),L.x+L.w-L.pad,L.titleY+3);c.textAlign='left';
  c.fillStyle='#293d51';c.fillRect(edge,L.barY,L.inner,4);
  c.fillStyle=p.color;c.fillRect(edge,L.barY,L.inner*Math.min(1,p.hp/p.max),4);
  c.fillStyle=phase.wash;c.fillRect(edge,L.statusY,L.inner,17);

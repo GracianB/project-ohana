@@ -22,6 +22,30 @@ function eye(c,x,y,r,aim=1,{hurt=false,blink=false,angry=false}={}){
 function rootLimb(c,x,y,ex,ey,tx,ty,color,width){stroke(c,INK,width+3.5,()=>{c.moveTo(x,y);c.quadraticCurveTo(ex,ey,tx,ty);});stroke(c,color,width,()=>{c.moveTo(x,y);c.quadraticCurveTo(ex,ey,tx,ty);});stroke(c,'#b8c794',1.2,()=>{c.moveTo(x-2,y-1);c.quadraticCurveTo(ex-3,ey-2,tx-2,ty-2);});}
 function petal(c,x,y,r,color,turn=0){c.save();c.translate(x,y);c.rotate(turn);fill(c,color,()=>{c.moveTo(0,0);c.bezierCurveTo(-r*.9,-r*.3,-r*.7,-r*1.5,0,-r);c.bezierCurveTo(r*.8,-r*1.65,r*.95,-r*.2,0,0);},1.1);stroke(c,'#fff1d2',.8,()=>{c.moveTo(0,-2);c.quadraticCurveTo(-r*.12,-r*.6,0,-r*.82);});c.restore();}
 function flower(c,x,y,r,color='#f1aa9d',turn=0){for(let k=0;k<5;k++)petal(c,x,y,r,color,turn+k*TAU/5);ellipse(c,x,y,r*.21,r*.21,'#e9bc66',0,.8);}
+let claroDrummer;
+function drawClaroDrummer(c,b,{aim,round,walking,stride,lift,warn,strike,rest,reduced}){
+ if(typeof Image!=='function')return false;
+ if(!claroDrummer){
+  claroDrummer=new Image();
+  claroDrummer.src=new URL('../assets/worlds/kilo-a1/tambor-poses.webp',import.meta.url).href;
+ }
+ if(!claroDrummer.naturalWidth)return false;
+ const size=claroDrummer.naturalHeight,pattern=b.pattern||0;
+ const frame=rest?5:warn?[1,2,3][pattern]:strike?[4,2,3][pattern]:0;
+ if(round===2){
+  c.save();
+  c.globalAlpha=warn?.72:.45;
+  stroke(c,'#f8bc6d',3,()=>c.ellipse(0,-105,94,32,-.15,0,TAU));
+  c.restore();
+ }
+ c.save();c.scale(aim<0?-1:1,1);
+ c.translate(strike&&pattern===1?8:0,walking?-Math.abs(stride)*3:0);
+ if(!reduced)c.rotate(stride*.035-(warn?lift*.035:0));
+ c.scale(warn?1+lift*.035:1,rest?.91:1);
+ c.drawImage(claroDrummer,frame*size,0,size,size,-119,-231,238,238);
+ c.restore();
+ return true;
+}
 function drumHand(c,side,phase,lift,beat,evolved,pattern=0,aim=1,round=1,time=0,reduced=false){
  const raised=phase==='warn',strike=phase==='strike'||phase==='attack',rest=phase==='rest';
  let x=side*(raised?76:71),y=raised?-114-lift*52:strike?-77+beat*10:rest?-68:-91;
@@ -64,6 +88,10 @@ export function drawKiloGuardian(c,e,cam,t,reduced=false){
  const hit=(e.flash||0)>0;if(hit&&!reduced){c.translate(-aim*3,1);c.rotate(-aim*.018);}
  // Planted root contact shadow
  ellipse(c,0,1,68,9,'#183f3d24',0,0);
+ if(e._kiloGuardianV606&&drawClaroDrummer(c,b,{aim,round,walking,stride,lift,warn,strike,rest,reduced})){
+  c.restore();
+  return true;
+ }
  if(walking)c.translate(0,-Math.abs(stride)*1.8);
  for(const side of [-1,1]){
   const step=strike&&b.pattern===1?beat*5*side:stride*6*side;
@@ -486,6 +514,15 @@ export function drawKiloCreature(c,e,cam,t,reduced=false){
   const ax=e.x+e.w/2-cam.x,ay=e.y-cam.y-14;
   c.save();c.fillStyle='#ffe57f';c.strokeStyle='#243e41';c.lineWidth=2.5;c.font='bold 14px sans-serif';c.textAlign='center';
   c.strokeText('!',ax,ay);c.fillText('!',ax,ay);c.restore();
+ }
+ if(e.kind==='planta'&&a.wind>0&&a.wind<=19&&a.volley?.length){
+  const x=e.x+e.w/2-cam.x,y=e.y+e.h/2-cam.y;
+  c.save();c.setLineDash([3,5]);
+  for(const vector of a.volley){
+   const length=Math.hypot(vector.vx,vector.vy)||1,dx=vector.vx/length,dy=vector.vy/length;
+   stroke(c,'#ffe9b0',1.8,()=>{c.moveTo(x+dx*25,y+dy*25);c.lineTo(x+dx*100,y+dy*100);});
+  }
+  c.restore();
  }
  if(e.hp<e.max&&e.hp>0){const x=e.x-cam.x,y=e.y-cam.y-9;c.save();c.fillStyle='#244644';c.beginPath();c.roundRect(x,y,e.w,4,2);c.fill();c.fillStyle='#e9d6a3';c.beginPath();c.roundRect(x,y,e.w*clamp(e.hp/e.max,0,1),4,2);c.fill();c.restore();}
  return true;

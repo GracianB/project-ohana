@@ -9,8 +9,9 @@ import {startServer} from './server.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
 import {advanceKiloEncounterControls} from './kilo-encounter-controls-v606.mjs';
 const server=await startServer(0),mobile=process.env.OHANA_KILO_A1_MOBILE==='1';
-const smoke=mobile||process.env.OHANA_KILO_SMOKE==='1';
-const targetInstruments=smoke?1:4,art=mobile?'test-results/v606-mobile':'test-results/v606';
+const smoke=mobile&&process.env.OHANA_KILO_A1_FULL_MOBILE!=='1'||process.env.OHANA_KILO_SMOKE==='1';
+const difficulty=process.env.OHANA_KILO_A1_DIFFICULTY||'normal';
+const targetInstruments=smoke?1:4,art=mobile?'test-results/v606-mobile':difficulty==='hard'?'test-results/v606-hard':'test-results/v606';
 let browser;
 try{
  browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{});
@@ -24,7 +25,7 @@ try{
  await page.clock.install({time:new Date('2026-10-27T12:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T12:00:01Z'));
  await page.goto(`http://127.0.0.1:${server.address().port}/?e2e=1`,{waitUntil:'load'});
  await page.waitForFunction(()=>window.__OHANA_E2E);await page.keyboard.press('Escape');
- await page.locator('[data-atlas-dialog="settings"]').click();await page.locator('#difficulty [data-diff="normal"]').click();await page.locator('#atlas-settings-dialog .atlas-dialog-close').click();
+ await page.locator('[data-atlas-dialog="settings"]').click();await page.locator(`#difficulty [data-diff="${difficulty}"]`).click();await page.locator('#atlas-settings-dialog .atlas-dialog-close').click();
  const stations=await page.evaluate(async()=>{
   window.__OHANA_E2E.startWorld1('kilo');
   return (await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-kilo'].seal.stations;
@@ -32,14 +33,23 @@ try{
  const state=()=>page.evaluate(()=>window.__OHANA_E2E.state());
  const step=async n=>{await advanceTerrainControls(page,n);await page.clock.runFor(16);return state();};
  const press=k=>page.keyboard.press(k),hold=k=>page.keyboard.down(k),release=k=>page.keyboard.up(k);
+ const filmed=new Set();
  async function films(){
   for(let n=0;n<24;n++){
    if(await page.locator('#evo-stage.show .evo-skip').count()){await page.locator('#evo-stage .evo-skip').click();await page.clock.runFor(400);continue;}
-   const s=await state();if(!s.world1Cine)break;await press('Enter');await step(100);
+   const s=await state();
+   if(!s.world1Cine){if(s.pendingWorld1Cine){await step(10);continue;}break;}
+   const id=s.world1Cine;
+   if(s.roomId==='w1-kilo'&&['roomEnter','awaken'].includes(id)&&!filmed.has(id)){
+    filmed.add(id);
+    await page.screenshot({path:`${art}/kilo-a1-cinematica-${id}.png`});
+   }
+   await press('Enter');await step(100);
   }
   await page.locator('#game').focus();
  }
- let s=await step(600);await films();s=await state();assert.equal(s.roomId,'w1-kilo');assert.equal(s.evo,0);
+ let s=await step(20);await films();s=await state();assert.equal(s.roomId,'w1-kilo');assert.equal(s.evo,0);
+ assert.ok(filmed.has('roomEnter'),'the prologue must hand off into the Claro welcome');
  assert.equal(stations.length,4);assert.ok(stations[3].x-stations[0].x>5500,'growth is spread through the real route');
  const milestones=[],forms=new Set([0]),guardianPhases=new Set(),guardianPatterns=new Set(),journal=[];
  let deaths=0,minimumHp=s.hp,minimumHealthRatio=s.hp/s.maxHealth,guardianAttacks=0,iterations=0,previousDone=0;
@@ -67,7 +77,7 @@ try{
    await page.evaluate(()=>window.__OHANA_E2E.respawn());s=await step(120);await films();s=await state();
   }
   if(s.world1Cine||await page.locator('#evo-stage.show').count()){await films();s=await state();}
-  assert.equal(s.runtimeFaults,0);forms.add(s.evo);minimumHp=Math.min(minimumHp,s.hp);minimumHealthRatio=Math.min(minimumHealthRatio,s.hp/s.maxHealth);
+  assert.equal(s.runtimeFaults,0,s.lastRuntimeFault);forms.add(s.evo);minimumHp=Math.min(minimumHp,s.hp);minimumHealthRatio=Math.min(minimumHealthRatio,s.hp/s.maxHealth);
   const cast=await page.evaluate(()=>window.__OHANA_E2E.roomCast()),boss=cast.find(e=>e.guardian&&e.hp>0),b=boss?.guardian,p=s.player;
   if(b){guardianPhases.add(b.phase);guardianAttacks=Math.max(guardianAttacks,b.attacksExecuted||0);if(b.phase==='strike')guardianPatterns.add(b.pattern);}
   const bossCapture=b?.phase==='warn'&&b.pattern===1?'charge-warning':b?.phase==='rest'?'rest':null;
@@ -75,6 +85,13 @@ try{
    bossCaptures.add(bossCapture);
    // Capture the observed game without advancing time or preparing the boss.
    await page.screenshot({path:`${art}/kilo-v606-guardian-${bossCapture}.png`});
+   const card=await page.locator('#world1-guardian-a11y').textContent();
+   assert.match(card,/Tambor del Claro/);
+   assert.match(card,bossCapture==='rest'?/APERTURA/:/AVISO/);
+   const notice=await page.locator('#notification-container').evaluate(el=>({
+    actual:parseFloat(getComputedStyle(el).top),expected:parseFloat(document.body.style.getPropertyValue('--guardian-notice-top'))
+   }));
+   assert.equal(notice.actual,notice.expected,'active notifications must clear the guardian HUD');
   }
   const near=cast.filter(e=>!e.miniBoss&&e.hp>0&&Math.hypot(e.x+e.w/2-(p.x+p.w/2),e.y+e.h/2-(p.y+p.h/2))<365).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   s=await advanceKiloEncounterControls(page,s,step,i);
@@ -91,12 +108,13 @@ try{
   if(!smoke&&s.world1.sealed)break;
  }
  const finalCast=await page.evaluate(()=>window.__OHANA_E2E.roomCast());
- const result={mode:smoke?'first-instrument-smoke':'full-physical-chapter',difficulty:'normal',deaths,minimumHp,minimumHealthRatio,iterations,forms:[...forms],milestones,guardianPhases:[...guardianPhases],guardianPatterns:[...guardianPatterns],guardianAttacks,journal,final:{done:s.world1.done,evo:s.evo,hp:s.hp,x:s.player.x,sealed:s.world1.sealed,bossAlive:finalCast.some(e=>e.guardian&&e.hp>0)},errors};
+ const result={mode:smoke?'first-instrument-smoke':'full-physical-chapter',difficulty,deaths,minimumHp,minimumHealthRatio,iterations,forms:[...forms],milestones,guardianPhases:[...guardianPhases],guardianPatterns:[...guardianPatterns],guardianAttacks,journal,final:{done:s.world1.done,evo:s.evo,hp:s.hp,x:s.player.x,sealed:s.world1.sealed,bossAlive:finalCast.some(e=>e.guardian&&e.hp>0)},errors};
  await fs.writeFile(`${art}/kilo-v606-${smoke?'smoke':'journey'}.json`,JSON.stringify(result,null,2));await capture(smoke?'kilo-v606-smoke-complete':'kilo-v606-journey-complete');
  assert.ok(s.world1.done>=targetInstruments,'physical pilot must earn its instrument targets');assert.deepEqual(errors,[]);
  if(!smoke){assert.equal(s.world1.sealed,true);assert.equal(s.evo,4);assert.deepEqual([...forms],[0,1,2,3,4]);assert.ok(guardianAttacks>=5);assert.deepEqual([...guardianPatterns].sort(),[0,1,2]);assert.equal(result.final.bossAlive,false);assert.ok(bossCaptures.has('charge-warning'));assert.ok(bossCaptures.has('rest'));await page.context().storageState({path:`${art}/earned-kilo-v606-storage.json`});}
  if(!smoke){
   await films();s=await state();
+  assert.ok(filmed.has('awaken'),'the earned seal must play the Claro farewell');
   for(let n=0;n<100&&s.roomId==='w1-kilo';n++){await hold('d');s=await step(18);}
   await release('d');
   assert.equal(s.roomId,'w1-stitcho','earning the seal opens the real east exit');

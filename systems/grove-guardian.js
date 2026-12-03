@@ -29,11 +29,61 @@ function chapterShot(e,g,vx,vy,{wave=false}={}){
   w:wave?30:16,h:wave?18:16,vx,vy,life:240,dmg:wave?18:16,
   owner:'enemy',shape:'orb',color:wave?'#e8c28c':'#a3d9bd',kiloGuardian:wave?'ground':'seed'});
 }
+export function drawClaroProjectile(c,pr,cam){
+ if(!pr.kiloGuardian&&!pr.claroSeed)return false;
+ const x=pr.x-cam.x,y=pr.y-cam.y,w=pr.w,h=pr.h;
+ c.save();c.translate(x,y);
+ c.beginPath();c.rect(0,0,w,h);c.clip();
+ if(pr.kiloGuardian==='ground'){
+  if(pr.vx<0){c.translate(w,0);c.scale(-1,1);}
+  c.beginPath();c.moveTo(2,h-3);c.quadraticCurveTo(w*.4,h-3,w*.51,h*.38);
+  c.quadraticCurveTo(w*.65,2,w-3,3);c.quadraticCurveTo(w*.74,h*.57,w-3,h-3);c.closePath();
+  c.fillStyle='#ffbc74';c.fill();c.strokeStyle='#28223a';c.lineWidth=2;c.stroke();
+  c.fillStyle='#fff0c1';c.fillRect(4,h-4,w-8,2);
+ }else{
+  c.translate(w*.5,h*.5);c.rotate(Math.atan2(pr.vy||0,pr.vx||1));
+  const radius=Math.min(w,h)*.43;
+  c.beginPath();c.ellipse(0,0,radius,radius*.65,0,0,KILO_TAU);
+  c.fillStyle=pr.claroSeed?'#ff8aaa':'#9aeac4';c.fill();
+  c.strokeStyle='#26324a';c.lineWidth=2;c.stroke();
+  c.fillStyle='#fff2ca';c.beginPath();c.ellipse(radius*.22,-radius*.23,radius*.26,1.3,0,0,KILO_TAU);c.fill();
+ }
+ c.restore();return true;
+}
 function chapterFan(e,g,shift=0){
- const a=e._drummer,r=a.rhythm,offsets=r===KILO_GUARDIAN_RHYTHMS.hard?[-.44,-.22,0,.22,.44]:[-.38,0,.38];
+ const a=e._drummer,r=a.rhythm;
  // The target and fan are frozen at warning time. A moving player can take
  // one of the two generous gaps; no seed follows them after launch.
- for(const offset of offsets){const angle=a.volleyAngle+offset+shift;chapterShot(e,g,Math.cos(angle)*r.shot,Math.sin(angle)*r.shot);}
+ for(const angle of chapterFanAngles(a,shift))chapterShot(e,g,Math.cos(angle)*r.shot,Math.sin(angle)*r.shot);
+}
+function chapterFanAngles(a,shift=0){
+ const offsets=a.rhythm===KILO_GUARDIAN_RHYTHMS.hard?[-.44,-.22,0,.22,.44]:[-.38,0,.38];
+ return offsets.map(offset=>a.volleyAngle+offset+shift);
+}
+function chapterFollowupTick(a){
+ return a.pattern===1?Math.max(1,Math.ceil(Math.abs(a.chargeEndX-a.chargeStartX)/a.rhythm.charge)):26;
+}
+function upcomingClaroFollowup(a){
+ if(a.phase!=='strike'||a.round!==2||!a.rhythm)return null;
+ const ticks=chapterFollowupTick(a)-(a.elapsed||0);
+ return ticks>0&&ticks<=14?ticks:null;
+}
+const CLARO_MOVES=['Redoble de raíz','Carga de corteza','Abanico de semillas'];
+export function kiloGuardianPresentation(g){
+ if(g.roomId!=='w1-kilo'||g.world1Cine||g._pendingWorld1Cine||g.player?.dead)return null;
+ const e=g.enemies?.find(e=>e._kiloGuardianV606&&e.hp>0&&e._drummer&&e._drummer.phase!=='waiting');
+ if(!e)return null;
+ const a=e._drummer,ticks=upcomingClaroFollowup(a),opening=a.phase==='rest'&&e.damageTakenScale>0&&e.damageWindowRemaining>0;
+ const warn=a.phase==='warn',strike=a.phase==='strike',phase=opening?'opening':warn?'warning':strike?'attack':'ready';
+ const cue=opening?'Acércate y golpea. El Tambor volverá a cubrirse.':ticks!==null?
+  (a.pattern===2?'Deja pasar el primer abanico y cambia de altura.':'Salta cuando llegue la segunda onda.'):
+  warn||strike?[a.airTarget?'Esquiva las semillas en el aire y deja pasar la onda.':'Salta cuando la onda se acerque.', 'Sal del corredor de la carga.', 'Cambia de altura tras fijarse las semillas.'][a.pattern]:
+  'Escucha el compás. Tras el golpe, baja las baquetas.';
+ return {guardian:'Tambor del Claro',badge:(a.round===2?'II':'I')+' / II',color:a.round===2?'#ffbf6d':'#f6d69d',
+  phase,stage:a.round,hp:e.hp,max:Math.max(1,e.max),move:warn||strike?CLARO_MOVES[a.pattern]:'',
+  status:opening?'APERTURA · ATACA':ticks!==null?'SEGUNDO GOLPE · ESQUIVA':warn?'AVISO · ESQUIVA':strike?'ATAQUE EN CURSO':'GUARDIA CERRADA',
+  cue,countdown:warn?clamp(a.timer/(a.warnMax||60),0,1):ticks===null?null:ticks/14,
+  opening:opening?clamp(a.timer/(a.rhythm?.rest||82),0,1):null};
 }
 function chapterWarn(e,g){
  const a=e._drummer,p=g.player,arena=e._groveArena,r=a.rhythm;
@@ -47,6 +97,7 @@ function chapterWarn(e,g){
  a.aerialVolley=a.pattern===2||a.airTarget?[{vx:Math.cos(a.volleyAngle)*r.shot,vy:Math.sin(a.volleyAngle)*r.shot}]:null;
  a.warnMax=Math.max(34,r.warn-(a.round===2?8:0));a.phase='warn';a.timer=a.warnMax;a.sleepPause=0;
  e.damageWindowRemaining=0;e.damageTakenScale=0;
+ g.onGauntletBeat?.('warn','kilo',a.round===2);
 }
 function chapterRest(e){
  const a=e._drummer;a.phase='rest';a.timer=a.rhythm.rest;a.sleepPause=0;
@@ -85,17 +136,19 @@ function updateChapterGuardian(e,g,hurt){
    a.timer=a.pattern===1?Math.max(30,Math.ceil(Math.abs(a.chargeEndX-e.x)/a.rhythm.charge)+16):a.round===2?64:46;
    if(a.pattern===0){chapterShot(e,g,a.aim*a.rhythm.wave,0,{wave:true});if(a.airTarget)chapterFan(e,g);}
    if(a.pattern===2)chapterFan(e,g);
+   g.onGauntletBeat?.('strike','kilo');
   }
  }else if(a.phase==='strike'){
   a.elapsed=(a.elapsed||0)+1;e.lunge=a.timer;
+  if(upcomingClaroFollowup(a)===14)g.onGauntletBeat?.('followup','kilo');
   if(a.pattern===1){
    const left=a.chargeEndX-e.x;
    if(left*a.aim>0)e.vx=a.aim*Math.min(Math.abs(left),a.rhythm.charge);
-   if(a.round===2&&a.elapsed===Math.max(1,Math.ceil(Math.abs(a.chargeEndX-a.chargeStartX)/a.rhythm.charge)))chapterShot(e,g,a.aim*a.rhythm.wave,0,{wave:true});
+   if(a.round===2&&a.elapsed===chapterFollowupTick(a))chapterShot(e,g,a.aim*a.rhythm.wave,0,{wave:true});
   }
   if(a.round===2&&a.elapsed===26){if(a.pattern===0)chapterShot(e,g,a.aim*a.rhythm.wave*.87,0,{wave:true});if(a.pattern===2)chapterFan(e,g,.13*a.aim);}
   if(Math.abs(dx)<(p.w+e.w)/2&&Math.abs(p.y+p.h/2-(e.y+e.h/2))<(p.h+e.h)/2)hurt(22,'¡SALTA EL REDOBLE!');
-  if(--a.timer<=0)chapterRest(e);
+  if(--a.timer<=0){chapterRest(e);g.onGauntletBeat?.('opening','kilo');}
  }else if(a.phase==='rest'){
   if(--a.timer<=0||e.damageWindowRemaining<=0){a.phase='step';a.timer=90;a.sleepPause=0;e.damageWindowRemaining=0;}
  }
@@ -141,58 +194,32 @@ export function updateGroveGuardian(e,g,hurt){
  e.y=e._groveArena.floor-e.h;e.vy=0;e.grounded=true;e._campaign={wind:e.wind,active:e.lunge,aim:a.aim};return true;
 }
 function drawChapterGuardianSignals(c,e,cam){
- const a=e._drummer,x=e.x+e.w/2-cam.x,y=e.y-cam.y,floor=e._groveArena.floor-cam.y;
- c.save();c.textAlign='center';c.lineJoin='round';c.lineCap='round';
- // Ornate Placard with sacred Hawaiian border motifs
- c.fillStyle='#143638f2';c.strokeStyle=a.round===2?'#ffb74d':'#d3c794';c.lineWidth=1.5;c.beginPath();c.roundRect(x-130,y-83,260,70,12);c.fill();c.stroke();
- // Corner spiral accents
- c.strokeStyle=a.round===2?'#ffa726':'#a3b794';c.lineWidth=1;
- for(const sx of [-122,122])for(const sy of [-75,-21]){
-  c.beginPath();c.arc(x+sx,y+sy,3,0,KILO_TAU);c.stroke();
- }
- c.fillStyle=a.round===2?'#ffe082':'#fff0c7';c.font='bold 12px Outfit,sans-serif';
- c.fillText('TAMBOR DEL CLARO · '+(a.round===2?'FASE 2: FURIA DEL CLARO 🔥':'FASE 1: RITMO SOLAR'),x,y-64);
- const cue=a.phase==='waiting'?'LA CANCIÓN AÚN NO ESTÁ COMPLETA':a.phase==='intro'?'ESCUCHA EL COMPÁS':a.phase==='step'?'BUSCA TU POSICIÓN':a.phase==='rest'?'¡APERTURA VULNERABLE! · ¡RESPONDE AHORA!':a.phase==='warn'?[
-  a.airTarget?'SALTA LA ONDA · CAMBIA DE ALTURA':'REDOBLE · ¡SALTA AL LLEGAR LA ONDA!',
-  'CARGA DE CORTEZA · ¡SALTA SOBRE EL CORREDOR!',
-  a.round===2?'DOBLE ABANICO · ¡BUSCA EL HUECO EN EL AIRE!':'ABANICO DE SEMILLAS · ¡SAL DE LA MARCA!'
- ][a.pattern]:'DEJA PASAR EL GOLPE';
- c.font='600 10.5px Outfit,sans-serif';
- c.fillStyle=a.phase==='rest'?'#69f0ae':a.round===2?'#ffcc80':'#e8d6ab';
- c.fillText(cue,x,y-46,244);
-
- // Health bar with 50% phase 2 threshold tick
- c.fillStyle='#233f3a';c.fillRect(x-111,y-33,222,6);
- c.fillStyle=a.phase==='rest'?'#69f0ae':a.round===2?'#ff9800':'#e6bd83';
- c.fillRect(x-111,y-33,222*Math.max(0,e.hp/e.max),6);
- // 50% notch
- c.fillStyle='#ffffff';c.fillRect(x,y-34,2,8);
-
- if(a.phase==='warn'){
-  const progress=1-a.timer/(a.warnMax||60);
-  c.fillStyle=a.round===2?'#ffb300':'#e9e8c1';c.fillRect(x-111,y-22,222*clamp(progress,0,1),3);
-  if(a.pattern===1){
-   const from=(a.chargeStartX??e.x)+e.w/2-cam.x,to=(a.chargeEndX??e.x)+e.w/2-cam.x,left=Math.min(from,to),width=Math.abs(to-from);
-   // Leaf footprints & directional chevron corridor
-   c.fillStyle=a.round===2?'#ffb74d':'#b9c98b';c.globalAlpha=.22;c.beginPath();c.roundRect(left-20,floor-9,width+40,14,6);c.fill();c.globalAlpha=.65;
-   const n=Math.max(1,Math.floor(width/75));
-   for(let i=0;i<=n;i++){
-    const xx=from+(to-from)*i/n;
-    c.beginPath();c.ellipse(xx,floor-2,10,3,-a.aim*.3,0,KILO_TAU);c.fill();
-    // Directional chevron
-    c.strokeStyle=a.round===2?'#ffd54f':'#e5e8ba';c.lineWidth=1.5;
-    c.beginPath();c.moveTo(xx-a.aim*6,floor-6);c.lineTo(xx+a.aim*4,floor-2);c.lineTo(xx-a.aim*6,floor+2);c.stroke();
+ const a=e._drummer,ticks=upcomingClaroFollowup(a),warn=a.phase==='warn';
+ if(!warn&&ticks===null)return;
+ const x=e.x+e.w/2-cam.x,y=e.y+e.h*.35-cam.y,floor=e._groveArena.floor-cam.y;
+ c.save();c.lineJoin='round';c.lineCap='round';
+ if(warn&&a.pattern===1){
+  const from=a.chargeStartX+e.w/2-cam.x,to=a.chargeEndX+e.w/2-cam.x;
+  const left=Math.min(from,to)-e.w/2,width=Math.abs(to-from)+e.w;
+  c.fillStyle='#ffbb6c29';c.fillRect(left,floor-e.h,width,e.h);
+  c.strokeStyle='#ffda91';c.lineWidth=2;c.strokeRect(left,floor-e.h,width,e.h);
+  c.beginPath();c.moveTo(to-a.aim*15,floor-30);c.lineTo(to,floor-21);c.lineTo(to-a.aim*15,floor-12);c.stroke();
+ }else{
+  const fan=a.pattern===2||warn&&a.airTarget;
+  c.strokeStyle='#f9e3b2';c.lineWidth=2;c.setLineDash([6,8]);
+  if(fan&&Number.isFinite(a.volleyAngle)){
+   // Same committed angles as the physical seed launch, including the second fan.
+   const angles=chapterFanAngles(a,warn?0:.13*a.aim);
+   for(const angle of angles){
+    const dx=Math.cos(angle),dy=Math.sin(angle);
+    c.beginPath();c.moveTo(x+dx*68,y+dy*68);c.lineTo(x+dx*245,y+dy*245);c.stroke();
    }
-   c.globalAlpha=1;
-  }else if((a.pattern===2||a.airTarget)&&Number.isFinite(a.targetX)&&Number.isFinite(a.targetY)){
-   const tx=a.targetX-cam.x,ty=a.targetY-cam.y;
-   c.strokeStyle=a.round===2?'#ffb74d':'#c9e6c6';c.lineWidth=2;c.globalAlpha=.85;
-   for(let i=0;i<4;i++){
-    const angle=i*Math.PI/2;
-    c.beginPath();c.ellipse(tx+Math.cos(angle)*16,ty+Math.sin(angle)*16,5,9,angle,0,KILO_TAU);c.stroke();
-   }
-   c.beginPath();c.arc(tx,ty,7,0,KILO_TAU);c.stroke();
-   c.globalAlpha=1;
+  }
+  if(a.pattern!==2){
+   const start=a.pattern===1?a.chargeEndX+e.w/2-cam.x:x;
+   c.beginPath();c.moveTo(start+a.aim*28,floor-12);c.lineTo(start+a.aim*183,floor-12);c.stroke();
+   c.setLineDash([]);
+   c.beginPath();c.moveTo(start+a.aim*168,floor-19);c.lineTo(start+a.aim*184,floor-12);c.lineTo(start+a.aim*168,floor-5);c.stroke();
   }
  }
  c.restore();

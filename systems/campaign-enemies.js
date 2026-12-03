@@ -11,6 +11,18 @@ export function campaignVolley(role,foe,hero,elite=false,profile=readCombatDiffi
  return angles.map(offset=>({vx:Math.cos(aim+offset)*speed,vy:Math.sin(aim+offset)*speed}));
 }
 const cx=e=>e.x+e.w/2,cy=e=>e.y+e.h/2;
+function claroPlantHasSight(e,p,platforms){
+ const x=cx(e),y=cy(e),dx=cx(p)-x;
+ if(Math.abs(dx)<1)return true;
+ const dy=cy(p)-y,left=Math.min(x,x+dx),right=Math.max(x,x+dx);
+ return !(platforms||[]).some(bank=>{
+  if(bank.h<=40||bank.x<=left&&bank.x+bank.w>=right)return false;
+  const enter=Math.max(left,bank.x),exit=Math.min(right,bank.x+bank.w);
+  if(enter>=exit)return false;
+  const y0=y+(enter-x)*dy/dx,y1=y+(exit-x)*dy/dx;
+  return Math.max(y0,y1)>bank.y+3&&Math.min(y0,y1)<bank.y+bank.h;
+ });
+}
 // A shield only protects its front, and stops protecting when attacking.
 export function shieldBlocksHit(e,p){
  if(!e||!p||e.campaignRole!=='shield'||!e._shieldFacing||e.hp<=0||e.dying)return false;
@@ -66,14 +78,15 @@ export function updateCampaignEnemy(e,g,hurt){
   if(e.kind==='abeja'&&a.wind===10)g.fx?.emit?.(cx(e),cy(e),{color:'#ffb300',count:4,size:2.2,life:12});
   if(e.kind==='libelula'&&a.wind===10)g.fx?.emit?.(cx(e),cy(e),{color:'#80deea',count:4,size:2.2,life:12});
  }
- const kiloEncounter=(!!g.roomDef?.kiloExperienceVersion&&!!e.roomPersona?.kiloEncounter)||!!g.roomDef?.michiSanctuary;
+ const claro=!!g.roomDef?.kiloExperienceVersion&&!!e.roomPersona?.kiloEncounter;
+ const kiloEncounter=claro||!!g.roomDef?.michiSanctuary;
  const difficulty=g.combatDifficulty||readCombatDifficulty(g.roomId);
  const variant=e.roomPersona?.variant||0,pace=[.85,1,1.12,.95][variant%4],reach=[1,.85,1.15,1.05][variant%4];
  // Feed the articulated creature rigs the actual combat state, not a cosmetic clock.
  e.wind=a.wind;e.lunge=a.active;e.hopWind=role==='jumper'?a.wind:0;
  if(e.kind==='planta'){e.up=true;e.plantWind=a.wind;e.shoot=a.active?24:0;}
  if(role==='flyer')e.diving=a.active>0;
- const shoot=(vx,vy,damage=12)=>{if(g.projectiles.length<160)g.projectiles.push({x:cx(e),y:cy(e),vx,vy,w:12,h:12,life:140,dmg:damage,owner:'enemy',color:e.elite?'#ffb882':'#ef9db1'});};
+ const shoot=(vx,vy,damage=12)=>{if(g.projectiles.length<160)g.projectiles.push({x:cx(e),y:cy(e),vx,vy,w:12,h:12,life:140,dmg:damage,owner:'enemy',color:e.elite?'#ffb882':'#ef9db1',...(claro&&role==='gunner'?{claroSeed:true}:{})});};
  const chapterCommit=(!!g.roomDef?.kiloEncounterVersion||!!g.roomDef?.stitchoEncounterVersion||!!g.roomDef?.catEncounterVersion||!!g.roomDef?.dragonEncounterVersion||!!g.roomDef?.dinoEncounterVersion)&&(a.wind>0||a.active>0)&&!e._guardBreak;
  if(chapterCommit)e.stun=Math.min(e.stun||0,5);
  if(e.sleep>0||e.stun>5){e.sleep=Math.max(0,(e.sleep||0)-1);a.wind=0;a.active=0;a.volley=null;e.telegraph=false;e.vx=0;if(g.roomDef?.kiloEncounterVersion||g.roomDef?.stitchoEncounterVersion||g.roomDef?.catEncounterVersion||g.roomDef?.dragonEncounterVersion||g.roomDef?.dinoEncounterVersion)a.cd--;}
@@ -124,7 +137,11 @@ export function updateCampaignEnemy(e,g,hurt){
   if(role==='shield')e.vx*=.6;
   const attackRange={pursuer:180,shield:155,jumper:280,burrower:310,flyer:460,shooter:690,gunner:690,captain:440}[role]||180;
   const verticalRange=['pursuer','shield'].includes(role)?100:320;
-  if(visible&&dist<attackRange&&Math.abs(dy)<verticalRange&&e.aiAttackPermit!==false&&a.cd<=0){a.wind=Math.round((role==='gunner'?54:role==='burrower'?46:role==='shooter'?42:36)*difficulty.windup);a.aim=dir;a.dy=dy;
+  if(visible&&dist<attackRange&&Math.abs(dy)<verticalRange&&e.aiAttackPermit!==false&&a.cd<=0&&
+   (!claro||role!=='gunner'||claroPlantHasSight(e,p,g.platforms))){
+    const preparation=role==='gunner'?54:role==='burrower'?46:role==='shooter'?42:36;
+    const earlyClaro=claro&&e.roomPersona.stage===0&&role!=='gunner'?8:0;
+    a.wind=Math.round((preparation+earlyClaro)*difficulty.windup);a.aim=dir;a.dy=dy;
     a.volley=['shooter','gunner'].includes(role)?campaignVolley(role,e,p,!!e.elite,difficulty):null;
     e.telegraph=true;g.fx?.emit?.(cx(e),e.y,{color:'#fff1b5',count:3,size:2,life:12});}
  }

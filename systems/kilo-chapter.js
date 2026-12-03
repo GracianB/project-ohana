@@ -1,4 +1,4 @@
-import {recordKiloHit} from './kilo-combo.js';
+import {kiloComboStatus,recordKiloHit} from './kilo-combo.js';
 // Kilo's campaign chapter. Earned notes set a minimum XP; they do not add XP
 // repeatedly and never lower experience gained through combat/exploration.
 import {XP_NEED,applyChapterXpFloor} from './xp.js';
@@ -113,11 +113,23 @@ export function drawKiloAirTrail(ctx,g,cam,t){
 
 // Only the current instrument answers. Successful physical casts, not proximity,
 // advance the lesson. State is ephemeral until the existing station is earned.
+function nearbyKiloInstrument(g,p){
+ if(!g.roomDef?.kiloEncounterVersion||!p||p.dead)return null;
+ const s=g.world1?.stations.find(s=>!s.done);
+ return s&&Math.hypot(p.x+p.w/2-s.x,p.y+p.h/2-(s.y-55))<=170?s:null;
+}
+export function kiloLessonPrompt(g){
+ const s=nearbyKiloInstrument(g,g.player);
+ if(!s)return '';
+ if(s.threatened)return 'Despeja el instrumento antes de tocar';
+ if(s.note===0)return 'E o J · Despierta la caracola';
+ if(s.note===1)return 'J · Toca el bambú '+(s.tones||0)+'/3';
+ if(s.note===2)return g.player.grounded?'Salta y usa J · Arpa del dosel':'J en el aire · Toca el arpa';
+ const combo=kiloComboStatus(g);
+ return combo.ready?'I · Haz florecer el hibisco':'J · Practica el compás '+combo.step+'/3';
+}
 export function kiloInstrumentAction(g,p,index,complete){
- if(!g.roomDef?.kiloEncounterVersion||!p||p.dead)return false;
- const s=g.world1?.stations.find(s=>!s.done);if(!s)return false;
- const distance=Math.hypot(p.x+p.w/2-s.x,p.y+p.h/2-(s.y-55));
- if(distance>170)return false;
+ const s=nearbyKiloInstrument(g,p);if(!s)return false;
  s.threatened=!!kiloFlowerThreat(g,s);
  if(s.threatened){g.nums?.add?.(s.x,s.y-135,'DESPEJA EL INSTRUMENTO','#f5d0ac',false);return true;}
  if(index==='interact'){
@@ -130,7 +142,11 @@ export function kiloInstrumentAction(g,p,index,complete){
   if(s.note===0)complete(g,s,'CARACOLA DESPIERTA');
   else if(s.note===1){s.tones=Math.min(3,(s.tones||0)+1);s.glow=30;if(s.tones===3)complete(g,s,'BAMBÚ DESPIERTO');else g.nums?.add?.(s.x,s.y-135,'BAMBÚ · '+s.tones+'/3','#e5dfae',false);}
   else if(s.note===2&&!p.grounded)complete(g,s,'EL DOSEL VUELVE A CANTAR');
-  else if(s.note===3){s.tones=Math.min(3,(s.tones||0)+1);s.glow=30;recordKiloHit(g,'J',p._cast||{});g.nums?.add?.(s.x,s.y-135,s.tones>=3?'I PREPARADO · HAZLO FLORECER':'COMPÁS · '+s.tones+'/3','#e5dfae',false);}
+  else if(s.note===3){
+   s.tones=Math.min(3,(s.tones||0)+1);s.glow=30;recordKiloHit(g,'J',p._cast||{});
+   const combo=kiloComboStatus(g);
+   g.nums?.add?.(s.x,s.y-135,combo.ready?'I PREPARADO · HAZLO FLORECER':'COMPÁS · '+combo.step+'/3','#e5dfae',false);
+  }
   return true;
  }
  if(index===4&&s.note===3){complete(g,s,'EL CLARO RECUPERA SU VOZ');return true;}
