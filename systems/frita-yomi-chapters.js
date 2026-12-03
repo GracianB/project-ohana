@@ -1,6 +1,13 @@
 export const FRITA_FIRST_LAUNCH='w1-frita-first-launch-v1';
 export const fritaLaunched=g=>!!g.secrets?.['w1-frita']?.includes(FRITA_FIRST_LAUNCH);
 export function fritaVentState(tick,s){const phase=((tick+s.id*55)%180+180)%180;return phase<105?'ready':phase<150?'cooldown':'warn';}
+export function fritaLanding(room,s){
+ const x=s.prize?.x,y=s.y;
+ if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+ const safe=room?.plats?.some(([left,top,width])=>top===y&&x-left>=36&&left+width-x>=36);
+ const dangerous=room?.hazards?.some(h=>h.type==='death'&&x+36>h.x&&x-36<h.x+h.w&&y>=h.y&&y<h.y+h.h);
+ return safe&&!dangerous?{x,y}:null;
+}
 export function noteFritaLaunch(g,s){
  if(!g.roomDef?.fritaChapter)return;
  g.world1.fritaSteered=false;g.world1.fritaLaunches=(g.world1.fritaLaunches||0)+1;

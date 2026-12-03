@@ -11,16 +11,29 @@ try{
  await page.goto(base+'?e2e=1',{waitUntil:'networkidle'});
  await page.locator('[data-welcome="story"]').click();
  await page.locator('.oi-story-line').filter({hasText:/./}).waitFor();
+ await page.waitForFunction(()=>Number(document.getElementById('ohana-intro')?.dataset.storyTime)>.16);
  for(const width of [1280,390,320]){
   await page.setViewportSize({width,height:900});await page.waitForTimeout(120);
   const box=await page.locator('.oi-story-dialogue').boundingBox();
   assert.ok(box.x>=0&&box.x+box.width<=width+1&&box.y>=0,'speech stays visible');
-  // V602+ cinematic stage has light dialogue text on a dark panel.
-  const speech=await page.locator('.oi-story-line').evaluate(el=>getComputedStyle(el).color);
-  assert.equal(speech,'rgb(236, 237, 219)','cinematic dialogue remains legible');
+  const contrast=await page.locator('.oi-story-line').evaluate(el=>{
+   const channels=color=>color.match(/[\d.]+/g).map(Number);
+   const text=channels(getComputedStyle(el).color);
+   const [r,g,b,alpha=1]=channels(getComputedStyle(el.closest('.oi-story-dialogue')).backgroundColor);
+   // White gives the light text the least contrast under the dark panel.
+   const background=[r,g,b].map(channel=>channel*alpha+255*(1-alpha));
+   const luminance=rgb=>rgb.reduce((total,value,i)=>{
+    const channel=value/255;
+    return total+[.2126,.7152,.0722][i]*(channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4);
+   },0);
+   const [dark,light]=[luminance(text),luminance(background)].sort((a,b)=>a-b);
+   return (light+.05)/(dark+.05);
+  });
+  assert.ok(contrast>=4.5,`cinematic dialogue contrast at ${width}px was ${contrast.toFixed(2)}`);
   await page.screenshot({path:`test-results/polish/intro-${width}.png`});
  }
- await page.locator('.oi-enter').click();
+ await page.locator('#ohana-intro.ready .oi-enter').click();
+ await page.locator('#ohana-intro').waitFor({state:'detached'});
  await page.evaluate(()=>window.__OHANA_E2E.start('chispin'));
  await page.locator('#hp-text').waitFor({state:'visible'});
  assert.match(await page.locator('#hud-meta').textContent(),/Forma 1\/5/);

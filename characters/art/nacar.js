@@ -17,18 +17,30 @@ function draw(c,p={}){
  c.save();c.translate(0,drift);c.rotate(reduced?0:Math.sin(t*.02)*.025+(run?.055:0));
  // Long trailing threads lie behind the bell and the expressive face.
  for(let i=0;i<d.tendrils;i++){
-  const k=d.tendrils===1?0:i/(d.tendrils-1)*2-1,x=k*d.rx*.8,tip=hem+d.length*(.68+.32*Math.cos(k*1.7)),sway=reduced?0:Math.sin(t*.035+i*.8)*(4+f*1.4);
-  c.strokeStyle=i%3?'#9edcd0aa':'#e9cced';c.lineWidth=(i%3?1.4:3.6)+(f===4?.5:0);c.lineCap='round';c.beginPath();c.moveTo(x,hem-3);c.bezierCurveTo(x-sway,hem+d.length*.3,x+sway*1.5,tip-10,x+sway,tip);c.stroke();
-  if(i%3===0){oval(c,x+sway,tip,2,3,'#f5dfb5');if(!reduced&&i%2===0)oval(c,x+sway+Math.sin(t*.04+i)*3,tip+7,1,1,'#c4f4eb88');}
+  const k=d.tendrils===1?0:i/(d.tendrils-1)*2-1,x=k*d.rx*.8,tip=hem+d.length*(.68+.32*Math.cos(k*1.7))+(f===2&&(i===2||i===3)?8:0),sway=reduced?0:Math.sin(t*.035+i*.8)*(4+f*1.4);
+  const thread=c.createLinearGradient(x,hem,x+sway,tip+2);
+  thread.addColorStop(0,i%3?'#75d2c9d9':'#b9a4db');
+  thread.addColorStop(.62,i%3?'#d3fbebb0':'#efd4ef');
+  thread.addColorStop(1,i%3?'#a9dcdb35':'#ecc8d9b0');
+  c.strokeStyle=thread;c.lineWidth=(i%3?1.4:3.6)+(f===4?.5:0);c.lineCap='round';c.beginPath();c.moveTo(x,hem-3);c.bezierCurveTo(x-sway,hem+d.length*.3,x+sway*1.5,tip-10,x+sway,tip);c.stroke();
+  if(i%3===0||f===2&&i===2){oval(c,x+sway,tip,2,f===2?4:3,'#f5dfb5');if(!reduced&&i%2===0)oval(c,x+sway+Math.sin(t*.04+i)*3,tip+7,1,1,'#c4f4eb88');}
  }
  // Oral arms are translucent ribbons, wider than the sensory tentacles.
  for(const side of[-1,1]){c.fillStyle=f>=3?'#b9a9df99':'#c8efdf99';c.beginPath();const x=side*d.rx*.35;c.moveTo(x,hem-4);c.bezierCurveTo(x+side*16,hem+12,x-side*12,hem+d.length*.65,x+side*8,hem+d.length*.92);c.bezierCurveTo(x-side*8,hem+d.length*.63,x+side*6,hem+17,x-5*side,hem);c.closePath();c.fill();}
  if(f===3){for(let i=0;i<2;i++){oval(c,0,d.top-8-i*11,14-i*4,6,'#aa9ed6');oval(c,-3,d.top-10-i*11,4,2,'#f6d8ed');}}
  if(f===4){for(let i=-2;i<=2;i++){c.strokeStyle='#c7e6d7';c.lineWidth=2;c.beginPath();c.moveTo(i*12,d.top+15);c.quadraticCurveTo(i*20,d.top-5,i*16,d.top-15-Math.abs(i)*3);c.stroke();oval(c,i*16,d.top-15-Math.abs(i)*3,3,4,'#ffe0a6');}}
  // A living scalloped bell, with separate inner membrane and radial organs.
- c.save();c.translate(0,cy);c.scale(spread*(1+pulse),1-pulse);c.fillStyle=hurt?'#efd0cb':d.hue;c.strokeStyle='#365267';c.lineWidth=2.3;c.beginPath();c.moveTo(-d.rx,d.ry*.5);c.bezierCurveTo(-d.rx*1.05,-d.ry*.8,-d.rx*.45,-d.ry,0,-d.ry);c.bezierCurveTo(d.rx*.65,-d.ry,d.rx*1.05,-d.ry*.45,d.rx,d.ry*.5);
+ c.save();c.translate(0,cy);c.scale(spread*(1+pulse),1-pulse);const membrane=c.createLinearGradient(0,-d.ry,0,d.ry*.68);
+ membrane.addColorStop(0,'#edfff5');membrane.addColorStop(.27,hurt?'#efd0cb':d.hue);
+ membrane.addColorStop(.74,f>=3?'#9e9ada':'#7bc2cb');membrane.addColorStop(1,'#476b8e');
+ c.fillStyle=membrane;c.strokeStyle='#304159';c.lineWidth=2.3;c.beginPath();c.moveTo(-d.rx,d.ry*.5);c.bezierCurveTo(-d.rx*1.05,-d.ry*.8,-d.rx*.45,-d.ry,0,-d.ry);c.bezierCurveTo(d.rx*.65,-d.ry,d.rx*1.05,-d.ry*.45,d.rx,d.ry*.5);
  const count=d.frills||4;for(let i=count;i>0;i--){const xx=-d.rx+2*d.rx*(i-1)/count,prev=-d.rx+2*d.rx*i/count;c.quadraticCurveTo((xx+prev)/2,d.ry*.85,xx,d.ry*.5);}c.closePath();c.fill();c.stroke();
- oval(c,-d.rx*.24,-d.ry*.35,d.rx*.45,d.ry*.48,'#f1fff555');
+ c.save();c.clip();
+ const glow=c.createRadialGradient(-d.rx*.24,-d.ry*.4,1,0,0,d.rx*.84);
+ glow.addColorStop(0,'#ffffff88');glow.addColorStop(.54,'#daf3ff30');glow.addColorStop(1,'#fff5dc00');
+ c.fillStyle=glow;c.fillRect(-d.rx,-d.ry,d.rx*2,d.ry*2);c.restore();
+ c.strokeStyle='#f7fff6ba';c.lineWidth=1.2;c.beginPath();
+ c.moveTo(-d.rx*.69,-d.ry*.38);c.quadraticCurveTo(-d.rx*.4,-d.ry*.93,d.rx*.10,-d.ry*.79);c.stroke();
  for(let i=0;i<(f===0?3:5);i++){const a=Math.PI+(i+1)*Math.PI/6;c.strokeStyle='#648d9c44';c.lineWidth=1;c.beginPath();c.moveTo(0,d.ry*.35);c.quadraticCurveTo(Math.cos(a)*d.rx*.4,-d.ry*.1,Math.cos(a)*d.rx*.87,Math.sin(a)*d.ry*.8);c.stroke();}
  if(f===2){for(const side of[-1,1]){c.fillStyle='#a0c8bb';c.beginPath();c.moveTo(side*13,-22);c.quadraticCurveTo(side*36,-12,side*34,5);c.quadraticCurveTo(side*25,0,side*19,13);c.fill();}}
  // Four soft horseshoe organs distinguish a jellyfish from a floating cat.

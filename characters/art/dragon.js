@@ -127,6 +127,17 @@ ctx.fillStyle = R.alpha(c.glow, final ? 0.55 : far ? 0.16 : 0.3);
 ctx.beginPath(); ctx.ellipse(W[0] * 0.6, W[1] * 0.75, L * 0.42, L * 0.3, rot || 0, 0, PI * 2); ctx.fill();
 ctx.fillStyle = R.alpha(c.glow, final ? 0.4 : far ? 0.1 : 0.2);
 ctx.beginPath(); ctx.ellipse(tips[1][0] * 0.7, tips[1][1] * 0.7, L * 0.2, L * 0.13, rot || 0, 0, PI * 2); ctx.fill();
+// Overlapping membrane panels give the wing a leather surface under the bones.
+for(let i=1;i<3;i++){
+  const [ax,ay]=tips[i-1],[bx,by]=tips[i];
+  ctx.fillStyle=R.alpha(R.darken(m0,.36),far?.34:.24);
+  ctx.beginPath();ctx.moveTo(W[0],W[1]);ctx.lineTo(ax,ay);
+  ctx.quadraticCurveTo((ax+bx)*.48,(ay+by)*.47,bx,by);
+  ctx.quadraticCurveTo((W[0]+bx)*.53,(W[1]+by)*.44,W[0],W[1]);ctx.fill();
+  ctx.strokeStyle=R.alpha(c.glow,far?.26:.46);ctx.lineWidth=Math.max(.65,L*.009);
+  ctx.beginPath();ctx.moveTo(ax*.95,ay*.95);
+  ctx.quadraticCurveTo((ax+bx)*.41,(ay+by)*.43,bx*.93,by*.94);ctx.stroke();
+}
 // Internal glowing heat veins (venas ígneas alares)
 if (L > 36) {
   ctx.strokeStyle = R.alpha(c.glow, final ? 0.5 : far ? 0.18 : 0.36);

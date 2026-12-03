@@ -1,6 +1,43 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const easeOut = (k) => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
 
+// Authored line silhouettes. Coordinates are relative to the actual hit.
+const IMPACT_SHAPES = {
+  stitcho: [[[-1,-.4],[-.55,-.1],[.05,-.35],[.65,-.25],[1,-.45]],[[-.85,.4],[-.32,.08],[.27,.32],[.83,.08]]],
+  chispin: [[[-.9,-.6],[-.25,-.16],[-.48,.13],[.3,.02],[.16,.36],[.85,.68]],[[-.38,-.75],[.05,-.5],[.65,-.56]]],
+  cat: [[[-.74,.7],[-.49,.11],[.02,-.48],[.58,-.78]],[[-.23,.75],[.02,.23],[.43,-.29],[.86,-.54]],[[.2,.78],[.46,.31],[.88,-.05]]],
+  cuerno: [[[-1,.08],[.4,-.57],[1,.02],[.34,.54],[-1,.08]],[[-.57,.04],[.42,.04],[.4,-.57]]],
+  dragon: [[[-.95,.37],[-.54,.03],[-.2,.08],[.13,-.72],[.3,-.22],[.72,-.43],[.88,.12],[.38,.48],[-.12,.56]]],
+  dino: [[[-1,.52],[-.55,.29],[-.18,.45],[.01,.14],[.36,.43],[.91,.49]],[[-.36,.19],[-.63,-.16],[-.63,-.43]],[[.39,.22],[.67,-.18],[.94,-.26]]],
+  frita: [[[-.96,.17],[-.61,-.24],[-.17,.01],[-.04,-.57],[.45,-.27],[.77,-.56]],[[.08,.61],[.51,.19],[.91,.3]]],
+  pizza: [[[-.73,.36],[.85,-.56],[.91,.52],[.55,.72],[-.73,.36]],[[.61,-.44],[.67,.48],[.44,.59]]],
+  yomi: [[[-.88,.58],[-.14,-.48],[.64,-.48]],[[.9,-.45],[.22,.56],[-.54,.56]],[[.1,-.28],[.38,.04],[.09,.32],[-.2,.01],[.1,-.28]]],
+  ia: [[[-.93,-.31],[-.93,-.65],[-.49,-.65]],[[.53,-.65],[.94,-.65],[.94,-.32]],[[.94,.31],[.94,.65],[.53,.65]],[[-.49,.65],[-.93,.65],[-.93,.31]],[[-.5,.02],[.5,.02]]],
+  nacar: [[[-.99,.08],[-.73,-.26],[-.4,-.37],[-.02,-.11],[.34,.12],[.71,.02],[.99,-.29]],[[-.6,.41],[-.34,.19],[.05,.28],[.44,.55],[.78,.41]]]
+};
+function strokeImpact(ctx, shape, x, y, span, dir, scale, offset = 0) {
+  ctx.beginPath();
+  for (const points of shape) {
+    const [firstX,firstY]=points[0];
+    ctx.moveTo(x + (firstX + offset) * span * dir, y + firstY * span * scale);
+    for (let i=1;i<points.length;i++) {
+      const [dx,dy]=points[i];
+      ctx.lineTo(x + (dx + offset) * span * dir, y + dy * span * scale);
+    }
+  }
+  ctx.stroke();
+}
+export function addHeroImpact(g,e,{color,dir,tier=0,kind='power',impactHero}={}) {
+  const p=g.player,hero=impactHero||p?.id;
+  if (!p || p.id==='kilo' || !IMPACT_SHAPES[hero] || g.roomDef?.kiloEncounterVersion || g.onlineAdventure) return false;
+  if (!g.combatFx) return false;
+  g.combatFx.add(e.x+e.w/2,e.y+e.h/2,color||p.color,{
+    tier,dir:dir || Math.sign(e.x+e.w/2-p.x-p.w/2) || p.facing || 1,hero,kind
+  });
+  g.onHeroContact?.(hero,tier,kind);
+  return true;
+}
+
 export function combatTier(combo = 1, crit = false) {
   if (crit || combo > 12) return 4;
   if (combo > 7) return 3;
@@ -25,6 +62,8 @@ export class CombatFX {
       max,
       dir: opts.dir >= 0 ? 1 : -1,
       label: opts.label || "",
+      shape: IMPACT_SHAPES[opts.hero],
+      power: opts.kind === "power",
       seed: Number(opts.seed) || 0,
     });
     if (this.items.length > 40) this.items.splice(0, this.items.length - 40);
@@ -63,6 +102,20 @@ export class CombatFX {
         ctx.strokeStyle = item.color;
         ctx.fillStyle = item.color;
         ctx.lineWidth = 2 + item.tier * .45;
+        if (item.shape) {
+          const reach=(span+7)*(reduceMotion?1:.8+ease*.5);
+          const scale=item.power?1.06:.82;
+          // Dark edge keeps the strike legible over pale terrain and enemy flashes.
+          ctx.strokeStyle="#121525";ctx.lineWidth=5+item.tier;
+          strokeImpact(ctx,item.shape,x,y,reach,item.dir,scale);
+          ctx.strokeStyle=item.color;ctx.lineWidth=2+item.tier*.5;
+          strokeImpact(ctx,item.shape,x,y,reach,item.dir,scale);
+          if (!reduceMotion) {
+            ctx.strokeStyle="#fff4d9";ctx.lineWidth=1.4;ctx.globalAlpha*=.52;
+            strokeImpact(ctx,item.shape,x,y,reach*.91,item.dir,scale,-.12);
+          }
+          continue;
+        }
         if (reduceMotion) {
           // A steady impact mark: no orbiting shards, scale pulses or flashes.
           ctx.beginPath();

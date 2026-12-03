@@ -16,6 +16,9 @@ export function updateNacarChapter(g){if(!nacarChapter(g))return false;const w=g
  if(!w.sealed&&w.stations.every(s=>s.done)&&g.clearedEncounters?.['w1-nacar']?.includes(NACAR_BOSS_ID)){w.sealed=true;remember(g,'w1-nacar-home');g.playWorld1Cine?.('nacarVictory','nacar');}return true;}
 // Same movement rules for keyboard and touch. No air timer or involuntary sinking.
 export function swimNacar(g,p,jump,down){if(!nacarChapter(g)||p.dead)return;p.vy=Math.max(-5,Math.min(5,(p.vy||0)*.8+(jump?-1.8:down?1.8:-.18)));p.buffer=0;p.jumps=0;p.coyote=0;p.grounded=false;for(const v of g.roomDef.tides){const a=v.area;if(p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>a.y&&p.y<a.y+a.h)p.vy=Math.max(-6,Math.min(6,p.vy+(g._nacarCurrents?.[v.id]?-1.1:1.1)));}if(p.y<100){p.y=100;p.vy=Math.max(0,p.vy);}}
+export function nacarCoreOpen(enemy){
+ return enemy?._nacarBoss?.phase==='rest'&&enemy.damageTakenScale>0&&enemy.damageWindowRemaining>0;
+}
 export function createNacarBoss(makeFoe,rng){const e=makeFoe(9500,1430,'medusa','w1-nacar',998,{rng});Object.assign(e,{x:9500,y:1430,w:130,h:135,hp:520,max:520,miniBoss:true,_encounterSaveId:NACAR_BOSS_ID,_nacarBoss:{phase:'rest',clock:90,attack:0,tier:1},damageTakenScale:0});return e;}
 export function updateNacarBoss(e,g){const b=e._nacarBoss;if(!b)return false;e.vx=0;e.vy=0;e.stun=0;if(e.hp<=0)return true;const p=g.player;if(!p||p.dead||!g.world1?.stations.every(s=>s.done)){e.damageTakenScale=0;return true;}b.tier=e.hp<e.max*.3?3:e.hp<e.max*.65?2:1;if(Math.abs(p.x-e.x)>1500)return true;
  if(--b.clock>0){if(b.phase==='rest')e.damageTakenScale=e.damageWindowRemaining>0?1:0;return true;}

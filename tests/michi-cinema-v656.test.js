@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {buildChapterFilm} from '../systems/chapter-cinema.js';import {michiFilmFrame,MICHI_FILM_FAMILY} from '../systems/michi-film-stage.js';
-import {playWorld1Cine,updateWorld1Cine,skipMichiChapterFilm} from '../systems/world1-cine.js';
+import {playWorld1Cine,updateWorld1Cine,dismissWorld1Cine} from '../systems/world1-cine.js';
 import {updateKiloPresence} from '../systems/kilo-presence.js';
 const events=['roomEnter','chapterBossIntro','chapterBossVictory','awaken','chapterHundred','chapterExit'];
 test('Michi has six staged stories with readable finite shots and ten unique family voices',()=>{
@@ -16,9 +16,8 @@ test('cinematic direction is finite and reduced motion is independent of clocks'
 });
 test('native whole-scene skip uses normal completion once and never grants growth or progress',()=>{
  const ended=[],g={player:{id:'cat',evo:2,xp:47},secrets:{},resetInput(){this.resets=(this.resets||0)+1;},onWorld1CineEnd:id=>ended.push(id)};
- playWorld1Cine(g,'chapterHundred','cat');assert.equal(skipMichiChapterFilm(g),false);for(let i=0;i<21;i++)updateWorld1Cine(g);
- assert.equal(skipMichiChapterFilm(g),true);assert.equal(g.world1Cine,null);assert.equal(skipMichiChapterFilm(g),false);assert.deepEqual(ended,['chapterHundred']);assert.equal(g.player.evo,2);assert.equal(g.player.xp,47);assert.deepEqual(g.secrets,{});assert.ok(g.resets>=2);
- const other={};playWorld1Cine(other,'awaken','kilo');assert.equal(skipMichiChapterFilm(other),false);
+ playWorld1Cine(g,'chapterHundred','cat');assert.equal(dismissWorld1Cine(g),false);for(let i=0;i<21;i++)updateWorld1Cine(g);
+ assert.equal(dismissWorld1Cine(g),true);assert.equal(g.world1Cine,null);assert.equal(dismissWorld1Cine(g),false);assert.deepEqual(ended,['chapterHundred']);assert.equal(g.player.evo,2);assert.equal(g.player.xp,47);assert.deepEqual(g.secrets,{});assert.ok(g.resets>=2);
 });
 test('Kilo attention reacts visually while preserving movement, direction and combat state',()=>{
  const g={player:{id:'kilo',x:0,y:0,w:20,h:30,facing:1,health:78,xp:90,vx:2,cds:{j:30}},enemies:[{x:90,y:0,w:20,h:30,hp:20}]},before=structuredClone(g.player);

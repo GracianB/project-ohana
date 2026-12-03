@@ -119,13 +119,27 @@ function springTail(ctx, R, x, y, axis, len, amp, turns, col, f, t, glow) {
   ctx.lineCap = "round";
   const w = f === 3 ? 6 : 5.2;
   const base = R.darken(col, 0.05);
-  for (let j = 0; j < N; j++) {
-    ctx.beginPath(); ctx.moveTo(pts[j][0], pts[j][1]); ctx.lineTo(pts[j + 1][0], pts[j + 1][1]);
-    ctx.strokeStyle = R.INK; ctx.lineWidth = w + 2.8; ctx.stroke();
-    const th = (j / N) * turns * TAU;
-    ctx.strokeStyle = Math.cos(th) > 0 ? R.lighten(base, 0.15) : R.darken(base, 0.12);
-    ctx.lineWidth = w; ctx.stroke();
+  const metal = [R.darken(base,.32),R.lighten(base,.27)];
+  ctx.beginPath();ctx.moveTo(...pts[0]);
+  for(let j=1;j<=N;j++)ctx.lineTo(...pts[j]);
+  ctx.strokeStyle=R.INK;ctx.lineWidth=w+2.8;ctx.stroke();
+  // The coil has a shaded side and a polished face, batched into two strokes.
+  for(let side=0;side<2;side++){
+    ctx.beginPath();
+    for(let j=0;j<N;j++){
+      const lit=Math.cos((j/N)*turns*TAU)>.03?1:0;
+      if(lit!==side)continue;
+      ctx.moveTo(...pts[j]);ctx.lineTo(...pts[j+1]);
+    }
+    ctx.strokeStyle=metal[side];ctx.lineWidth=w;ctx.stroke();
   }
+  ctx.strokeStyle='#fff1b791';ctx.lineWidth=1.1;ctx.beginPath();
+  for(let j=0;j<N;j++){
+    if(Math.cos((j/N)*turns*TAU)<.65)continue;
+    ctx.moveTo(pts[j][0]+nx*.8,pts[j][1]+ny*.8);
+    ctx.lineTo(pts[j+1][0]+nx*.8,pts[j+1][1]+ny*.8);
+  }
+  ctx.stroke();
   const [ex, ey] = pts[N];
   ctx.save();
   ctx.translate(ex, ey); ctx.rotate(axis);
@@ -137,7 +151,9 @@ function springTail(ctx, R, x, y, axis, len, amp, turns, col, f, t, glow) {
   const bc = f === 4 ? "#ff5ad8" : TQ;
   R.paint(ctx, bc, { lw: 2.4 });
   ctx.fillStyle = R.lighten(bc, 0.4); ctx.fillRect(1.5, -4, 9, 3);
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(3.5, -4.2, 2, 8.4);
+  ctx.fillStyle = "#fff1d8"; ctx.fillRect(4, -4.2, 1.4, 8.4);
+  ctx.strokeStyle="#344758";ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(8,-1.4);ctx.lineTo(8,1.5);ctx.stroke();
   ctx.beginPath(); ctx.roundRect(12, -2.5, 3.5, 5, 1.2); R.paint(ctx, "#e8f4ff", { lw: 1.8 });
   ctx.restore();
   return [ex + Math.cos(axis) * 14, ey + Math.sin(axis) * 14];

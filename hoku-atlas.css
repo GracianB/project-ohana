@@ -77,3 +77,19 @@ body.hoku-atlas-on #char-select{scroll-padding-block:16px 150px!important}body.h
 @media(max-width:640px){.atlas-header nav button[data-atlas-action]{display:block!important}.atlas-header nav{gap:0}.atlas-header nav button{padding:4px!important;font-size:10px!important}}
 @media(max-width:640px) and (max-height:700px){.atlas-welcome-copy{padding-top:18px;padding-bottom:12px;justify-content:flex-start}.atlas-welcome-copy>.atlas-eyebrow{margin-top:135px;margin-bottom:10px}.atlas-welcome h1{font-size:58px}.atlas-welcome h1 i{font-size:20px;margin-top:9px}.atlas-welcome-lead{font-size:11px;line-height:1.45;margin:10px 0 12px}.atlas-welcome-actions{gap:6px}.atlas-welcome-minor{margin-top:6px;gap:16px}.atlas-welcome-minor button{font-size:10px;min-height:32px}.atlas-edition{margin-top:8px}.atlas-welcome .oi-enter{padding:13px 16px!important}.atlas-welcome .atlas-resume,.atlas-welcome .atlas-online{padding:10px 16px;min-height:44px}}
 @media(min-width:641px) and (max-height:800px){.atlas-header{padding:14px 0}.atlas-steps{padding-top:12px}.atlas-main{min-height:380px;padding-top:10px;padding-bottom:14px;gap:32px}#atlas-stage{min-height:350px}.atlas-confirm{min-height:80px;padding:12px 0}.atlas-choice{padding:0}body.hoku-atlas-on #char-select #hoku-atlas h2{font-size:38px;margin-bottom:10px}#atlas-description{font-size:13px;margin-bottom:16px;min-height:38px}#atlas-details{margin-top:12px;padding-top:10px}#atlas-feedback{min-height:0;margin-top:4px}.atlas-eyebrow{margin-bottom:8px}body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card{height:84px!important}}
+
+.atlas-welcome .atlas-resume.atlas-primary {
+  background: #e7c891;
+  border-color: #e7c891;
+  color: #182a32;
+  font-weight: 700;
+}
+#ohana-intro.atlas-welcome .oi-enter.atlas-secondary {
+  background: #143143dc !important;
+  border: 1px solid #a7c4bd3b !important;
+  color: #e2d4b6 !important;
+}
+.atlas-welcome .atlas-resume:focus-visible {
+  outline: 3px solid #ffe4a9;
+  outline-offset: 4px;
+}

@@ -32,14 +32,14 @@
   <link rel="stylesheet" href="final-ritual.css?v=ohana-802">
   <link rel="stylesheet" href="play-interface.css?v=ohana-802">
   <title>PROJECT OHANA — Isla Hoku · Gracián Baena</title>
-  <meta name="description" content="Project Ohana. Diez personajes, cinco formas, diez salas, un nido. Juega en el navegador.">
+  <meta name="description" content="Juega a Project Ohana en el navegador. Doce personajes con cinco formas cada uno, diez capítulos de campaña y una aventura submarina.">
   <meta name="author" content="Gracián Baena">
   <meta name="theme-color" content="#071226">
   <meta name="color-scheme" content="dark">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Project Ohana">
   <meta property="og:title" content="PROJECT OHANA — Isla Hoku">
-  <meta property="og:description" content="Diez héroes. Cinco formas. Un nido. Nadie se queda atrás.">
+  <meta property="og:description" content="Doce héroes con cinco formas cada uno. Recupera los diez sellos de la campaña de Isla Hoku.">
   <meta property="og:url" content="https://gracianb.github.io/project-ohana/">
   <meta property="og:image" content="https://gracianb.github.io/project-ohana/assets/og/ohana-og.jpg">
   <meta property="og:image:alt" content="Kilo y Stitcho en la playa de Isla Hoku · Project OHANA">
@@ -48,7 +48,7 @@
   <meta property="og:locale" content="es_ES">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="PROJECT OHANA — Isla Hoku">
-  <meta name="twitter:description" content="Diez héroes. Cinco formas. Un nido. Juega ahora.">
+  <meta name="twitter:description" content="Doce héroes con cinco formas cada uno. Recupera los diez sellos de la campaña de Isla Hoku.">
   <meta name="twitter:image" content="https://gracianb.github.io/project-ohana/assets/og/ohana-og.jpg">
   <style>
     html,body{height:100%;background:#071226;color:#f4f3ee}
@@ -310,8 +310,8 @@
   <div id="evo-stage" data-dialog="show" role="dialog" aria-modal="true" aria-label="Evolución del personaje" aria-hidden="true"></div>
   <section id="family-constellation" data-dialog="open" role="dialog" aria-modal="true" aria-labelledby="constellation-title" aria-hidden="true">
     <div class="constellation-shell">
-      <header class="constellation-header"><div><p>OHANA · LA CONSTELACIÓN DE LA FAMILIA</p><h2 id="constellation-title">Un lugar para ti.</h2><span>Diez voces. Una historia que ahora también te pertenece.</span></div><button class="constellation-close" type="button" aria-label="Cerrar constelación">Volver ↗</button></header>
-      <div class="constellation-body"><nav class="constellation-stars" aria-label="Las diez voces de la familia"><div class="constellation-orbit" aria-hidden="true"></div><canvas width="420" height="420" aria-hidden="true"></canvas></nav>
+      <header class="constellation-header"><div><p>OHANA · LA CONSTELACIÓN DE LA FAMILIA</p><h2 id="constellation-title">Un lugar para ti.</h2><span>Escucha las voces de la familia. Esta historia también es tuya.</span></div><button class="constellation-close" type="button" aria-label="Cerrar constelación">Volver ↗</button></header>
+      <div class="constellation-body"><nav class="constellation-stars" aria-label="Voces de la familia"><div class="constellation-orbit" aria-hidden="true"></div><canvas width="420" height="420" aria-hidden="true"></canvas></nav>
       <article class="constellation-letter"><p class="constellation-gift"></p><h3 class="constellation-name"></h3><p class="constellation-voice" aria-live="polite" aria-atomic="true"></p><p class="constellation-progress" role="status"></p><div class="constellation-last"><span aria-hidden="true">✦</span><h3 class="constellation-last-title"></h3><p class="constellation-last-copy"></p></div></article></div>
       <footer>El Eco podía copiar sus voces. No podía hacer que volvieran a casa. Tú sí.<br><small>Creado por Gracián Baena · Gracias por jugar a OHANA.</small></footer>
     </div>
@@ -402,7 +402,7 @@
         document.documentElement.dataset.ohanaBoot = 'ready';
         const focus = document.body.classList.contains('playing')
           ? document.getElementById('game')
-          : document.querySelector('#ohana-intro.show .oi-enter, #chars-grid .char-card.selected');
+          : document.querySelector('#ohana-intro.show .atlas-primary, #ohana-intro.show .oi-enter, #chars-grid .char-card.selected');
         focus?.focus({preventScroll: true});
       }
       retry.addEventListener('click', () => location.reload());

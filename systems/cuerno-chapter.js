@@ -3,6 +3,7 @@ import {drawCuernoPrism,drawCuernoDawnMirror,drawCuernoAtmosphere} from './cuern
 export const CUERNO_CHAPTER_BOSS_ID='w1-cuerno-prism-v1';
 export const CUERNO_CHAPTER_ARENA=Object.freeze({left:8260,right:9320,floor:1134,hp:640});
 export const DAWN_MIRROR=Object.freeze({id:'w1-cuerno-dawn-mirror-v1',x:1000,y:1134});
+const PRISM_NUMERALS=['I','II','III'];
 
 export const cuernoChapter=g=>g?.roomDef?.id==='w1-cuerno'&&!!g.roomDef.growthChapter;
 export const mirrorRestored=g=>!!g.secrets?.['w1-cuerno']?.includes(DAWN_MIRROR.id);
@@ -20,24 +21,20 @@ export function cuernoGrowth(g){
  return applyChapterXpFloor(g,floor);
 }
 
-export function updateCuernoChapter(g,hurt){
+export function updateCuernoChapter(g){
  if(!cuernoChapter(g)||!g.world1||!g.player||g.player.dead)return;
  cuernoGrowth(g);
+}
 
- const p=g.player;
- // Interacción especial con el Espejo del Alba mediante la tecla J (habilidad 0) o contacto
- if(!mirrorRestored(g)&&Math.abs(p.x+p.w/2-DAWN_MIRROR.x)<210&&Math.abs(p.y+p.h-DAWN_MIRROR.y)<180){
-  if(p.state==='cast'||p.state==='attack'||Math.abs(p.vx)>5){
-   g.secrets||={};
-   const found=g.secrets['w1-cuerno']||=[];
-   found.push(DAWN_MIRROR.id);
-   g.score=(g.score||0)+150;
-   cuernoGrowth(g);
-   g.nums?.add?.(DAWN_MIRROR.x,1030,'EL ESPEJO DEVUELVE EL ALBA · K DESPIERTA','#fff0bd',true);
-   g.fx?.emit?.(DAWN_MIRROR.x,1060,{color:'#ffe082',count:16,size:3.5,star:true,life:35});
-   g.save?.();
-  }
- }
+export function restoreDawnMirror(g,p){
+ if(mirrorRestored(g)||Math.abs(p.x+p.w/2-DAWN_MIRROR.x)>=210||Math.abs(p.y+p.h-DAWN_MIRROR.y)>=180)return;
+ g.secrets||={};
+ (g.secrets['w1-cuerno']||=[]).push(DAWN_MIRROR.id);
+ g.score=(g.score||0)+150;
+ cuernoGrowth(g);
+ g.nums?.add?.(DAWN_MIRROR.x,1030,'EL ESPEJO DEVUELVE EL ALBA · K DESPIERTA','#fff0bd',true);
+ g.fx?.emit?.(DAWN_MIRROR.x,1060,{color:'#ffe082',count:16,size:3.5,star:true,life:35});
+ g.save?.();
 }
 
 export function cuernoObjective(g){
@@ -46,10 +43,12 @@ export function cuernoObjective(g){
   return {
    x:DAWN_MIRROR.x,y:DAWN_MIRROR.y,
    label:'Espejo del alba',
-   action:'Acércate y pulsa J para devolver la luz al bosque. Después sigue los prismas I → II → III'
+   action:'Acércate a una de las marcas del suelo y pulsa J. Después toca los prismas en orden: I, II y III.'
   };
  }
  const stations=g.world1?.stations||[];
+ const next=stations.find(s=>!s.done&&s.order===g.world1?.order);
+ if(next)return {x:next.x,y:next.y,label:`Prisma ${PRISM_NUMERALS[next.order]}`,action:'Acércate para alinear la luz y abrir paso al siguiente prisma.'};
  if(stations.every(s=>s.done)){
   return {
    x:8750,y:1134,
@@ -72,6 +71,18 @@ export function drawCuernoChapter(ctx,g,cam){
  const mx=DAWN_MIRROR.x-cam.x;
  if(mx>-160&&mx<(g.viewW||1280)+160){
   drawCuernoDawnMirror(ctx,DAWN_MIRROR,cam,t,reduced,restored);
+  if(!restored){
+   const y=DAWN_MIRROR.y-cam.y;
+   ctx.save();ctx.textAlign='center';ctx.font='600 12px sans-serif';
+   for(const side of [-1,1]){
+    const x=mx+side*145;
+    ctx.strokeStyle='#decfb2';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x,y-48);ctx.lineTo(x,y-5);ctx.stroke();
+    ctx.fillStyle='#23383d';ctx.fillRect(x-23,y-72,46,24);
+    ctx.fillStyle='#fff2c8';ctx.fillText(side<0?'J →':'← J',x,y-55);
+   }
+   ctx.restore();
+  }
  }
 
  // 3. Prismas I, II y III

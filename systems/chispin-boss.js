@@ -82,7 +82,7 @@ export function updateChispinBoss(e,g,hurt){
     hurt?.(b.tier===3?22:16,'EMBESTIDA VOLTAICA');
    }
   }
-  if(--b.clock<=0){b.phase='rest';b.clock=b.tier===3?38:70;b.attack=(b.attack+1)%PATTERNS.length;b.exposed=true;}
+  if(--b.clock<=0){b.phase='rest';b.clock=b.tier===3?38:70;b.openDuration=b.clock;b.attack=(b.attack+1)%PATTERNS.length;b.exposed=true;}
  }
  if(chapter){if(b.phase==='rest'&&previousPhase!=='rest')e.damageWindowRemaining=160;e.damageTakenScale=b.phase==='rest'&&e.damageWindowRemaining>0?1:0;}
  e.stun=Math.min(e.stun||0,2);
@@ -94,6 +94,7 @@ export function updateChispinBoss(e,g,hurt){
 export function drawChispinBossSignals(ctx,e,cam,t=0,reduced=false){
  if(!e?._chispinBoss)return;
  const cx=e.x+e.w/2-cam.x,cy=e.y-cam.y,b=e._titan;
+ const open=b.phase==='rest'&&(!e._chispinChapter||e.damageTakenScale>0&&e.damageWindowRemaining>0);
  const panW=290,panH=72,px=cx-panW/2,py=cy-panH-18;
  ctx.save();
 
@@ -152,7 +153,7 @@ export function drawChispinBossSignals(ctx,e,cam,t=0,reduced=false){
  // Estado de fase — icono + texto
  const PHASE_INFO={
   intro:{icon:'◎',col:'#7ae0ff',txt:'INACTIVO'},
-  rest:{icon:'◉',col:'#00ffb8',txt:'NÚCLEO ABIERTO · ATACA'},
+  rest:open?{icon:'◉',col:'#00ffb8',txt:'NÚCLEO ABIERTO · ATACA'}:{icon:'◎',col:'#7ae0ff',txt:'NÚCLEO CERRADO'},
   warn:{icon:'▲',col:'#ffb84d',txt:['SALTA EL ARCO','CRUZA O ESQUIVA','ALÉJATE BOBINAS','SAL DE LAS COLUMNAS'][b.attack]},
   attack:{icon:'✦',col:'#ff4e3a',txt:'DESCARGANDO'},
  };
@@ -165,6 +166,11 @@ export function drawChispinBossSignals(ctx,e,cam,t=0,reduced=false){
  ctx.globalAlpha=1;
  ctx.fillStyle='rgba(220,215,255,0.9)';ctx.font='10px monospace';
  ctx.fillText(pi.txt,px+26,py+50);
+ if(open&&e._chispinChapter){
+  const fraction=Math.max(0,Math.min(1,b.clock/(b.openDuration||1)));
+  ctx.fillStyle='#193b3a';ctx.fillRect(barX,py+57,barW,3);
+  ctx.fillStyle='#9bf2cb';ctx.fillRect(barX,py+57,barW*fraction,3);
+ }
 
  // Flash rojo si tier 3 y advertencia
  if(b.tier===3&&b.phase==='warn'&&!reduced){

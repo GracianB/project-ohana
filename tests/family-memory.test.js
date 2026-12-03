@@ -47,3 +47,19 @@ test('V500 migration ignores stale or invalid temporary saves',()=>{
  s.setItem('ohana',JSON.stringify({...base,revision:10,world1Won:true,id:'stitch'}));
  assert.equal(migrateFamilyMemory(s).hero,'stitcho','legacy Stitch win can unlock');
 });
+
+test('IA and Nácar light memories persist independently of World 1 victories',()=>{
+ const s=store();
+ const memory=rememberFamilyVictory({world:1,id:'kilo'},s);
+ const withIA=rememberFamilyLight('ia',memory,s);
+ const withBoth=rememberFamilyLight('nacar',withIA,s);
+ assert.deepEqual(rememberFamilyLight('unknown',withBoth,s),withBoth);
+ assert.deepEqual(rememberFamilyLight('ia',withBoth,s),withBoth);
+ assert.deepEqual(readFamilyMemory(s).lights,['ia','nacar']);
+ assert.equal(rememberFamilyVictory({world:1,id:'ia'},s),null);
+ assert.equal(rememberFamilyVictory({world:1,id:'nacar'},s),null);
+ assert.deepEqual(readFamilyMemory(s),withBoth);
+
+ s.setItem(FAMILY_MEMORY_KEY,JSON.stringify({...withBoth,lights:['ia','unknown','nacar','ia']}));
+ assert.deepEqual(readFamilyMemory(s).lights,['ia','nacar']);
+});

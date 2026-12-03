@@ -77,32 +77,35 @@ try{
    const gallery=document.createElement('section');
    gallery.id='dd-boss-gallery';
    gallery.style.cssText='display:grid;grid-template-columns:repeat(3,370px);gap:18px;margin-top:28px;';
-   const phases=['warn','attack','rest'],art=[];
+   const phases=['warn','attack','rest','spent'],art=[];
    for(let n=0;n<phases.length;n++){
-    state.phase=phases[n];state.tier=n+1;state.attack=n;
-    state.exposed=n===2;state.aim=1;
+    state.phase=phases[n]==='spent'?'rest':phases[n];
+    state.tier=Math.min(3,n+1);state.attack=Math.min(2,n);
+    state.exposed=n>=2;state.aim=1;
+    boss.damageTakenScale=n===2?1:0;
+    boss.damageWindowRemaining=n===2?80:0;
     boss.telegraph=n===0;
-    boss.hp=boss.max*[.88,.55,.2][n];
+    boss.hp=boss.max*[.88,.55,.2,.2][n];
     const block=document.createElement('div');
     const title=document.createElement('strong');
-    title.textContent='FASE '+(n+1)+' · '+phases[n].toUpperCase();
+    title.textContent='FASE '+state.tier+' · '+['AVISO','ATAQUE','RECUPERACIÓN','APERTURA AGOTADA'][n];
     const canvas=document.createElement('canvas');
     canvas.width=370;canvas.height=350;canvas.style.background=bg;
     const c=canvas.getContext('2d',{willReadFrequently:true});
     draw(c,boss,{x:boss.x-160,y:boss.y-85},90,false);
     const metrics=hash(canvas);
     if(metrics.pixels<500)throw Error(heroId+' guardian '+phases[n]+' is invisible');
-    art.push({phase:phases[n],tier:n+1,...metrics});
+    art.push({phase:phases[n],tier:state.tier,...metrics});
     block.append(title,canvas);gallery.append(block);
    }
-   if(new Set(art.map(x=>x.digest)).size!==3)
+   if(new Set(art.map(x=>x.digest)).size!==phases.length)
     throw Error(heroId+' guardian phases do not read as distinct');
    overlay.append(gallery);
    return {hero:heroId,observations,guardian:art};
   },heroId);
 
   assert.equal(report.observations.length,10);
-  assert.equal(report.guardian.length,3);
+  assert.equal(report.guardian.length,4);
   await page.locator('#dd-form-boss-atlas').screenshot({
    path:'test-results/dino-dragon/'+heroId+'-five-forms-and-three-boss-phases.png'
   });
@@ -111,7 +114,7 @@ try{
    JSON.stringify(report,null,2)+'\n');
  }
  assert.deepEqual(errors,[]);
- console.log('DINO DRAGON PASSED: 10 playable forms, 20 pose renders and six real boss tier/phase frames.');
+ console.log('DINO DRAGON PASSED: 10 playable forms, 20 pose renders and eight boss frames, including exhausted openings.');
 }finally{
  await browser?.close();
  server.closeAllConnections?.();

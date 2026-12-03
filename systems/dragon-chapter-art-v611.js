@@ -470,6 +470,7 @@ export function drawDragonBrazier(ctx,s,cam,t,reduced=false){
 
 export function drawDragonThermal(ctx,vent,cam,t,reduced=false){
  const x=vent.x-cam.x,y=vent.y-cam.y;
+ if(reduced)t=0;
  ctx.save();
 
  // Fosa de magma en el suelo con brillo intenso
@@ -519,6 +520,15 @@ export function drawDragonThermal(ctx,vent,cam,t,reduced=false){
   ctx.arc(spiralX,yy-8,2.5*(1-rise*0.6),0,TAU);ctx.fill();
  }
  ctx.globalAlpha=1;
+
+ // Ground markers match the physical width and show the lift direction.
+ ctx.strokeStyle='#ffe3ab';ctx.lineWidth=2;
+ for(const edge of [x-vent.w/2,x+vent.w/2]){
+  ctx.beginPath();ctx.moveTo(edge,y-4);ctx.lineTo(edge,y-27);ctx.stroke();
+ }
+ for(const offset of [75,102]){
+  ctx.beginPath();ctx.moveTo(x-11,y-offset+7);ctx.lineTo(x,y-offset);ctx.lineTo(x+11,y-offset+7);ctx.stroke();
+ }
 
  // Aviso
  ctx.fillStyle='#ffab40';ctx.font='bold 11px sans-serif';ctx.textAlign='center';

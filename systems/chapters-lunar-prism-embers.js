@@ -1,6 +1,8 @@
 import {fritaLaunched} from './frita-yomi-chapters.js';
 import {pizzaBaked} from './pizza-chapter.js';
 import {XP_NEED,applyChapterXpFloor} from './xp.js';
+import {DAWN_MIRROR,mirrorRestored,restoreDawnMirror} from './cuerno-chapter.js';
+export {DAWN_MIRROR,mirrorRestored};
 export const NEXT_CHAPTERS=Object.freeze({
  frita:{bossId:'w1-frita-king-v1',name:'Rey Crujiente',color:'#f1d6a4',state:'_crispyKing',patterns:['SALTA LA CARRERA','ESQUIVA LAS BURBUJAS','SALTA EL ACEITE','BUSCA EL HUECO ENTRE GOTAS']},
  yomi:{bossId:'w1-yomi-custodian-v1',name:'Custodio del Observatorio',color:'#c5e4df',state:'_spiritGuide',patterns:['ESQUIVA LA DERIVA','APÁRTATE DE LOS ORBES','CAMBIA DE ALTURA','BUSCA EL HUECO ASTRAL']},
@@ -11,10 +13,8 @@ export const NEXT_CHAPTERS=Object.freeze({
  dragon:{bossId:'w1-dragon-igneous-v1',name:'Guardián del Núcleo Ígneo',color:'#ffc594',state:'_igneousDragon',patterns:['ESQUIVA LA CARGA','APÁRTATE DE LA LAVA','SALTA LA ONDA','CAMBIA DE ALTURA']}
 });
 export const NEXT_ARENA=Object.freeze({left:8260,right:9320,floor:1134,hp:640});
-export const DAWN_MIRROR=Object.freeze({id:'w1-cuerno-dawn-mirror-v1',x:1000,y:1134});
 export const DRAGON_THERMALS=Object.freeze([3050,4750,6450].map(x=>Object.freeze({x,y:1134,h:470,w:136})));
 export function nextChapter(g){const hero=g?.roomDef?.growthChapter;return NEXT_CHAPTERS[hero]?hero:null;}
-export const mirrorRestored=g=>!!g.secrets?.['w1-cuerno']?.includes(DAWN_MIRROR.id);
 export function nextChapterGrowth(g){
  const hero=nextChapter(g),w=g?.world1,p=g?.player;if(!hero||!w||!p)return 0;
  const n=w.stations.filter(s=>s.done).length;
@@ -28,10 +28,7 @@ export function nextChapterReady(g){
 }
 export function nextChapterAbility(g,p,index){
  const hero=nextChapter(g);if(!hero||p?.id!==hero||index!==0||!g.world1)return;
- if(hero==='cuerno'&&!mirrorRestored(g)&&Math.abs(p.x+p.w/2-DAWN_MIRROR.x)<210&&Math.abs(p.y+p.h-1134)<180){
-  g.secrets||={};const found=g.secrets['w1-cuerno']||=[];found.push(DAWN_MIRROR.id);g.score=(g.score||0)+150;nextChapterGrowth(g);
-  g.nums?.add?.(DAWN_MIRROR.x,1030,'EL ESPEJO DEVUELVE EL ALBA · K DESPIERTA','#fff0bd',true);g.save?.();
- }
+ if(hero==='cuerno')restoreDawnMirror(g,p);
  if(hero==='dragon')for(const s of g.world1.stations){const dx=s.x-p.x-p.w/2;if(!s.done&&Math.abs(dx)<270&&dx*(p.facing||1)>-30&&Math.abs(p.y+p.h-s.y)<160)s.flameUntil=g.world1.tick+25;}
 }
 export function updateNextChapter(g){
@@ -51,7 +48,7 @@ export function nextChapterObjective(g){
 }
 export function drawNextChapter(ctx,g,cam,t){
  const hero=nextChapter(g);if(!hero)return;ctx.save();ctx.textAlign='center';
- if(hero==='cuerno'){
+ if(hero==='cuerno'&&!g.roomDef.cuernoEncounterVersion){
   const x=DAWN_MIRROR.x-cam.x,y=1134-cam.y,done=mirrorRestored(g);ctx.strokeStyle='#6f8e7c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-26,y);ctx.quadraticCurveTo(x-5,y-28,x,y-90);ctx.stroke();
   ctx.fillStyle=done?'#fff5c9':'#d5e7df';ctx.strokeStyle='#779c99';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y-110,32,43,.2,0,Math.PI*2);ctx.fill();ctx.stroke();
   ctx.strokeStyle='#f9f6db';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-12,y-131);ctx.lineTo(x+12,y-104);ctx.stroke();
@@ -81,21 +78,70 @@ export function chapterBossFinish(e,g,b,previous){
   b.attacksExecuted=(b.attacksExecuted||0)+1;
   for(const ray of b.airRays||[])if(g.projectiles.length<130)g.projectiles.push({x:e.x+e.w/2,y:e.y+35,w:14,h:14,...ray,owner:'enemy',dmg:16,life:150,color:'#ffd3a3'});
  }
- if(b.phase==='rest'&&previous!=='rest')e.damageWindowRemaining=160;
+ if(b.phase==='rest'&&previous!=='rest')e.damageWindowRemaining=CHAPTER_DAMAGE_BUDGET;
  e.damageTakenScale=b.phase==='rest'&&e.damageWindowRemaining>0?1:0;
  e.stun=Math.min(e.stun||0,2);e.x=Math.max(NEXT_ARENA.left,Math.min(NEXT_ARENA.right-e.w,e.x));e.y=NEXT_ARENA.floor-e.h;
 }
-export function drawChapterBossHud(ctx,e,cam){
- const def=NEXT_CHAPTERS[e._growthChapter];if(!def||e.hp<=0)return;const b=e[def.state],x=e.x+e.w/2-cam.x,y=e.y-cam.y;
- ctx.save();ctx.textAlign='center';ctx.fillStyle='#18323f';ctx.fillRect(x-145,y-90,290,60);ctx.fillStyle=def.color;ctx.font='bold 12px sans-serif';ctx.fillText(def.name.toUpperCase()+' · '+b.tier+'/3',x,y-70);
- ctx.fillStyle='#526473';ctx.fillRect(x-128,y-60,256,7);ctx.fillStyle=def.color;ctx.fillRect(x-128,y-60,256*Math.max(0,e.hp/e.max),7);
- ctx.fillStyle='#f4f6df';ctx.font='11px sans-serif';ctx.fillText(b.phase==='rest'?'RECUPERACIÓN · ATACA':'PROTEGIDO · ESQUIVA',x,y-39);
+const CHAPTER_DAMAGE_BUDGET=160;
+export function chapterBossOpening(e,b){
+ if(b.phase!=='rest')return 0;
+ if(!e._growthChapter)return 1;
+ return e.damageTakenScale>0?Math.max(0,Math.min(1,(e.damageWindowRemaining||0)/CHAPTER_DAMAGE_BUDGET)):0;
+}
+function visibleChapterBoss(e,viewport){
+ return !viewport||(e.x+e.w>viewport.x&&e.x<viewport.x+viewport.w&&e.y+e.h>viewport.y&&e.y<viewport.y+viewport.h);
+}
+function chapterCombatStatus(e,mind){
+ const open=chapterBossOpening(e,mind)>0;
+ if(open)return {label:'APERTURA · ATACA',color:'#b8f5d2'};
+ if(mind.phase==='warn')return {label:'AVISO · ESQUIVA',color:'#ffd391'};
+ if(mind.phase==='attack'||mind.phase==='strike')return {label:'ATAQUE · MANTÉN DISTANCIA',color:'#ffc0a9'};
+ return {label:'DEFENSA CERRADA',color:'#b7c8db'};
+}
+export function chapterBossAccessibleText(g){
+ if(g?.world1Cine||g?._pendingWorld1Cine||!g?.player||g.player.dead)return '';
+ const view=g.cam&&Number.isFinite(g.viewW)?{...g.cam,w:g.viewW,h:g.viewH||Infinity}:null;
+ const enemy=g.enemies?.find(e=>e.hp>0&&e._growthChapter&&visibleChapterBoss(e,view));
+ const def=NEXT_CHAPTERS[enemy?._growthChapter],mind=def&&enemy[def.state];
+ if(!mind)return '';
+ const status=chapterCombatStatus(enemy,mind),move=mind.phase==='warn'?(mind.airRays?.length?'Cambia de altura.':def.patterns[mind.attack]):'';
+ const health=Math.ceil(Math.max(0,enemy.hp/enemy.max)*4)*25;
+ return `${def.name}. ${status.label}. ${move?move+'. ':''}Vida del guardián: ${health} por ciento.`;
+}
+export function drawChapterBossHud(ctx,e,cam,viewportW=Infinity){
+ const def=NEXT_CHAPTERS[e._growthChapter];if(!def||e.hp<=0)return;
+ const b=e[def.state];if(!b)return;
+ const x=e.x+e.w/2-cam.x,y=e.y-cam.y;
+ const ownPanel=e._growthChapter==='dino'||e._growthChapter==='dragon';
+ if(ownPanel&&(b.phase!=='warn'||!b.airRays?.length))return;
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='top';
+ const width=Math.min(278,viewportW-20),half=width/2;
+ const center=Math.max(half+7,Math.min(x,viewportW-half-7)),left=center-half;
+ const hint=b.phase==='warn'?(b.airRays?.length?'CAMBIA DE ALTURA · ABANICO':def.patterns[b.attack]):'';
+ if(!ownPanel&&width>80){
+  const status=chapterCombatStatus(e,b),top=Math.max(14,y-(hint?94:79)),height=hint?76:61;
+  ctx.fillStyle='#102234f0';ctx.strokeStyle='#4b6276';ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(left,top,width,height,11);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#f9efd6';ctx.font='700 13px Outfit,sans-serif';
+  ctx.fillText(`${def.name} · ${b.tier||1}/3`,center,top+9,width-16);
+  ctx.fillStyle='#293d51';ctx.fillRect(left+12,top+30,width-24,4);
+  ctx.fillStyle=def.color;ctx.fillRect(left+12,top+30,(width-24)*Math.max(0,Math.min(1,e.hp/e.max)),4);
+  ctx.fillStyle=status.color;ctx.font='700 11px Outfit,sans-serif';ctx.fillText(status.label,center,top+41,width-16);
+  if(hint){
+   ctx.fillStyle='#fff0ce';ctx.font='600 10.5px Outfit,sans-serif';ctx.fillText(hint,center,top+57,width-16);
+  }
+ }
  if(b.phase==='warn'&&!e._michiSanctuary){
-  ctx.strokeStyle=def.color;ctx.lineWidth=3;ctx.setLineDash([7,6]);
-  if(e._growthChapter==='cat'&&b.attack===3)for(const col of b.columns||[]){ctx.beginPath();ctx.moveTo(col-cam.x,NEXT_ARENA.floor-cam.y-300);ctx.lineTo(col-cam.x,NEXT_ARENA.floor-cam.y);ctx.stroke();}
-  else if(b.airRays)for(const ray of b.airRays){ctx.beginPath();ctx.moveTo(x,y+35);ctx.lineTo(x+ray.vx*50,y+35+ray.vy*50);ctx.stroke();}
-  else{ctx.beginPath();ctx.moveTo(x,NEXT_ARENA.floor-cam.y-10);ctx.lineTo(x+(b.aim||1)*300,NEXT_ARENA.floor-cam.y-10);ctx.stroke();}
-  ctx.setLineDash([]);ctx.font='bold 12px sans-serif';ctx.fillText(b.airRays?'CAMBIA DE ALTURA · ABANICO':def.patterns[b.attack],x,y-104);
+  ctx.strokeStyle='#ffe0a6';ctx.lineWidth=3;ctx.setLineDash([7,6]);
+  if(e._growthChapter==='cat'&&b.attack===3)for(const col of b.columns||[]){
+   ctx.beginPath();ctx.moveTo(col-cam.x,NEXT_ARENA.floor-cam.y-300);ctx.lineTo(col-cam.x,NEXT_ARENA.floor-cam.y);ctx.stroke();
+  }else if(b.airRays?.length){
+   for(const ray of b.airRays){ctx.beginPath();ctx.moveTo(x,y+35);ctx.lineTo(x+ray.vx*50,y+35+ray.vy*50);ctx.stroke();}
+  }else{
+   ctx.beginPath();ctx.moveTo(x,NEXT_ARENA.floor-cam.y-10);ctx.lineTo(x+(b.aim||1)*300,NEXT_ARENA.floor-cam.y-10);ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  if(ownPanel){ctx.font='700 11px Outfit,sans-serif';ctx.fillStyle='#ffe6b4';ctx.fillText(hint,center,y-104,width-16);}
  }
  ctx.restore();
 }

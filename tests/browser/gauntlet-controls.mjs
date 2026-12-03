@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
 import {selectFinalFighter} from './final-ritual-controls.mjs';
+import {KEEPSAKE_ORDER} from '../../systems/keepsakes.js';
 import {WORLD1_ROOMS} from '../../systems/world1-rooms.js';
 // Physical descent is vital for Michi's final ghost: its hover remains
 // airborne even over the center balcony, so grounded-only DOWN cannot work.
@@ -28,17 +29,23 @@ export async function playGauntlet(page,{onBeat=()=>{},state:readState,step:adva
  const state=readState||(()=>page.evaluate(()=>window.__OHANA_E2E.state()));
  const step=advance||(async n=>{await advanceTerrainControls(page,n);await page.clock.runFor(16);return state();});
  const down=k=>page.keyboard.down(k),up=k=>page.keyboard.up(k),press=k=>page.keyboard.press(k);
- let s=await state(),deaths=0;const rescued=new Set(),seen=new Set(),duels=new Set(),fighterChoices=[];
+ let s=await state(),deaths=0;const rescued=new Set(),seen=new Set(),duels=new Set(),fighterChoices=[],signatures=new Map(),guardianPoses=new Map();
  for(let i=0;i<16000;i++){
   if(films){await films();s=await state();}
   const supreme=page.locator('#supreme-cinema[aria-hidden="false"]');
   if(await supreme.count()){const duration=await supreme.evaluate(el=>Number(el.dataset.duration)||16000);await page.clock.runFor(duration+1000);s=await state();continue;}
   if(await page.locator('#evo-stage.show .evo-skip').count()){await page.locator('#evo-stage .evo-skip').click();await page.clock.runFor(500);s=await state();continue;}
+  if(s.world1Cine==='keepsakeRescue'){
+   const caption=await page.locator('#world1-cine-controls p').textContent();
+   const next=KEEPSAKE_ORDER.find(id=>!s.gauntlet?.found.includes(id));
+   assert.match(caption,next?/Siguiente espejo/u:/enfrenta a Quimera/u);
+  }
   if(s.world1Cine){assert.equal(await supreme.count(),0,'one cinema owner');seen.add(s.world1Cine);await press('Enter');s=await step(100);continue;}
   if(s.hp<=0){assert.ok(++deaths<=30,'gauntlet natural retry limit');if(onDeath)await onDeath();else await page.evaluate(()=>window.__OHANA_E2E.respawn());s=await step(90);continue;}
   const v=s.gauntlet,p=s.player;
   if(v?.phase==='choosing'){
-   const fighter=v.hero==='quimera'?'kilo':v.hero;await selectFinalFighter(page,fighter);fighterChoices.push({guardian:v.hero,fighter});s=await step(55);continue;
+   assert.equal(v.hero,'quimera','only Quimera permits free fighter selection');
+   const fighter='kilo';await selectFinalFighter(page,fighter);fighterChoices.push({guardian:v.hero,fighter});s=await step(55);continue;
   }
   if(v?.phase==='summoning'){s=await step(55);continue;}
   if(v?.phase==='gathering'){
@@ -48,14 +55,21 @@ export async function playGauntlet(page,{onBeat=()=>{},state:readState,step:adva
    const dx=token.x-p.x-p.w/2;if(Math.abs(dx)>8)await down(dx>0?'d':'a');
    s=await step(Math.abs(dx)>80?10:2);await up('d');await up('a');continue;
   }
-  if(v?.phase==='complete'){assert.equal(v.found.length,10);return{deaths,rescued:[...v.found],duels:[...duels],fighterChoices,cinematics:[...seen]};}
+  if(v?.phase==='complete'){assert.equal(v.found.length,10);return{deaths,rescued:[...v.found],duels:[...duels],fighterChoices,signatures:[...signatures],
+   guardianPoses:Object.fromEntries([...guardianPoses].map(([hero,poses])=>[hero,[...poses]])),cinematics:[...seen]};}
   if(!v||v.phase==='dormant'&&p.x+p.w/2<6800){await down('d');s=await step(24);await up('d');if(i%150===0)await onBeat(s);continue;}
   for(const h of v.found)rescued.add(h);
   const b=v.guardian;let target;
   if(v.phase==='released')target=gauntletRelicApproach(v,p);
   else if(v.phase!=='fight'){s=await step(30);continue;}
   else{
+   assert.ok(s.hero===v.hero||v.hero==='yomi'&&s.hero==='ia','the memory owner fights their own guardian');
    duels.add(v.hero);
+   if(b?.stage===2&&b.technique?.variant===3)signatures.set(v.hero,b.technique.name);
+   if(b?.pose){
+    if(!guardianPoses.has(v.hero))guardianPoses.set(v.hero,new Set());
+    guardianPoses.get(v.hero).add(b.pose);
+   }
    const side=p.x+p.w/2<b.x+b.w/2?-1:1;
    target=b.x+b.w/2+side*(b.phase==='rest'?95:310);
    if(b.phase==='warn'&&['lightning','geysers'].includes(b.pattern)&&b.marks?.length){const x=p.x+p.w/2;const near=b.marks.find(xx=>Math.abs(xx-x)<(b.columnWidth||38)/2+55);if(near!=null)target=near+(x<=near?-1:1)*((b.columnWidth||38)/2+85);}

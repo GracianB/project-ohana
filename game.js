@@ -8,6 +8,7 @@ import {gardenInteractionPrompt} from './systems/michi-garden-life.js';
 import {interactMichiSanctuary,sanctuaryInteractionPrompt} from './systems/michi-sanctuary.js';
 import {drawMichiSanctuary,drawMichiSanctuaryBackdrop} from './worlds/michi-sanctuary-art.js';
 import {drawKiloLivingGrove} from './worlds/kilo-living-grove.js';
+import {drawKiloA1,drawKiloA1Crystal,interactKiloA1,kiloA1Prompt,updateKiloA1} from './worlds/kilo-a1-garden.js';
 import {skillIcon,mountCompactHud} from './systems/compact-hud.js';
 import {updateMichiPresence} from './systems/michi-presence.js';
 import {steerMichiFlight,michiFlightState} from './characters/michi-flight.js';
@@ -15,19 +16,20 @@ import {drawRealmSignatures} from './systems/realm-signatures.js';
 import {drawHudPortrait} from './systems/hud-portrait-v606.js';
 import {combatCoach} from './systems/combat-coach.js';
 import {kiloGrowthWaiting,kiloUnlockedForm} from './systems/kilo-encounters-v606.js';
+import {kiloLessonPrompt} from './systems/kilo-chapter.js';
 import {stitchoGrowthWaiting,stitchoUnlockedForm} from './systems/stitcho-encounters-v607.js';
 import {kiloChapterAbility,interactKiloInstrument} from './systems/world1-play.js';
 import {createAdventureStorage} from './multiplayer/adventure-progress.js';
 import {drawLivingRealm} from './worlds/living-realms.js';
 import {drawPortalMirrors, FINAL_PORTALS} from './systems/final-portal-mirrors.js';
-import {interactFinalRitual,FINAL_RITUAL_PORTALS,ambientOrbsForRoom,finalRitualInteractionPrompt} from './systems/final-ritual.js';
+import {IA_OBSERVATORY_SEAL,interactFinalRitual,FINAL_RITUAL_PORTALS,ambientOrbsForRoom,finalRitualInteractionPrompt} from './systems/final-ritual.js';
 import {openFinalHeroChoice,closeFinalHeroChoice} from './systems/final-hero-choice.js';
-import {resolveGuardianProjectileContact,updateGauntletGuardian,gauntletCineEnded,gauntletSnapshot,drawGauntletWorld,drawGauntletHud,gauntletPresentation,gauntletHudLayout,gauntletAccessibleText,drawGauntletProjectile} from './systems/final-gauntlet.js';
+import {resolveGuardianProjectileContact,updateGauntletGuardian,gauntletCineEnded,gauntletSnapshot,drawGauntletWorld,drawGauntletHud,drawGuardianCard,gauntletPresentation,gauntletHudLayout,guardianCameraFrame,gauntletAccessibleText,drawGauntletProjectile} from './systems/final-gauntlet.js';
 import {KEEPSAKES,readKeepsakes,mergeKeepsakes,persistKeepsakes} from './systems/keepsakes.js';
 import {chapterAtlasHTML,chapterMapDetail,drawAdventureGuide} from './systems/adventure-guide-v2.js';
 import {drawMemoryAura} from './systems/memory-rewards-v2.js';
 import {drawChapterBossV2} from './systems/chapter-boss-art-v2.js';
-import {prepareChapterBossV2} from './systems/chapter-boss-v2.js';
+import {chapterBossMind,prepareChapterBossV2} from './systems/chapter-boss-v2.js';
 import {expeditionAbility} from './systems/chapter-expedition-v2.js';
 import {drawChapterVista} from './worlds/chapter-vistas.js';
 import {drawCampaignCreature} from './systems/campaign-creature-art.js';
@@ -37,14 +39,14 @@ import {drawYomiDawn} from './worlds/yomi-dawn.js';
 import {fryerAstralAbility,fritaVentState,yomiNodeState} from './systems/frita-yomi-chapters.js';
 import {pizzaOvens,pizzaBaked} from './systems/pizza-chapter.js';
 import {dinoChapterAbility} from './systems/dino-chapter.js';
-import {NEXT_CHAPTERS,NEXT_ARENA,nextChapterAbility,drawChapterBossHud,mirrorRestored} from './systems/chapters-lunar-prism-embers.js';
+import {NEXT_CHAPTERS,NEXT_ARENA,nextChapterAbility,drawChapterBossHud,chapterBossAccessibleText,mirrorRestored} from './systems/chapters-lunar-prism-embers.js';
 import {CHISPIN_CHAPTER_BOSS_ID,CHISPIN_CHAPTER_ARENA,chispinChapterAbility,chispinGateState} from './systems/chispin-chapter.js';
 import {STITCHO_CHAPTER_BOSS_ID,STITCHO_CHAPTER_ARENA} from './systems/stitcho-chapter.js';
 import {drawKiloBayBackdrop} from "./worlds/kilo-bay.js";
 import {drawOhanaPlace} from "./worlds/ohana-environments.js";
 import {installFamilyConstellation} from "./systems/family-constellation.js";
 import {world1Guidance} from "./systems/world1-guidance.js";
-import {initGroveGuardian,updateGroveGuardian,drawGroveGuardianBody,drawGroveGuardianSignals} from './systems/grove-guardian.js';
+import {initGroveGuardian,updateGroveGuardian,drawGroveGuardianBody,drawGroveGuardianSignals,kiloGuardianPresentation,drawClaroProjectile} from './systems/grove-guardian.js';
 import {steerKiloFlight,stopKiloFlight} from './systems/kilo-flight.js';
 import {recordKiloHit,kiloComboStatus,resetKiloCombo} from './systems/kilo-combo.js';
 import {updatePlayerLocomotion,resetPlayerLocomotion} from './systems/player-movement.js';
@@ -130,7 +132,7 @@ import {POWER_LEVELS,extraAbility,powerAbility} from "./systems/evolution-attack
 import { ABILITY_DEFS, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy } from "./systems/abilities.js";
 import { showSystemMessage, showRoomMessage, showErrorMessage, showObjectiveMessage, showCombatMessage, showBossMessage, showEvolutionMessage, dismissNotifications, setPersistentObjective, clearPersistentObjective, messageManager } from "./systems/notify.js";
 import { ParticleSystem } from "./engine/particles.js";
-import { sfx, relicMemoryPhrase, relicUkulele, setMuted as setAudioMuted } from "./engine/audio.js";
+import { sfx, heroContactSound, guardianCombatSound, relicMemoryPhrase, relicUkulele, setMuted as setAudioMuted } from "./engine/audio.js";
 import { setMusicOverride, playMusic, themeForRoom, duckMusic, currentMusic, musicVolume, setMusicVolume } from "./engine/music.js";
 import { ROOMS as WORLD2_ROOMS, ROOM_W, ROOM_H, drawSigns, MAP_LAYOUT } from "./systems/map.js";
 import { WORLD1_ROOMS, WORLD1_ORDER, world1SealsComplete, isWorld1Room, world2Locked, WORLD2_LOCK_TEXT } from "./systems/world1-rooms.js";
@@ -140,7 +142,8 @@ import { FUSION_STORY } from "./systems/world1-story.js";
 import { loadWorld1Collect, enterWorld1Collect, updateWorld1Collect, drawWorld1Collect, drawWorld1CollectHud, syncWorld1Album, toggleWorld1Album, world1AlbumKey, world1AlbumFor } from "./systems/world1-collect.js";
 import { readWorld1Seals, storeWorld1Seals, world1StartRoom, world1ChapterEntry } from "./systems/world1-progress.js";
 import { createWorld1BossDirector, world1BossFilterDamage, updateWorld1BossDirector, drawWorld1BossBackdrop, drawWorld1BossTelegraphs, drawWorld1BossOverlay, world1BossAccessibleText, quimeraCameraZoom } from "./systems/world1-boss.js";
-import { playWorld1Cine, flushWorld1CineQueue, updateWorld1Cine, skipWorld1Cine, skipMichiChapterFilm, drawWorld1Cine, world1CineActive, syncWorld1CineControls } from "./systems/world1-cine.js";
+import { playWorld1Cine, flushWorld1CineQueue, updateWorld1Cine, skipWorld1Cine, dismissWorld1Cine, drawWorld1Cine, world1CineActive, syncWorld1CineControls } from "./systems/world1-cine.js";
+import { atlasGamepadIntent } from "./systems/hoku-atlas-model.js";
 import { makeDummy as w1MakeDummy, drawDummy as w1DrawDummy, baseHeight as w1BaseHeight } from "./systems/cinema-kit.js";
 // V468: Mundo 1 (diez salas de héroe + Corazón de Ohana) convive con el Mundo 2 (salas clásicas).
 const ROOMS = Object.freeze({ ...WORLD2_ROOMS, ...WORLD1_ROOMS });
@@ -174,7 +177,7 @@ import { Passives } from "./systems/passives.js";
 import { masteryOf, playerMasteryPlatforms, masterySnapshot } from "./systems/hero-mastery.js";
 import { HAZARD_TYPES, hazardContainsX, hazardTrigger, drawHazards } from "./systems/hazards.js";
 import { Magic } from "./systems/magic.js";
-import { CombatFX, combatTier } from "./systems/combat-fx.js";
+import { CombatFX, combatTier, addHeroImpact } from "./systems/combat-fx.js";
 import { damageFeedback,showBlockedHit } from "./systems/combat-feedback.js";
 import { BossFX, bossPhaseProfile, bossAttackProfile } from "./systems/boss-fx.js";
 import { bossAttackCue } from "./systems/boss-v94-readability.js";
@@ -300,6 +303,7 @@ game.createCoopEnemy=(spec)=>{
 
 game.cuernoFx=createCuernoFx();
 game.onAbilityHit=(enemy,damage,options)=>forwardCoopAbilityHit(game,onlineCoop,enemy,damage,options);
+game.onHeroContact=heroContactSound;
 game.festivalNotify = (title,message) => showObjectiveMessage(title,message);
 game.festivalSfx = (name) => beep(name);
 game.festivalVibrate = (ms) => buzz(ms);
@@ -322,7 +326,11 @@ function boundedFinite(value, fallback, min, max) { return runtimeBoundedFinite(
 
 let viewW = 1280, viewH = 720, viewDpr = 1;
 const CAM_ZOOM = 1.02;
-function camZoom() { return quimeraCameraZoom(game,viewW,getLook() === "paint" ? 1 : CAM_ZOOM); }
+function camZoom() {
+ const base=getLook()==='paint'?1:CAM_ZOOM;
+ const frame=guardianCameraFrame(game,viewW);
+ return frame?game._guardianZoom??frame.zoom:quimeraCameraZoom(game,viewW,base);
+}
 function camW() { return viewW / camZoom(); }
 function camH() { return viewH / camZoom(); }
 function fit() {
@@ -454,7 +462,14 @@ if(interactQuimeraArena(game)){if(game.quimeraArena?.cue){beep(game.quimeraArena
 if(interactMichiSanctuary(game))return;
 if(game.finalRitualEnabled&&game.finalGauntlet?.phase==='summoning')return;
 if(interactFinalRitual(game))return;
-if (!interactNacar(game) && !interactKiloInstrument(game) && !interactStitchoTrail(game) && !interactChispinTrail(game) && !interactMichiTrail(game) && !interactGrove(game) && !portals.tryUse(game.player, game) && !interactAdventure(game)) evolve("manual");
+if(interactNacar(game)||interactKiloInstrument(game)||interactStitchoTrail(game)||interactChispinTrail(game)||interactMichiTrail(game)||interactGrove(game)||portals.tryUse(game.player,game)||interactAdventure(game))return;
+const garden=interactKiloA1(game);
+if(garden){
+ showRoomMessage(garden.name,garden.text,{duration:3600});
+ beep(garden.kind==='water'?'windChime1':garden.kind==='flower'?'windChime2':'windChime3');
+ return;
+}
+evolve("manual");
 }
 function escape() {
 if(game.finalHeroChoiceOpen){closeFinalHeroChoice(game);return;}
@@ -664,7 +679,7 @@ beep("locked");
 bounceLocked(fromDir);
 return false;
 }
-if(fromDir==='ocean-link'&&game.player?.id==='cat')game._aquariumMichi={evo:game.player.evo,xp:game.player.xp,hp:game.player.health};
+if(fromDir==='ocean-link'&&game.player?.id==='cat')game._aquariumMichi={evo:game.player.evo,xp:game.player.xp,hp:game.player.health,nineUsed:!!game.player._nineUsed};
 if(game._startFormChoice&&game._startFormChoice.room!==id)game._startFormChoice=null;
 if(game.personalAdventureSolo&&!game._e2eLegacyStart){
  const finalEntry=id==="w1-final"&&world1SealsComplete(game.world1Seals);
@@ -732,18 +747,20 @@ enterCampaignExploration(game);
 enterKiloGrove(game);enterStitchoTrail(game);enterChispinTrail(game);enterMichiTrail(game);enterDragonTrail(game);enterDinoTrail(game);enterFritaTrail(game);enterPizzaTrail(game);enterYomiTrail(game);enterCuernoTrail(game);enterRoomAlbum(game);enterHeroCollection(game);
 // V468: en el Mundo 1 hay UN solo coleccionable (álbum de 100 cromos por sala).
 if(r.world1){if(game.roomAlbums)delete game.roomAlbums[id];game.roomAlbumItems=[];game.heroCollection=null;}
-if(fromDir==='ocean-return'&&game._aquariumMichi&&game.player?.id==='cat'){
- const {evo,xp,hp}=game._aquariumMichi;
+const returningMichi=fromDir==='ocean-return'&&game._aquariumMichi&&game.player?.id==='cat';
+if(returningMichi){
+ const {evo,xp,hp,nineUsed}=game._aquariumMichi;
  game._aquariumMichi=null;
  Object.assign(game.player,{evo,xp});
  applyForm(game.player,{silent:true});
  paintFit(game.player);
  game.player.health=Math.min(hp,game.player.maxHealth);
+ game.player._nineUsed=nineUsed;
 }
 enterWorld1Collect(game);enterWorld1(game);
 // A genuinely earned seal restores exploration tools quietly. First visits
 // still start as babies; revisits do not replay four evolution cinematics.
-if(r.world1&&game.world1?.sealed&&game.player?.id===r.hero&&game.player.evo<4&&!selectedStartingForm(game)){
+if(r.world1&&game.world1?.sealed&&game.player?.id===r.hero&&game.player.evo<4&&!selectedStartingForm(game)&&!returningMichi){
  game.player.xp=Math.max(game.player.xp||0,420);game.player.evo=4;
  applyForm(game.player,{silent:true});renderAbilityBar();
 }
@@ -1050,7 +1067,11 @@ game.canWorld1CineStart=()=>!game.relicScene&&!document.querySelector('#evo-stag
 game.playWorld1Cine=(id,hero)=>playWorld1Cine(game,id,hero);
 game.finalRitualEnabled=!onlineMode;
 game.requestFinalHero=request=>{updateHUD();return openFinalHeroChoice(game,request);};
-game.onGauntletBeat=(kind,hero)=>{if(kind==='resonance')beep('windChime'+Math.min(3,game.finalGauntlet?.resonances?.[hero]?.length||1));else if(kind==='summon')beep('boss');};
+game.onGauntletBeat=(kind,hero,signature)=>{
+ if(kind==='resonance')beep('windChime'+Math.min(3,game.finalGauntlet?.resonances?.[hero]?.length||1));
+ else if(kind==='summon')beep('boss');
+ else if(!game.onlineAdventure&&kind!=='released')guardianCombatSound(hero,kind,signature);
+};
 game.onFinalRitualReturn=portal=>{
  if(!game.finalRitualEnabled||game.roomId!=='w1-final'||!portal||!game.player)return;
  const p=game.player;p.x=portal.x-155-p.w/2;p.y=1134-p.h;p.vx=0;p.vy=0;p.grounded=true;p.jumps=0;
@@ -1128,6 +1149,7 @@ try {
   const u = saveStore.read(def.id);
   if (u) {
     game._startFormChoice=u.startFormChoice||null;
+    game._aquariumMichi=u.aquariumMichi;
     game.player.evo = u.evo;
     game.player.xp = u.xp;
     // V313 saves contained one U EXP value. Migrate it to the equipped
@@ -1160,11 +1182,23 @@ try {
   }
 } catch (e) {}
 }
+// Atlas chapter starts retain the earned Observatorio fighter along with the campaign seals.
+if(!resume&&!onlineMode&&game.world1Seals.includes('yomi')&&saveStore.read()?.secrets?.['w1-yomi']?.includes(IA_OBSERVATORY_SEAL)){
+ game.secrets['w1-yomi']=[IA_OBSERVATORY_SEAL];
+}
 document.body.classList.add("playing");
 document.getElementById("char-select")?.classList.add("hidden");
 renderAbilityBar();
 if (!loadRoom(roomId)) loadRoom(game.personalAdventureSolo ? "w1-kilo" : "hub");
-if (!resume && game.roomDef?.world1 && !game.world1Seals.length) playWorld1Cine(game, "intro");
+// Direct solo chapter entry keeps its own arrival instead of replacing it with Kilo's prologue.
+if (!resume && game.roomDef?.world1 && !game.world1Seals.length && (game.roomDef.hero === "kilo" || game.onlineAdventure)) {
+ const arrival=game.world1Cine||game._pendingWorld1Cine;
+ playWorld1Cine(game, "intro");
+ if(!game.onlineAdventure&&arrival?.id==='roomEnter'&&arrival.hero==='kilo'){
+  if(game.world1Cine?.id==='intro')game._pendingWorld1Cine={id:arrival.id,hero:arrival.hero};
+  else game._pendingWorld1Cine={id:'intro',hero:null,after:{id:arrival.id,hero:arrival.hero}};
+ }
+}
 if(game._resumeCheckpoint){const c=checkpointFor(game.roomDef,game.checkpoints?.[game.roomId]);if(c){game.player.x=c.x-game.player.w/2;game.player.y=c.y-game.player.h;}game._resumeCheckpoint=false;}
 if (game._magicSnap) { Magic.restore(game._magicSnap); game._magicSnap = null; }
 if (onlineMode) {
@@ -1290,7 +1324,19 @@ game.experience?.dash(p);
 void onlineCoop.signal(game, "action", { action: "dash", characterId: p.id });
 }
 function finiteOr(value, fallback = 0) { return safeFiniteOr(value, fallback); }
-function damageEnemy(e, amount) { if (e.dying > 0) return true; if (e._fusionBoss && e.invuln > 0) return true; const before=e.hp;const ok=safeDamageEnemy(e, amount);if(ok)chargeFinisher(game,Math.max(0,before-e.hp));return ok; }
+function damageEnemy(e, amount) {
+ if(e.dying>0||e._fusionBoss&&e.invuln>0)return true;
+ const before=e.hp,ok=safeDamageEnemy(e,amount);
+ if(ok)chargeFinisher(game,Math.max(0,before-e.hp));
+ else if(Number.isFinite(amount)&&amount>0&&e.damageTakenScale===0&&e.gauntletBoss){
+  const mind=chapterBossMind(e);
+  if((mind?.pose==='guard'||mind?.guardClosed)&&!mind.clash){
+   mind.clash=12;
+   guardianCombatSound(e.gauntletBoss,'block');
+  }
+ }
+ return ok;
+}
 function healPlayer(p, amount) { return safeHealPlayer(p, amount); }
 function damagePlayer(p, amount) { return safeDamagePlayer(p, amount); }
 function addPlayerXp(p, amount) { return safeAddPlayerXp(p, amount); }
@@ -1363,7 +1409,8 @@ game.nums.add(
 );
 }
 
-game.combatFx?.add(
+const heroImpact=addHeroImpact(game,e,{color:crit?"#ffe66a":p.color,dir:face,tier:feedback.tier,kind:"mark"});
+if(!heroImpact)game.combatFx?.add(
 e.x + e.w / 2,
 e.y + e.h / 2,
 crit ? "#ffe66a" : (p.color || "#fff"),
@@ -1375,7 +1422,7 @@ crit ? "#ffe66a" : (p.color || "#fff"),
 }
 );
 
-punch(e.x, e.y, crit ? "#ffe66a" : p.color);
+punch(e.x, e.y, crit ? "#ffe66a" : p.color, 1, !heroImpact);
 earnKiloPetal(game, p._swing);
 const flow = registerCombatAction(game, "H", markAt(p.id, evo)?.name || "H");
 if (flow.label && flow.distinct >= 2) game._combatFlow = { ...game._combatFlow, label: flow.label };
@@ -1721,18 +1768,18 @@ return;
 if (deepFall) dieVoid(p);
 }
 function aabb(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
-function punch(x, y, color, dir = 1) {
+function punch(x, y, color, dir = 1, drawImpact = true) {
 game.shake = Math.min(18, game.shake + 6);
 addCombo(1);
 game.comboT = 480;
 addScore(10 * game.combo);
 const tier = combatTier(game.combo);
 const label = tier >= 4 ? "RÁFAGA" : tier === 3 ? "IMPACTO" : tier === 2 ? "COMBO" : "";
-game.combatFx?.add(x, y, color || "#fff", { tier, dir, label, seed: game.combo });
+if(drawImpact)game.combatFx?.add(x, y, color || "#fff", { tier, dir, label, seed: game.combo });
 game.fx.emit(x, y, { color, count: 10 + tier * 2, size: 3.2 + tier * 0.35, up: 1.2 + tier * 0.18 });
 game.fx.emit(x, y, { color: "#fff", count: 6 + tier * 2, size: 2, up: 1.8, speed: 4.4 + tier * 0.3, life: 16, star: true });
 if (tier >= 3) hitStop(tier === 4 ? 4 : 3);
-beep("hit");
+if(drawImpact)beep("hit");
 }
 function beginFinale(e) {
 dispatchEvent(new CustomEvent("ohana-boss-fall", { detail: {
@@ -2145,8 +2192,10 @@ if (ok) {
 }
 }
 const r = room();
+const claroLesson=kiloLessonPrompt(game);
 if(nacarPrompt(game))setPrompt(nacarPrompt(game),true);
 else if(quimeraArenaPrompt(game))setPrompt(quimeraArenaPrompt(game),true);
+else if(claroLesson)setPrompt(claroLesson,true);
 else if (stitchoTrailPrompt(game))setPrompt(stitchoTrailPrompt(game),true);
 else if (chispinTrailPrompt(game))setPrompt(chispinTrailPrompt(game),true);
 else if(sanctuaryInteractionPrompt(game))setPrompt(sanctuaryInteractionPrompt(game),true);
@@ -2154,6 +2203,7 @@ else if (michiTrailPrompt(game))setPrompt(michiTrailPrompt(game),true);
 else if (grovePrompt(game))setPrompt(grovePrompt(game),true);
 else if (portals.prompt) setPrompt(portals.prompt, true);
 else if (adventurePrompt(game)) setPrompt(adventurePrompt(game),true);
+else if (kiloA1Prompt(game)) setPrompt(kiloA1Prompt(game),true);
 else if (finalRitualInteractionPrompt(game)) setPrompt(finalRitualInteractionPrompt(game),true);
 else if (p.x > game.worldW - 90 && r.doors.right) setPrompt(r.world1 && !world1CanLeave(game,"right") ? "SELLO DORMIDO · " + (r.fusionBoss ? "vence a la Quimera" : r.hero===WORLD1_ORDER.at(-1)&&!world1SealsComplete(game.world1Seals)?"reúne los diez sellos":"despierta el sello de la sala") : "ESTE · sigue andando", true);
 else if (p.x < 120 && r.id === "boss" && !game.won) setPrompt("El nido no se abre hasta que caiga", true);
@@ -3118,7 +3168,8 @@ if (pr.owner === "player") {
         pr.hit.add(e);
         if (pr.hit.size >= pr.pierce) pr.life = 0;
       } else pr.life = 0;
-      punch(e.x, e.y, pr.color); addPlayerXp(game.player, game.roomDef?.kiloEncounterVersion?1:3);
+      const heroImpact=addHeroImpact(game,e,{color:pr.color,dir:Math.sign(pr.vx),tier:dmg>=40?3:1});
+      punch(e.x, e.y, pr.color, 1, !heroImpact); addPlayerXp(game.player, game.roomDef?.kiloEncounterVersion?1:3);
       game.nums.add(e.x, e.y, "" + dmg, "#ffe66a", dmg >= 40);
     }
   }
@@ -3136,6 +3187,9 @@ compactLiveList(game.ghosts, { tickLife: true });
 }
 function updateCam() {
 const p = game.player; if (!p) return;
+const duelFrame=guardianCameraFrame(game,viewW);
+if(duelFrame)game._guardianZoom=game.reduceMotion?duelFrame.zoom:(game._guardianZoom??duelFrame.zoom)*.83+duelFrame.zoom*.17;
+else game._guardianZoom=null;
 const vw = camW(), vh = camH();
 let lerp = 0.24;
 const look = horizontalLook(p);
@@ -3174,6 +3228,11 @@ if(boss._fusionBoss){
 }
 ty = (py * 0.45 + by * 0.55) - vh * 0.42;
 lerp = 0.18;
+} else if(duelFrame){
+ const margin=52;
+ tx=Math.max(duelFrame.playerX-vw+margin,Math.min(duelFrame.center-vw/2,duelFrame.playerX-margin));
+ ty=(pcY*.72+duelFrame.guardianY*.28)-vh*.58;
+ lerp=.16;lerpY=.11;
 }
 game.cam.x += (tx - game.cam.x) * lerp;
 {
@@ -3232,7 +3291,8 @@ function drawWorld1Backdrop(world,W,H){
  if(drawMichiSanctuaryBackdrop(ctx,game,game.cam,t,W,H))return;
  const rd=game.reduceMotion||reduceMotion,h=game.roomDef.hero;
  if(h!=="kilo"&&drawLivingRealm(ctx,game.roomDef.fusionBoss?"final":h,game.cam,W,H,t,{reduceMotion:rd})){drawChapterLandmarks(ctx,game,game.cam,t,W,H);drawRealmSignatures(ctx,h,game.cam,W,H,t,rd);return;}
- if(h==="kilo"){if(game.roomDef.kiloExperienceVersion)drawKiloLivingGrove(ctx,game,game.cam,t,W,H);else drawKiloBayBackdrop(ctx,game.cam,t,W,H,rd);}
+ if(h==="kilo"&&game.roomDef.kiloExperienceVersion){drawKiloLivingGrove(ctx,game,game.cam,t,W,H);return;}
+ if(h==="kilo")drawKiloBayBackdrop(ctx,game.cam,t,W,H,rd);
  else if(h==="stitcho")drawStitchoArchipelago(ctx,game.cam,t,W,H,{reducedMotion:rd,tier:1,progress:game.world1?.stations?.filter(s=>s.done).length||0});
  else if(h==="chispin")drawOhanaPlace(ctx,game,game.cam,t,W,H);
  else if(h==="cat")drawMichiGardens(ctx,game.cam,t,W,H,{reducedMotion:rd,tier:1,progress:0});
@@ -3252,13 +3312,20 @@ function drawWorld1Backdrop(world,W,H){
  if(game.roomDef.fusionBoss)drawWorld1BossBackdrop(ctx,game,game.cam,t);
 }
 const w1Actors=new Map();
-function w1CineActor(c,hero,x,y,scale,acting=null){const form=acting?.form??1,key=hero+':'+form;let d=w1Actors.get(key);if(!d){const def=ROSTER.find(r=>r.id===hero);if(!def)throw Error('hero');d=w1MakeDummy(hero,form,def.color);d.facing=1;d.grounded=true;w1Actors.set(key,d);}d._poseOverride=acting?.pose||'idle';d._theatreHQ=true;w1DrawDummy(c,d,x,y,Math.max(.2,scale)*60/Math.max(1,w1BaseHeight(hero,form)),reduceMotion?0:t);}
+function w1CineActor(c,hero,x,y,scale,acting=null){const form=acting?.form??1,key=hero+':'+form;let d=w1Actors.get(key);if(!d){const def=ROSTER.find(r=>r.id===hero);if(!def)throw Error('hero');d=w1MakeDummy(hero,form,def.color);d.facing=1;d.grounded=true;w1Actors.set(key,d);}d._poseOverride=acting?.pose||'idle';d.facing=acting?.facing===-1?-1:1;d._theatreHQ=true;w1DrawDummy(c,d,x,y,Math.max(.2,scale)*60/Math.max(1,w1BaseHeight(hero,form)),reduceMotion?0:t);}
 
 // B abre el álbum del Mundo 1 cuando estás en una de sus salas (un solo álbum).
 addEventListener("keydown",(e)=>{
  if(!game.running||!game.roomDef?.world1||e.ctrlKey||e.altKey||e.metaKey||e.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;
  const k=e.key;
- if(world1CineActive(game)&&(k==="Enter"||k===" "||k==="Escape")){skipWorld1Cine(game);e.preventDefault();e.stopImmediatePropagation();return;}
+ if(game.world1Cine&&!paused&&!overlayOpen()&&(k==="Enter"||k===" "||k==="Escape")){
+  if(k!=="Escape"&&e.target?.closest?.("#world1-cine-controls button")){
+   if(e.repeat)e.preventDefault();
+   return;
+  }
+  if(!e.repeat)(k==="Escape"?dismissWorld1Cine:skipWorld1Cine)(game);
+  e.preventDefault();e.stopImmediatePropagation();return;
+ }
  if(!world1CineActive(game)&&(k==="b"||k==="B")){if(!e.repeat)toggleWorld1Album(game);e.preventDefault();e.stopImmediatePropagation();return;}
  if(game.world1CollectUI?.open&&world1AlbumKey(game,k)){e.preventDefault();e.stopImmediatePropagation();}
 },true);
@@ -3274,14 +3341,15 @@ const world = WORLDS[game.worldIndex] || WORLDS[0];
 const viewportW=camW(),viewportH=camH();
 const shake = reduceMotion ? 0 : game.shake;
 const fusionView=game.boss?._fusionBoss&&!world1CineActive(game);
-const z = camZoom() * (fusionView?1:(game.experience?.zoomPulse(game) || 1));
+const guardView=!!guardianCameraFrame(game,viewW);
+const z = camZoom() * (fusionView||guardView?1:(game.experience?.zoomPulse(game) || 1));
 const centerX = viewW / 2;
 const centerY = viewH / 2;
 const shakeX = (vfxRandom(5) - 0.5) * shake;
 const shakeY = (vfxRandom(6) - 0.5) * shake;
 
 ctx.save();
-if(fusionView){ctx.translate(shakeX,shakeY);ctx.scale(z,z);}
+if(fusionView||guardView){ctx.translate(shakeX,shakeY);ctx.scale(z,z);}
 else {
 ctx.translate(centerX + shakeX, centerY + shakeY);
 ctx.scale(z, z);
@@ -3334,9 +3402,10 @@ drawCampaignExploration(ctx,game,game.cam,t);
 drawKiloGrove(ctx,game,game.cam,t);drawStitchoTrail(ctx,game,game.cam,t);drawChispinTrail(ctx,game,game.cam,t);drawMichiTrail(ctx,game,game.cam,t);drawDragonTrail(ctx,game,game.cam,t);drawDinoTrail(ctx,game,game.cam,t);drawFritaTrail(ctx,game,game.cam,t);drawPizzaTrail(ctx,game,game.cam,t);drawYomiTrail(ctx,game,game.cam,t);drawCuernoTrail(ctx,game,game.cam,t);drawRoomAlbum(ctx,game,game.cam);drawHeroCollection(ctx,game,game.cam,t);
 if(!game.roomDef?.world1)drawIslandLandmarks(ctx,game,game.cam,t);
 drawWorld1(ctx,game,game.cam,t);if(game.roomDef?.world1)drawWorld1Collect(ctx,game,game.cam,t);
-const realmTerrain={frita:{id:'frita-market',groundTop:'#e5cfa5',ground:'#9c8492',edge:'#f7e8c4'},yomi:{id:'yomi-observatory',groundTop:'#d7e6de',ground:'#8ca7af',edge:'#e8f4eb'},pizza:{id:'pizza-harbor',groundTop:'#eacba5',ground:'#b09179',edge:'#fff0cd'},dino:{id:'fossil-valley',groundTop:'#d9deb9',ground:'#90a48a',edge:'#eff1ce'},cat:{id:'lunar-garden',groundTop:'#e4d5e4',ground:'#a598ab',edge:'#f3e6e5'},cuerno:{id:'prism-grove',groundTop:'#cbdca9',ground:'#93a684',edge:'#edf1cb'},dragon:{id:'ember-forge',groundTop:'#e4c4a4',ground:'#9c8070',edge:'#f5dbb3'}}[game.roomDef?.hero];
+const realmTerrain={kilo:{id:'kilo-grove-a1',groundTop:'#91bf69',ground:'#705441',edge:'#e6cb81',platOutline:'#28364c'},frita:{id:'frita-market',groundTop:'#e5cfa5',ground:'#9c8492',edge:'#f7e8c4'},yomi:{id:'yomi-observatory',groundTop:'#d7e6de',ground:'#8ca7af',edge:'#e8f4eb'},pizza:{id:'pizza-harbor',groundTop:'#eacba5',ground:'#b09179',edge:'#fff0cd'},dino:{id:'fossil-valley',groundTop:'#d9deb9',ground:'#90a48a',edge:'#eff1ce'},cat:{id:'lunar-garden',groundTop:'#e4d5e4',ground:'#a598ab',edge:'#f3e6e5'},cuerno:{id:'prism-grove',groundTop:'#cbdca9',ground:'#93a684',edge:'#edf1cb'},dragon:{id:'ember-forge',groundTop:'#e4c4a4',ground:'#9c8070',edge:'#f5dbb3'}}[game.roomDef?.hero];
 const heroTerrain=game.roomDef?.fusionBoss?{...world,id:'quimera-sanctum',groundTop:'#465568',ground:'#10172a',edge:'#9aadb4',platOutline:'#14263e'}:realmTerrain?{...world,...realmTerrain}:game.roomDef?.hero==='stitcho'?{...world,id:'dock',groundTop:'#e2c6a0',ground:'#a78f77',edge:'#efe0b9',platOutline:'#466577'}:game.roomDef?.hero==='chispin'?{...world,id:'sanctuary',groundTop:'#f1e5ca',ground:'#a3b8bf',edge:'#fff3d8',platOutline:'#5a788e'}:world;
 if(!game.roomDef?.michiSanctuary)game.terrainStats=drawTerrain(ctx, game.platforms, {...heroTerrain,chapterHero:game.roomDef?.composition?game.roomDef.hero:null}, game.cam, t,{width:camW(),height:camH()});
+drawKiloA1(ctx,game,game.cam,t,camW(),camH());
 if(game.roomDef?.kiloChapter&&!game.roomDef?.composition){ctx.save();ctx.strokeStyle='#273329';ctx.lineWidth=2;for(const pl of game.platforms){if(pl.h>24||!visibleForRender(pl,game.cam,viewportW,viewportH))continue;const px=pl.x-game.cam.x,py=pl.y-game.cam.y;ctx.fillStyle='#e0c67f';ctx.fillRect(px,py,pl.w,5);ctx.strokeRect(px,py,pl.w,pl.h);}ctx.restore();}
 if(game.michiTrail)drawMichicornioPlatformTrim(ctx,game.platforms,game.cam,t,viewportW,game.reduceMotion||reduceMotion);
 }
@@ -3358,7 +3427,8 @@ Festival.draw(ctx,game.cam,t,game,{w:viewW,h:viewH});
 drawStitchoWebs(ctx, game, game.cam);
 for (const o of game.orbs) {
 if (o.taken || !visibleForRender(o,game.cam,viewportW,viewportH)) continue;
-drawCrystal(o);
+if(r.kiloEncounterVersion)drawKiloA1Crystal(ctx,o,game.cam,t,game.reduceMotion||reduceMotion);
+else drawCrystal(o);
 }
 for (const h of game.hearts) {
 if (h.taken || !visibleForRender(h,game.cam,viewportW,viewportH)) continue;
@@ -3396,7 +3466,7 @@ for (const e of game.enemies) {
     if(!bespoke)drawEnemy(ctx,e,game.cam,t,{reduceMotion:game.reduceMotion||reduceMotion});
     if(game.stitchoTrail)drawStitchoEnemyAccent(ctx,e,game.cam,t,game.reduceMotion||reduceMotion);
   }
-  if(!e.gauntletBoss)drawChapterBossHud(ctx,e,game.cam);
+  if(!e.gauntletBoss)drawChapterBossHud(ctx,e,game.cam,viewportW);
   if(e._fusionBoss){}
   else if(e._stitchoBoss)drawStitchoBossSignals(ctx,e,game.cam,t,game.reduceMotion||reduceMotion);
   else if(e._chispinBoss)drawChispinBossSignals(ctx,e,game.cam,t,game.reduceMotion||reduceMotion);
@@ -3427,7 +3497,7 @@ Passives.draw(ctx, game, t);
 // touches performance.now() repeatedly, without changing synchronization.
 const peerCombatFresh=onlineCoop.hasFreshCombat(game);
 if(game.onlineAdventure&&game.coopAuthority===false&&game.roomId==='w1-final')for(const shot of game.coopFinalShots||[])if(shot.life>0)drawGauntletProjectile(ctx,shot,game.cam,t,game.reduceMotion||reduceMotion);
-for (const pr of game.projectiles) if ((!peerCombatFresh || pr.owner === "player") && visibleForRender(pr,game.cam,viewportW,viewportH)) {if(!drawGauntletProjectile(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion))drawProjectile(ctx, pr, game.cam, t);}
+for (const pr of game.projectiles) if ((!peerCombatFresh || pr.owner === "player") && visibleForRender(pr,game.cam,viewportW,viewportH)) {if(!drawGauntletProjectile(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion)&&!drawClaroProjectile(ctx,pr,game.cam))drawProjectile(ctx, pr, game.cam, t);}
 for (const b of game.bolts) if (visibleForRender(b,game.cam,viewportW,viewportH)) drawBolt(ctx, b, game.cam, t);
 for (const s of game.slashes || []) drawSlash(ctx, s, game.cam);
 onlineCoop.render(ctx, game, t);
@@ -3586,6 +3656,7 @@ if(game.roomDef?.world1){drawWorld1CollectHud(ctx,game,viewW,viewH,{badge:false}
 if(game.boss?._fusionBoss&&!game.world1Boss&&!world1CineActive(game))drawFusionBossOverlay(ctx,game.boss,viewW,viewH);
 if(game.world1Boss)drawWorld1BossOverlay(ctx,game,viewW,viewH,t);
 drawGauntletHud(ctx,game,viewW,viewH);
+drawGuardianCard(ctx,kiloGuardianPresentation(game),viewW,viewH);
 if(world1CineActive(game))drawWorld1Cine(ctx,game,viewW,viewH,t,{drawActor:w1CineActor});
 drawRelicCinema(ctx,game,viewW,viewH,drawCharacter);
 }
@@ -3660,7 +3731,9 @@ if(game._jumpHint!==jumpHint){
  const touchJump=document.querySelector('.touch-btn.jump');if(touchJump){const label=jumpHint==='saltar'?'Saltar':p.evo===1?'Saltar; mantener para aletear':'Mantener para volar; soltar para planear';touchJump.setAttribute('aria-label',label);touchJump.title=label;}
 }
 
-const goal = world1NextObjective(game);
+const kiloBossView=kiloGuardianPresentation(game);
+const guardianView=gauntletPresentation(game)||kiloBossView,chapterGuardianText=chapterBossAccessibleText(game);
+const goal = guardianView||chapterGuardianText?null:world1NextObjective(game);
 if (goal) {
   const progress = world1Snapshot(game);
   const direction = world1ObjectiveDirection(game, goal);
@@ -3812,7 +3885,7 @@ if (bossA11y) {
 // The rematches use a Canvas HUD too. Announce phase changes and coarse health
 // bands without flooding assistive technology for every hit or animation frame.
 let guardianA11y=document.getElementById("world1-guardian-a11y");
-const guardianText=gauntletAccessibleText(game),guardianView=gauntletPresentation(game);
+const guardianText=gauntletAccessibleText(game)||(kiloBossView?`${kiloBossView.guardian}. ${kiloBossView.status}. ${kiloBossView.cue}`:chapterGuardianText);
 document.body.classList.toggle("guardian-fight",!!guardianView&&game.running);
 if(guardianView&&game.running){ctx.save();const layout=gauntletHudLayout(ctx,guardianView,viewW,viewH);ctx.restore();document.body.style.setProperty("--guardian-notice-top",(layout.y+layout.h+10)+"px");}else document.body.style.removeProperty("--guardian-notice-top");
 if(!guardianA11y&&guardianText){guardianA11y=document.createElement("span");guardianA11y.id="world1-guardian-a11y";guardianA11y.setAttribute("role","status");guardianA11y.setAttribute("aria-live","polite");guardianA11y.setAttribute("aria-atomic","true");guardianA11y.style.cssText="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0";document.body.appendChild(guardianA11y);}
@@ -3856,6 +3929,7 @@ for(const btn of touchPowers){
  btn.setAttribute("aria-label",key+" · "+status.def.name+" · "+status.label);
 }
 }
+let world1CinePad = null;
 // HUD refreshes at 10 Hz normally, but boss phase transitions are immediate:
  // never let assistive technology announce the previous Quimera phase.
 let lastAnnouncedQuimeraPhase = null;
@@ -3864,7 +3938,23 @@ if(game.onlineAdventure&&game.coopPeerWaiting){void onlineCoop.poll(game);return
 if(game.coopRetryWaiting){if(!paused&&!document.hidden&&DeathFx.isPlaying())DeathFx.update(game);void onlineCoop.poll(game);return;}
 if(game.relicScene){if(!paused&&!DOM.pause?.classList.contains("open")&&!document.hidden)tickRelicScene(game);return;}
 if(game._pendingWorld1Cine&&!game.world1Cine){flushWorld1CineQueue(game);if(game._pendingWorld1Cine)return;}
-if(world1CineActive(game)){if(!paused&&!document.hidden)updateWorld1Cine(game);return;}
+if(world1CineActive(game)){
+ if(!paused&&!document.hidden){
+  if(!overlayOpen()){
+   let pad = null;
+   try { pad = Array.from(navigator.getGamepads?.() || []).find(pad => pad?.connected); } catch (_) {}
+   const intent = atlasGamepadIntent(pad, world1CinePad || {});
+   if(world1CinePad && pad){
+    if(intent.back)dismissWorld1Cine(game);
+    else if(intent.confirm)skipWorld1Cine(game);
+   }
+   world1CinePad = pad ? intent.state : null;
+  }
+  updateWorld1Cine(game);
+ }
+ return;
+}
+world1CinePad = null;
 if (!canAct()) return;
 t++;
 game.t = t;
@@ -3902,7 +3992,7 @@ tickWorldSummon();
 if (!canAct()) return;
 updateCampaignExploration(game);
 updateKiloGrove(game);updateStitchoTrail(game,hurtPlayer);updateChispinTrail(game,hurtPlayer);updateMichiTrail(game,hurtPlayer);updateDragonTrail(game,hurtPlayer);updateDinoTrail(game,hurtPlayer);updateFritaTrail(game,hurtPlayer);updatePizzaTrail(game,hurtPlayer);updateYomiTrail(game,hurtPlayer);updateCuernoTrail(game,hurtPlayer);
-updateQuimeraArena(game);updatePlayer();
+updateQuimeraArena(game);updatePlayer();updateKiloA1(game);
 updateRoomAlbum(game);updateHeroCollection(game);updateWorld1(game,hurtPlayer);if(game.roomDef?.world1)updateWorld1Collect(game);
 if(game.world1Boss&&game.roomId==="w1-final"){const ev=updateWorld1BossDirector(game);if(ev==="defeated")playWorld1Cine(game,"bossDefeat");}
 if(game.relicScene)return;
@@ -4204,7 +4294,7 @@ updateHUD();
 document.getElementById("world1-cine-next")?.addEventListener("click", () => {
   if (!paused && !overlayOpen()) skipWorld1Cine(game);
 });
-document.getElementById("world1-cine-skip")?.addEventListener("click",()=>{if(!paused&&!overlayOpen())skipMichiChapterFilm(game);});
+document.getElementById("world1-cine-skip")?.addEventListener("click",()=>{if(!paused&&!overlayOpen())dismissWorld1Cine(game);});
 document.getElementById("world1-album-close")?.addEventListener("click",()=>toggleWorld1Album(game,false));
 for(const [id,key] of [["world1-album-prev","ArrowLeft"],["world1-album-next","ArrowRight"]]) {
   document.getElementById(id)?.addEventListener("click",()=>world1AlbumKey(game,key));

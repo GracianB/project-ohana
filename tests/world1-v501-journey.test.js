@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {WORLD1_ROOMS, WORLD1_FLOOR, cleanWorld1Stations} from '../systems/world1-rooms.js';
 import {enterWorld1, updateWorld1, world1NextObjective, world1CanLeave} from '../systems/world1-play.js';
 import {packSave, unpackSave} from '../systems/save.js';
+import {DAWN_MIRROR,mirrorRestored} from '../systems/cuerno-chapter.js';
+import {nextChapterAbility} from '../systems/chapters-lunar-prism-embers.js';
+import {fritaLanding} from '../systems/frita-yomi-chapters.js';
 
 function game(hero='chispin', width=32) {
  const r=WORLD1_ROOMS['w1-'+hero];
@@ -37,8 +40,39 @@ test('V501: the objective follows part zero to its workshop and pizza to a hungr
  const g=game('stitcho');g.world1.carry=0;
  const objective=world1NextObjective(g);assert.equal(objective.x,g.world1.stations[0].target.x);
  const pizza=game('pizza');assert.equal(world1NextObjective(pizza).label,'Horno');
+ assert.match(world1NextObjective(pizza).action,/Cliente 1 al este.*Despeja el camino antes de recoger/);
+ assert.equal(pizza.world1.carry,null);
  pizza.world1.carry='pizza';assert.equal(world1NextObjective(pizza).label,'Cliente esperando');
  assert.ok(pizza.world1.stations.some(s=>s.kind==='guest'&&s.x===world1NextObjective(pizza).x));
+});
+
+test('Cuerno lights the mirror from either marked side with J and receives the first prism objective',()=>{
+ for(const side of [-1,1]){
+  const g=game('cuerno'),p=g.player;
+  Object.assign(p,{id:'cuerno',x:DAWN_MIRROR.x+side*145-p.w/2,vx:8,state:'attack'});
+  updateWorld1(g);
+  nextChapterAbility(g,p,1);
+  assert.equal(mirrorRestored(g),false);
+  nextChapterAbility(g,p,0);
+  nextChapterAbility(g,p,0);
+  assert.equal(mirrorRestored(g),true);
+  assert.equal(g.score,150);
+  assert.equal(world1NextObjective(g).label,'Prisma I');
+ }
+});
+
+test('Frita only marks supported landings and hides the J instruction after correcting',()=>{
+ const g=game('frita');
+ for(const vent of g.world1.stations){
+  assert.deepEqual(fritaLanding(g.roomDef,vent),{x:vent.prize.x,y:vent.y});
+  assert.equal(fritaLanding({...g.roomDef,plats:[]},vent),null);
+ }
+ const vent=g.world1.stations[0];
+ g.player.grounded=false;
+ g.world1.launchedGeyser=vent.id;
+ assert.match(world1NextObjective(g).action,/J permite/);
+ g.world1.fritaSteered=true;
+ assert.match(world1NextObjective(g).action,/aterrizaje/);
 });
 
 test('V501: guidance follows the actual geyser launch up to its prize, then back to the next geyser',async()=>{
@@ -55,6 +89,7 @@ test('V501: guidance follows the actual geyser launch up to its prize, then back
  assert.equal(world1ObjectiveDirection(g,flight),'Hacia el este → · Arriba ↑');
  p.x=s.prize.x-p.w/2;p.y=s.prize.y-p.h/2;updateWorld1(g);
  assert.equal(s.done,true);assert.equal(g.score,150);
+ assert.equal(world1NextObjective(g).label,'Aterrizaje');
  p.grounded=true;p.y=s.y-p.h;
  assert.equal(world1NextObjective(g).label,'Géiser de aceite');
  assert.notEqual(world1NextObjective(g).x,s.x);

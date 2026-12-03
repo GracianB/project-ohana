@@ -3,6 +3,7 @@ import {FINAL_PORTALS} from './final-portal-mirrors.js';
 import {WORLD1_FLOOR} from './world1-rooms.js';
 
 export const FINAL_RESONANCE_KEY='ohana-final-resonances-v1';
+export const IA_OBSERVATORY_SEAL='w1-yomi-seal-earned-by-ia';
 const PREFIX='w1-final-ritual-v630-';
 export const FINAL_QUIMERA_PORTAL=Object.freeze({x:6900,y:934,rx:108,ry:132,hero:'quimera'});
 export const FINAL_RITUAL_PORTALS=Object.freeze([...FINAL_PORTALS,FINAL_QUIMERA_PORTAL]);
@@ -13,6 +14,10 @@ export function ambientOrbsForRoom(room,ritualEnabled=false){
  return room?.fusionBoss&&ritualEnabled?[]:(room?.orbs||[]);
 }
 const validHero=hero=>KEEPSAKE_ORDER.includes(hero);
+export function finalRitualFighter(g,hero){
+ return hero==='yomi'&&g.secrets?.['w1-yomi']?.includes(IA_OBSERVATORY_SEAL)?'ia':hero;
+}
+export const canChooseQuimeraFighter=(g,hero)=> (validHero(hero)||hero==='ia')&&!!g?.world1Seals?.includes(hero==='ia'?'yomi':hero);
 const permitted=g=>g?.roomId==='w1-final'&&g.finalRitualEnabled&&!g.onlineAdventure&&g.player&&!g.player.dead&&g.player.health>0&&KEEPSAKE_ORDER.every(h=>g.world1Seals?.includes(h));
 const storage=g=>g.finalResonanceStorage||g.keepsakeStorage||globalThis.localStorage;
 export function ritualPortal(hero){return hero==='quimera'?FINAL_QUIMERA_PORTAL:FINAL_PORTALS.find(p=>p.hero===hero);}
@@ -32,21 +37,23 @@ function remember(g,v,token){
  g.onGauntletBeat?.('resonance',token.hero);g.save?.();return true;
 }
 function promptChoice(g,v){
- if(!permitted(g)||g.world1Cine||g._pendingWorld1Cine||v.phase!=='gathering')return false;
- const quimera=v.hero==='quimera';if(!quimera&&(v.resonances[v.hero]?.length||0)!==3)return false;
+ if(!permitted(g)||g.world1Cine||g._pendingWorld1Cine||v.phase!=='gathering'||v.hero!=='quimera'||!KEEPSAKE_ORDER.every(hero=>v.found.includes(hero)))return false;
  v.phase='choosing';
- g.requestFinalHero?.({target:v.hero,selected:g.player.id,quimera,
-  choose:hero=>chooseFinalFighter(g,hero),
+ g.requestFinalHero?.({target:v.hero,selected:g.player.id,quimera:true,
+  choose:hero=>g.finalGauntlet===v&&chooseFinalFighter(g,hero),
   cancel:()=>{if(g.finalGauntlet===v&&v.phase==='choosing'){v.phase='gathering';v.choicePrompted=true;}}
  });
  return true;
 }
+function summonFighter(g,v,hero){
+ v.fighter=hero;v.phase='summoning';v.summonTicks=0;
+ g.onGauntletBeat?.('summon',v.hero);
+}
 export function chooseFinalFighter(g,hero){
  const v=g?.finalGauntlet;
- if(!permitted(g)||!v||v.phase!=='choosing'||!validHero(hero)||g.world1Cine||g._pendingWorld1Cine||g.boss)return false;
- if(v.hero!=='quimera'&&(v.resonances?.[v.hero]?.length||0)!==3)return false;
- v.fighter=hero;v.phase='summoning';v.summonTicks=0;g.finalFighter=hero;
- g.onGauntletBeat?.('summon',v.hero);
+ if(!permitted(g)||v?.phase!=='choosing'||v.hero!=='quimera'||!KEEPSAKE_ORDER.every(id=>v.found.includes(id))||
+  !canChooseQuimeraFighter(g,hero)||g.world1Cine||g._pendingWorld1Cine||g.boss)return false;
+ summonFighter(g,v,hero);g.finalFighter=hero;
  return true;
 }
 // Show E only when an earned ritual is actionable and not blocked by cinema.
@@ -65,7 +72,7 @@ export function interactFinalRitual(g){
 }
 
 // The encounter owner still starts, ends and saves every actual duel. This
-// gate adds earned floor pickups and a choice; it never awards a keepsake.
+// The ritual assigns each guardian to its owner and reserves the choice for Quimera.
 export function updateSoloFinalRitual(g,v){
  if(!permitted(g)||g.world1Cine||g._pendingWorld1Cine)return 'waiting';
  v.resonances||=readFinalResonances(g);
@@ -73,14 +80,19 @@ export function updateSoloFinalRitual(g,v){
  if(v.phase==='dormant'){
   v.hero=KEEPSAKE_ORDER.find(hero=>!v.found.includes(hero))||'quimera';
   v.guardian=null;v.object=null;v.phase='gathering';v.choicePrompted=false;v.fighter=null;
-  if(v.found.length||v.hero==='quimera')g.onFinalRitualReturn?.(ritualPortal(v.hero));
+  if(v.hero!=='quimera'){
+   v.fighter=finalRitualFighter(g,v.hero);
+   g.onGauntletHero?.(v.fighter);
+  }
+  g.onFinalRitualReturn?.(ritualPortal(v.hero));
  }
  if(v.phase==='gathering'){
   for(const token of ritualTokenPositions(v.hero)){
    const p=g.player;if(Math.abs(p.x+p.w/2-token.x)<29&&Math.abs(p.y+p.h-token.y)<90)remember(g,v,token);
   }
-  const ready=v.hero==='quimera'||v.resonances[v.hero].length===3;
-  if(ready&&!v.choicePrompted){v.choicePrompted=true;promptChoice(g,v);}
+  if(v.hero==='quimera'){
+   if(!v.choicePrompted){v.choicePrompted=true;promptChoice(g,v);}
+  }else if(v.resonances[v.hero].length===3)summonFighter(g,v,v.fighter);
  }
  if(v.phase==='summoning'){
   v.summonTicks++;

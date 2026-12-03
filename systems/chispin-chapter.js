@@ -1,8 +1,17 @@
 import {XP_NEED,applyChapterXpFloor} from './xp.js';
-import {drawChispinArcGate} from './chispin-chapter-art-v608.js';
+import {drawChispinArcGate,drawChispinBlinkLesson} from './chispin-chapter-art-v608.js';
+import {chispaKit} from './chispa-kit.js';
 export const CHISPIN_CHAPTER_BOSS_ID='w1-chispin-titan-v1';
 export const CHISPIN_CHAPTER_ARENA=Object.freeze({left:8260,right:9320,floor:1134,hp:640});
 export const CHISPIN_CHAPTER_GATES=Object.freeze([2860,4460,6260].map((x,i)=>Object.freeze({x,y:1134,w:56,h:180,offset:i*65})));
+const ANTENNA_J_RANGE=150;
+
+export function chispinBlinkLesson(evo,gate=CHISPIN_CHAPTER_GATES[0]){
+ if(!(evo>=1))return null;
+ const launch=gate.x-45;
+ return {launch,landing:launch+chispaKit(evo).dash,y:gate.y};
+}
+
 export const chispinChapter=g=>g?.roomDef?.id==='w1-chispin'&&!!g.roomDef.chispinChapter;
 export const chispinBossDefeated=g=>!!g.clearedEncounters?.['w1-chispin']?.includes(CHISPIN_CHAPTER_BOSS_ID);
 export function chispinChapterReady(g){return !chispinChapter(g)||!!g.world1Seals?.includes('chispin')||(g.world1?.stations.every(s=>s.done)&&chispinBossDefeated(g));}
@@ -19,6 +28,12 @@ export function chispinGateState(g,index){
 }
 export function chispinChapterAbility(g,p,index){
  if(!chispinChapter(g)||p?.id!=='chispin'||index!==0||!g.world1)return;
+ const x=p.x+p.w/2,feet=p.y+p.h;
+ if(!g.world1.sealed){
+  const antenna=g.world1.stations.find(s=>!s.done&&Math.abs(s.y-feet)<65&&
+   (s.x-x)*p.facing>=0&&Math.abs(s.x-x)<=ANTENNA_J_RANGE);
+  if(antenna)antenna.chispinJ={x:x+p.facing*p.w*.4,y:p.y+p.h*.4};
+ }
  const i=CHISPIN_CHAPTER_GATES.findIndex(gate=>Math.hypot(p.x+p.w/2-(gate.x+gate.w/2),p.y+p.h-(gate.y-40))<250);
  if(i<0)return;
  const clocks=g.world1.chispinSilenced||=[];clocks[i]=g.world1.tick+150;
@@ -34,8 +49,17 @@ export function updateChispinChapter(g,hurt){
  }
 }
 export function chispinObjective(g){
- if(!chispinChapter(g)||g.world1?.sealed||!g.world1?.stations.every(s=>s.done))return null;
- return {x:8750,y:1134,label:'Titán de Trueno',action:'Las cuatro antenas están conectadas · esquiva los avisos y ataca cuando abra el núcleo'};
+ if(!chispinChapter(g)||!g.world1||g.world1.sealed)return null;
+ const [first,second]=g.world1.stations,p=g.player;
+ if(first&&!first.done&&p.x<=first.x){
+  return {x:first.x,y:first.y,label:'Primer pararrayos',action:'Apunta al pararrayos y pulsa J a corta distancia. También puedes tocarlo'};
+ }
+ const lesson=chispinBlinkLesson(p.evo);
+ if(first?.done&&!second?.done&&lesson&&p.x>lesson.launch-240&&p.x<lesson.launch+50){
+  return {x:lesson.launch,y:lesson.y,label:'Primer arco voltaico',action:'K desde la marca cruza al otro lado. También puedes cortar el arco con J o esperar'};
+ }
+ if(!g.world1.stations.every(s=>s.done))return null;
+ return {x:8750,y:1134,label:'Titán de Trueno',action:'Esquiva la descarga y contraataca mientras el núcleo esté abierto'};
 }
 export function drawChispinChapter(ctx,g,cam){
  if(!chispinChapter(g))return;
@@ -45,5 +69,9 @@ export function drawChispinChapter(ctx,g,cam){
   if(x<-280||x>(g.viewW||1280)+280)continue;
   const state=chispinGateState(g,i);
   drawChispinArcGate(ctx,gate,state,cam,t,reduced);
+  if(i===0&&g.world1?.stations[0]?.done&&!g.world1.stations[1]?.done){
+   const lesson=chispinBlinkLesson(g.player?.evo,gate);
+   if(lesson)drawChispinBlinkLesson(ctx,lesson,cam);
+  }
  }
 }

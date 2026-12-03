@@ -52,6 +52,13 @@ function finiteNumber(value) {
   return Number.isFinite(number) ? number : 0;
 }
 
+function cleanAquariumMichi(raw, roomId, hero) {
+  if (roomId !== 'w1-nacar' || hero !== 'nacar' || !raw || typeof raw !== 'object') return null;
+  const {evo,xp,hp}=raw;
+  if (!Number.isInteger(evo) || evo<0 || evo>4 || !Number.isFinite(xp) || xp<0 || !Number.isFinite(hp) || hp<=0) return null;
+  return {evo,xp,hp,nineUsed:raw.nineUsed===true};
+}
+
 export function packSave(game, MagicMod) {
   const p = game && game.player;
   let magic = null;
@@ -77,6 +84,7 @@ export function packSave(game, MagicMod) {
     world1Won: !!game.world1Won,
     world1Visited: cleanVisited(game.world1Visited),
     startFormChoice: cleanStartingFormChoice(selectedStartingForm(game),p?.id,game.roomId),
+    aquariumMichi: cleanAquariumMichi(game._aquariumMichi,game.roomId,p?.id),
     evo: p ? p.evo : 0,
     id: p ? canonId(p.id) : "",
     xp: p ? p.xp : 0,
@@ -152,6 +160,7 @@ export function unpackSave(raw, defId) {
     world1Won: !!raw.world1Won,
     world1Visited: cleanVisited(raw.world1Visited),
     startFormChoice: cleanStartingFormChoice(raw.startFormChoice,id,raw.roomId),
+    aquariumMichi: cleanAquariumMichi(raw.aquariumMichi,raw.roomId,id),
     evo: Math.max(0, Math.min(4, Math.floor(finiteNumber(raw.evo)))),
     xp: Math.max(0, finiteNumber(raw.xp)),
     uExp: Math.max(0, Math.min(200,Math.floor(finiteNumber(raw.uExp)))),

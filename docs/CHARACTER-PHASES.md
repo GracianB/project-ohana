@@ -21,6 +21,18 @@ Cada una de las diez fases se cierra con esta misma lista, sin sustituir una mec
 - Enemigos: población elegida y repartida, especies comunes reutilizables, movimientos y avisos de ataque; un minijefe propio de la sala.
 - Revisión: física/saltos, combate, guardado, rendimiento, escritorio/móvil, compatibilidad compartida y publicación comprobada.
 
+## Recorrido de cierre por sala
+
+1. Jugar desde la primera entrada. La escena debe enseñar adónde ir y dar una razón para avanzar. Cada control nuevo se practica en el terreno antes de exigirlo bajo presión.
+2. Dar a la sala un lenguaje visual común. Revisar juntos las formas del héroe, las siluetas de la fauna, el guardián, el fondo, los objetos y los portales. Comprobar la lectura de caminos y peligros con el encuadre de juego.
+3. Comprobar cada amenaza en movimiento. El ataque muestra dónde va a llegar, mantiene la dirección cuando se compromete y deja una recuperación visible. Los avisos deben seguir siendo comprensibles con el sonido silenciado y el movimiento reducido.
+4. Probar una interacción lateral y su guardado. Un recuerdo puede cambiar el recorrido o contar algo del lugar. Las recompensas opcionales deben respetar las condiciones de progreso de la ruta principal.
+5. Completar la ruta principal con controles de juego y revisar el cambio de sala. Revisar también el encuadre móvil, las instrucciones táctiles, la recarga de la partida y los recursos de la caché sin conexión. Registrar el modo, la plataforma y el tramo que se verificaron.
+
+En A1, la caracola, las cañas, el arpa y el hibisco estructuran el crecimiento de Kilo. El Tambor del Claro examina ese aprendizaje con salto, cambio de altura y elección del momento de atacar. Su redoble, carga y abanico tienen señales propias. En la segunda fase alterna nuevas variaciones de suelo, elegidas en función de la altura y la distancia al iniciar el aviso. La Flor Solar cierra el recorrido antes del paso a Stitcho.
+
+Las variantes visuales de los cuatro tramos del Claro se ajustan en `worlds/kilo-living-grove.js`. Cada tramo tiene su punto de entrada, imagen, paleta de respaldo y color ambiental. Los apoyos, enemigos, instrumentos y puntos de retorno siguen definidos por el recorrido de `systems/kilo-encounters-v606.js`.
+
 ## Historial de entrega de repertorios
 
 1. **Kilo** — Claro y Bahía del compás; Tambor del Claro (360 PV, 2 fases); 100 flores y Ukelele del hogar. Repertorio V1 cerrado.

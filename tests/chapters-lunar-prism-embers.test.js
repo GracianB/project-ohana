@@ -3,6 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {WORLD1_ROOMS} from '../systems/world1-rooms.js';
 import {enterWorld1,updateWorld1,awardSeal} from '../systems/world1-play.js';
 import {NEXT_CHAPTERS,NEXT_ARENA,nextChapterGrowth,nextChapterAbility,updateNextChapter,mirrorRestored} from '../systems/chapters-lunar-prism-embers.js';
+import {chapterBossAccessibleText,drawChapterBossHud} from '../systems/chapters-lunar-prism-embers.js';
 import {createMichiBoss,updateMichiBoss} from '../systems/michi-boss.js';
 import {createCuernoBoss,updateCuernoBoss} from '../systems/cuerno-boss.js';
 import {createDragonBoss,updateDragonBoss} from '../systems/dragon-boss.js';
@@ -41,4 +42,20 @@ test('all three chapter bosses retain legacy defaults, obey new arenas and requi
   assert.deepEqual([...patterns].sort(),[0,1,2,3]);
   const b=e[NEXT_CHAPTERS[hero].state];b.phase='attack';b.clock=1;update(e,g,()=>{});damageEnemy(e,9999);assert.equal(e.hp,480);assert.equal(damageEnemy(e,9999),false);
  }
+});
+
+test('chapter guardian card and accessible status close the opening and keep a mobile title onscreen',()=>{
+ const e={_growthChapter:'pizza',x:310,y:50,w:184,h:224,hp:380,max:640,damageTakenScale:1,damageWindowRemaining:32,
+  _magmaChef:{phase:'rest',tier:2,attack:1}};
+ const g={player:{},enemies:[e],cam:{x:0,y:0},viewW:320,viewH:640};
+ assert.match(chapterBossAccessibleText(g),/APERTURA/);
+ e.damageTakenScale=0;e.damageWindowRemaining=0;
+ assert.match(chapterBossAccessibleText(g),/DEFENSA CERRADA/);
+ const cards=[],labels=[];
+ const c=new Proxy({roundRect(...args){cards.push(args);},fillText(text){labels.push(text);}},
+  {get(target,key){return target[key]??(()=>{});}});
+ drawChapterBossHud(c,e,g.cam,g.viewW);
+ const [x,y,w]=cards[0];assert.ok(x>=0&&y>=0&&x+w<=320);
+ assert.ok(labels.includes('DEFENSA CERRADA'));
+ g.cam.x=2000;assert.equal(chapterBossAccessibleText(g),'');
 });

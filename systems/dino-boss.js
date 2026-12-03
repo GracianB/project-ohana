@@ -1,4 +1,4 @@
-import {chapterBossStart, chapterBossFinish} from './chapters-lunar-prism-embers.js';
+import {chapterBossStart, chapterBossFinish, chapterBossOpening} from './chapters-lunar-prism-embers.js';
 // VALLE DE LOS GIGANTES — Coloso de Piedra Ancestral (Dino's personal mini boss).
 // 100% vector Canvas drawing: colossal prehistoric stone T-Rex with amber-cracked armour.
 // Three phases: seismic charge, amber boulder barrage, and colossal mega-slam eruption.
@@ -115,6 +115,7 @@ export function updateDinoBoss(e, g, hurt) {
 export function drawDinoBossSignals(ctx, e, cam, t = 0, reduced = false) {
  if (!e?._stoneColossus) return;
  const b = e._stoneColossus, x = e.x - cam.x, y = e.y - cam.y, cx = x + e.w / 2;
+ const opening = chapterBossOpening(e,b);
  const panW = 250, panH = 68, px = cx - panW / 2, py = Math.max(12, y - 105);
 
  ctx.save();
@@ -160,7 +161,7 @@ export function drawDinoBossSignals(ctx, e, cam, t = 0, reduced = false) {
  // Icono y aviso táctico
  const PHASE_INFO = {
   intro:  { icon: '◆', col: '#ffb74d', txt: 'DESPERTANDO COLOSO DE PIEDRA' },
-  rest:   { icon: '◇', col: '#80cbc4', txt: '¡VULNERABLE! ATACA EN SU RECUPERACIÓN' },
+  rest:   opening ? { icon: '◇', col: '#80cbc4', txt: 'GEODA EXPUESTA · ATACA' } : { icon: '◆', col: '#ffb74d', txt: 'GEODA CERRADA · ALÉJATE' },
   warn:   { icon: '▲', col: '#ff9800', txt: ['¡EMBESTIDA SÍSMICA! SALTA', 'LLUVIA DE ROCAS DE ÁMBAR', 'GOLPE MEGATERREMOTO · ONDA', 'ERUPCIÓN FÓSIL · COBERTURA'][b.attack] },
   attack: { icon: '■', col: '#ff5722', txt: 'DESCARGA SÍSMICA' }
  };
@@ -169,6 +170,10 @@ export function drawDinoBossSignals(ctx, e, cam, t = 0, reduced = false) {
  ctx.fillText(pi.icon, px + 10, py + 52);
  ctx.fillStyle = 'rgba(241, 248, 233, 0.95)'; ctx.font = '10px monospace';
  ctx.fillText(pi.txt, px + 26, py + 52);
+ if(e._growthChapter&&opening){
+  ctx.fillStyle='#284743';ctx.fillRect(barX,py+59,barW,3);
+  ctx.fillStyle='#a0e0ca';ctx.fillRect(barX,py+59,barW*opening,3);
+ }
 
  // Telegraph direccional en el suelo
  if (b.phase === 'warn') {
@@ -312,7 +317,7 @@ function _drawColossus(ctx, e, t) {
  }
 
  // Geoda de ámbar expuesta en reposo / vulnerabilidad
- if (b.exposed || b.phase === 'rest') {
+ if (e._growthChapter ? chapterBossOpening(e,b)>0 : b.exposed || b.phase==='rest') {
   ctx.fillStyle = '#ffb300';
   ctx.beginPath(); ctx.ellipse(12, -34, 14, 18, -0.2, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fff9c4'; ctx.lineWidth = 2;

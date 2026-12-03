@@ -44,7 +44,7 @@ export function authorKiloEncounters(room){
  room.sectors=names.map((name,i)=>({id:i<6?'w1-kilo-'+i:'w1-kilo-act2-'+(i-6),name,x:i*1600,w:1600,role:i===8?'combat':i===4?'platform':'explore'}));
  room.checkpoints=room.sectors.map((s,i)=>({id:s.id,x:i===8?12480:s.x+160,y:topAt(i===8?12480:s.x+160),sector:i}));
  room.nooks=[{id:'w1-kilo-secret-0',x:2060,y:880},{id:'w1-kilo-secret-1',x:7650,y:690}];
- room.hint='Devuelve su voz a la caracola, toca el bambú, alcanza el arpa del dosel y remata el hibisco con I. Cada instrumento despierta una forma. El gran Tambor protege la salida.';
+ room.hint='Sigue el arroyo hasta la caracola. Cada instrumento recuperado despierta una forma de Kilo.';
  // V639: keep earned IDs, compress the empty travel, and add an optional
  // elevated route. Every actor, support, collectible and checkpoint moves together.
  const compact=x=>Math.round(x*2/3);

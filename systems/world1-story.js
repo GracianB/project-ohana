@@ -19,6 +19,54 @@ export const WORLD1_ROOM_STORY = Object.freeze({
   yomi:    { enter: "Yomi: «Detecto la firma del Eco en mi red. Sincronicemos los nodos».",       seal: "Yomi: «Red restaurada. Ya sé dónde se esconde: en el Corazón de Ohana»." }
 });
 
+export const CHAPTER_ARRIVALS = Object.freeze({
+  stitcho: {
+    title:'La nave descosida', line:'Stitcho reconoce el ruido de la grúa. En el taller queda sitio para una nave, aunque haya llegado en pedazos.',
+    task:'Vuelve a montar la nave', guide:'Lleva cada pieza a su módulo. Usa J para disparar plasma. Al crecer, entra en el raíl desde la izquierda con K.',
+    pan:255, pose:'crouch'
+  },
+  chispin: {
+    title:'Antes del próximo trueno', line:'Chispín espera el trueno. Por primera vez, el cielo guarda silencio después del relámpago.',
+    task:'Conecta las cuatro antenas', guide:'J corta los arcos y K te ayuda a cruzarlos cuando creces. Ataca al Titán cuando abra el núcleo.',
+    pan:280, pose:'idle'
+  },
+  cuerno: {
+    title:'El bosque perdió un color', line:'La aurora se rompe al llegar al espejo. Cuerno ve que la luz todavía intenta pasar.',
+    task:'Recompón la aurora', guide:'Pulsa J frente al espejo del alba. Sigue los prismas I, II y III para llegar al guardián.',
+    pan:280, pose:'glide'
+  },
+  dragon: {
+    title:'La última brasa', line:'Dragón acerca el hocico al brasero vacío. Si sopla despacio, quizá quede algo debajo de las cenizas.',
+    task:'Enciende cuatro braseros', guide:'Usa J para prenderlos. Salta dentro de las térmicas para ganar altura y alcanzar al Guardián Ígneo.',
+    pan:210, pose:'cast'
+  },
+  dino: {
+    title:'Algo late bajo la piedra', line:'Dino apoya la pata sobre el fósil. Aún se siente el paso de quien dejó esa huella.',
+    task:'Despierta las cuatro placas', guide:'Aterriza desde la altura indicada. Salta desde las cornisas o usa K en el aire para acelerar la caída.',
+    pan:210, pose:'crouch'
+  },
+  frita: {
+    title:'El puesto sigue abierto', line:'Hay un cartel torcido en el mercado. Frita lo endereza antes de mirar hacia las patatas que flotan en las nubes.',
+    task:'Alcanza las tres patatas', guide:'Pisa un géiser listo y dirige el vuelo hacia el premio. J permite una corrección durante cada lanzamiento.',
+    pan:245, pose:'jump'
+  },
+  pizza: {
+    title:'La primera entrega', line:'El horno se apagó. Aun así, alguien dejó la luz encendida para que Pizza encontrara la puerta.',
+    task:'Entrega tres pizzas calientes', guide:'Lee el camino antes de recoger la pizza. Cada entrega abre un horno más cerca del siguiente cliente.',
+    pan:230, pose:'run'
+  },
+  yomi: {
+    title:'Una luz en el Observatorio', line:'Yomi enciende el farol. Alguien responde desde la red con una voz demasiado parecida a la suya.',
+    task:'Sincroniza cuatro terminales', guide:'Actívalos cuando indiquen AHORA. J prolonga la ventana activa y K contiene disparos.',
+    pan:235, pose:'cast'
+  },
+  ia: {
+    title:'La señal que falta', line:'IA compara las grabaciones. El Eco puede repetir cada voz, pero siempre olvida dejar un silencio para la siguiente.',
+    task:'Sincroniza cuatro terminales', guide:'Actívalos cuando indiquen AHORA. J prolonga la ventana activa y K contiene disparos.',
+    pan:235, pose:'cast'
+  }
+});
+
 export const FUSION_STORY = Object.freeze({
   procession: "Diez núcleos. Diez sellos encendidos. Al fondo late algo que tiene la voz de toda la familia.",
   intro: ["El Eco recoge las diez canciones robadas…", "…y las cose en un solo cuerpo.", "LA QUIMERA OHANA"],

@@ -187,6 +187,39 @@ export function yomiWelcomeAnatomy(pose={},form=0){
  });
 }
 
+function paperWing(ctx,side,form,pulse) {
+  const tip=form===2?[51,-45]:form===3?[55,-75]:[70,-82];
+  ctx.save();
+  ctx.scale(side,1);
+  const ink=ctx.createLinearGradient(18,-49,tip[0],tip[1]);
+  ink.addColorStop(0,form===2?'#804967':'#3d233e');
+  ink.addColorStop(.53,form===2?'#b96676':form===3?'#793959':'#663a64');
+  ink.addColorStop(1,form===4?'#ba786d':'#df8d7d');
+  ctx.fillStyle=ink;
+  ctx.beginPath();
+  if(form===2){
+    ctx.moveTo(14,-58);ctx.quadraticCurveTo(43,-65,51,-45);
+    ctx.lineTo(34,-32);ctx.lineTo(21,-40);
+  }else if(form===3){
+    ctx.moveTo(14,-58);ctx.lineTo(55,-75);ctx.lineTo(41,-40);
+    ctx.lineTo(56,-5);ctx.quadraticCurveTo(31,-16,19,-31);
+  }else{
+    ctx.moveTo(16,-65);ctx.quadraticCurveTo(54,-96,70,-82);ctx.lineTo(51,-44);
+    ctx.quadraticCurveTo(75,-18,61,1);ctx.lineTo(23,-21);
+  }
+  ctx.closePath();ctx.fill();
+  line(ctx,form===2?'#563851':form===3?'#efa29c':'#f8d9a4',form===4?2.5:2);
+  ctx.stroke();
+  ctx.clip();
+  ctx.globalAlpha=.25+pulse*.12;
+  line(ctx,'#ffdbc1',1.1);
+  for(let fold=0;fold<3;fold++){
+    ctx.beginPath();ctx.moveTo(18,-43+fold*5);
+    ctx.quadraticCurveTo(tip[0]*.72,-62+fold*14,tip[0]+2,tip[1]+6+fold*20);ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function draw(ctx,pose,R){
   const p=pose||{},f=clamp(p.form|0,0,4),t=Number(p.t)||0,st=p.state||"idle";
   const col=PAL[f],paper=col[0],trim=col[1],glow=col[2],shadow=col[3];
@@ -251,31 +284,8 @@ function draw(ctx,pose,R){
       ctx.quadraticCurveTo(side*21,-11,side*14,-15);ctx.closePath();ctx.fill();
       line(ctx,"#52344e",2);ctx.stroke();
     }
-  }else if(f===2){
-    ctx.fillStyle="#c9808a";
-    for(const side of [-1,1]){
-      ctx.beginPath();ctx.moveTo(side*14,-58);
-      ctx.quadraticCurveTo(side*43,-65,side*51,-45);
-      ctx.lineTo(side*34,-32);ctx.lineTo(side*21,-40);
-      ctx.closePath();ctx.fill();line(ctx,"#563851",3);ctx.stroke();
-    }
-  }else if(f===3){
-    ctx.fillStyle="#753656";
-    for(const side of [-1,1]){
-      ctx.beginPath();ctx.moveTo(side*14,-58);
-      ctx.lineTo(side*55,-75);ctx.lineTo(side*41,-40);
-      ctx.lineTo(side*56,-5);ctx.quadraticCurveTo(side*31,-16,side*19,-31);
-      ctx.closePath();ctx.fill();line(ctx,"#f4a0a4",2.5);ctx.stroke();
-    }
   }else{
-    ctx.fillStyle="#563450";
-    for(const side of [-1,1]){
-      ctx.beginPath();ctx.moveTo(side*16,-65);
-      ctx.quadraticCurveTo(side*54,-96,side*70,-82);
-      ctx.lineTo(side*51,-44);ctx.quadraticCurveTo(side*75,-18,side*61,1);
-      ctx.lineTo(side*23,-21);ctx.closePath();ctx.fill();
-      line(ctx,"#ffdaa4",3);ctx.stroke();
-    }
+    for(const side of [-1,1])paperWing(ctx,side,f,pulse);
   }
   // The growing cape makes five recognizable stages, from baby to moon guardian.
   ctx.fillStyle=shadow;ctx.beginPath();ctx.moveTo(-w*.71,shoulder+3);
@@ -311,7 +321,9 @@ function draw(ctx,pose,R){
     ctx.restore();
   }
   // Lantern-shaped body: hand-painted gold rim, paper ribs and inner flame.
-  ctx.fillStyle=paper;ctx.beginPath();
+  const lantern=ctx.createRadialGradient(-w*.20,-h*.39,2,0,-h*.48,w*1.6);
+  lantern.addColorStop(0,'#fff3cd');lantern.addColorStop(.54,paper);lantern.addColorStop(1,trim);
+  ctx.fillStyle=lantern;ctx.beginPath();
   ctx.moveTo(-w*.77,-h+8);ctx.quadraticCurveTo(-w-2,-h*.52,-w*.82,-19);
   ctx.quadraticCurveTo(-w*.55,-9,0,-8);
   ctx.quadraticCurveTo(w*.55,-9,w*.82,-19);

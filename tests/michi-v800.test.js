@@ -1,4 +1,7 @@
 import {atlasSelection,atlasProgress} from '../systems/hoku-atlas-model.js';
+import {packSave,unpackSave} from '../systems/save.js';
+import {createNacarBoss,nacarCoreOpen,updateNacarBoss} from '../systems/nacar-chapter.js';
+import {drawNacarBoss} from '../worlds/nacar-seabed.js';
 import test from'node:test';import assert from'node:assert/strict';
 import{WORLD1_ROOMS,WORLD1_ORDER}from'../systems/world1-rooms.js';
 import{ROSTER,findRoster}from'../characters/roster.js';
@@ -10,6 +13,46 @@ import{adventureRoomProgress,mergeAdventureProgress,applyAdventureProgress}from'
 import{readMichiEffects}from'../systems/michi-duet.js';
 import yomi from'../characters/art/yomi.js';import lantern from'../characters/art/yomi-lantern.js';
 const room=WORLD1_ROOMS['w1-cat'];
+
+test('the aquarium return snapshot survives a Nácar save and belongs only to that trip',()=>{
+ const snapshot={evo:2,xp:164,hp:37,nineUsed:true};
+ const game={roomId:'w1-nacar',player:{id:'nacar'},_aquariumMichi:snapshot};
+ const saved=JSON.parse(JSON.stringify(packSave(game)));
+ assert.deepEqual(unpackSave(saved,'nacar').aquariumMichi,snapshot);
+ assert.equal(unpackSave({...saved,roomId:'hub'}).aquariumMichi,null);
+ assert.equal(unpackSave({...saved,id:'cat'}).aquariumMichi,null);
+ assert.equal(unpackSave({...saved,aquariumMichi:{...snapshot,hp:0}}).aquariumMichi,null);
+ delete saved.aquariumMichi;
+ assert.equal(unpackSave(saved).aquariumMichi,null);
+});
+
+test('the Anemone opens only after releasing its attack and closes with the actual damage window',()=>{
+ const boss=createNacarBoss(()=>({}));
+ const game={player:{x:9300,y:1430,w:32,h:32},world1:{stations:[{done:true}]},projectiles:[]};
+ const labels=[];
+ const context=new Proxy({fillText(text){labels.push(text);}},{get(target,key){return target[key]??(()=>{});}});
+ const cue=()=>{
+  drawNacarBoss(context,boss,{x:9300,y:1280},0,true);
+  return labels.at(-1);
+ };
+ assert.equal(nacarCoreOpen(boss),false);
+ assert.equal(cue(),'NÚCLEO CERRADO');
+ for(const phase of ['warn','attack','rest']){
+  boss._nacarBoss.clock=1;
+  updateNacarBoss(boss,game);
+  assert.equal(boss._nacarBoss.phase,phase);
+  assert.equal(nacarCoreOpen(boss),phase==='rest');
+ }
+ assert.match(cue(),/núcleo abierto/);
+ boss.damageWindowRemaining=0;
+ assert.equal(nacarCoreOpen(boss),false);
+ assert.equal(cue(),'NÚCLEO CERRADO');
+ boss._nacarBoss.phase='warn';
+ for(const [attack,label] of ['ABANICO','COLUMNAS','ONDA RADIAL'].entries()){
+  boss._nacarBoss.attack=attack;
+  assert.ok(cue().startsWith(label));
+ }
+});
 const game=()=>({roomId:'w1-cat',roomDef:room,worldW:14400,worldH:2100,viewW:1280,viewH:720,cam:{x:0,y:0},player:{id:'cat',x:4360,y:1092,w:40,h:42,evo:4,xp:480,health:100,maxHealth:155,grounded:true,vy:0,vx:0},platforms:room.plats.map(([x,y,w,h])=>({x,y,w,h})),enemies:[],secrets:{},world1:{stations:room.seal.stations.map(s=>({...s,done:true}))},save(){this.saves=(this.saves||0)+1;}});
 function use(g,id){const q=room.michiSanctuary.garden.mechanisms.find(q=>q.id===id);g.player.x=q.x-g.player.w/2;g.player.y=q.floor-g.player.h;g._michiGardenUse=0;return interactMichiGarden(g);}
 test('V800 final roster has eleven distinct heroes and fifty-five real forms, with ten campaign seals',()=>{assert.equal(ROSTER.length, 12);assert.equal(new Set(ROSTER.map(h=>h.id)).size,12);assert.equal(ROSTER.flatMap(h=>h.forms).length,60);assert.equal(WORLD1_ORDER.length,10);const n=findRoster('nacar');assert.equal(n.forms.length,5);assert.ok(n.evoNames.some(n=>n.includes('Medusa')));assert.ok(n.evoNames.every(n=>!n.includes('Estrella')));assert.equal(world1StartRoom('nacar'),'w1-nacar');assert.deepEqual(world1ChapterEntry('w1-nacar',{hero:'nacar',previousRoom:'w1-nacar',resume:true}),{hero:'nacar',reset:false});assert.equal(yomi.draw,lantern.draw);assert.equal(findRoster('yomi').role,'guardiana');});

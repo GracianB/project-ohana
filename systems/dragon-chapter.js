@@ -97,7 +97,7 @@ export function dragonObjective(g){
   return {
    x:unlit.x,y:unlit.y,
    label:unlit.name||'Brasero apagado',
-   action:'Acércate y pulsa J para encender el brasero con fuego. Usa las térmicas para elevarte'
+   action:'Salta entre las marcas de la térmica para subir. Sal de la columna al alcanzar la terraza y usa J cerca del brasero.'
   };
  }
  if(stations.every(s=>s.done)){

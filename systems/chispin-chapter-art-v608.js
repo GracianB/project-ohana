@@ -256,6 +256,14 @@ export function drawChispinRod(c,s,cam,t=0,reduced=false){
  stroke(c,done?'#ffffff':GOLD,2.4,()=>{c.moveTo(x,crownY-4);c.lineTo(x,crownY-42);});
  ellipse(c,x,crownY-44,3,3,done?CYAN:GOLD,0,1);
 
+ if(s.chispinJ&&s.glow>40){
+  const fromX=s.chispinJ.x-cam.x,fromY=s.chispinJ.y-cam.y,direction=Math.sign(x-fromX);
+  stroke(c,'#8cecff',4,()=>{
+   c.moveTo(fromX,fromY);c.lineTo(fromX+(x-fromX)*.38,fromY-18);
+   c.lineTo(x-direction*22,y-64);c.lineTo(x,y-62);
+  });
+ }
+
  // 4. Si está conectada: columna de haz celestial hacia las nubes + ondas expansivas
  if(done&&!reduced){
   c.save();
@@ -296,7 +304,7 @@ export function drawChispinRod(c,s,cam,t=0,reduced=false){
   c.fillText('ANTENA SINCRONIZADA ✓ · RED ACTIVA',x,tagY+9);
  }else{
   c.fillStyle='#ffd74a';
-  c.fillText('CONTACTO O PULSA J PARA CONECTAR',x,tagY+9);
+  c.fillText('APUNTA Y PULSA J · O ACÉRCATE',x,tagY+9);
  }
 
  c.restore();
@@ -305,6 +313,20 @@ export function drawChispinRod(c,s,cam,t=0,reduced=false){
 // ─────────────────────────────────────────────────────────────────────────────
 // ARCOS ELÉCTRICOS DE TORMENTA (TESLA GATES)
 // ─────────────────────────────────────────────────────────────────────────────
+
+export function drawChispinBlinkLesson(c,lesson,cam){
+ const launch=lesson.launch-cam.x,landing=lesson.landing-cam.x,y=lesson.y-cam.y;
+ c.save();
+ c.textAlign='center';c.font='800 11px Outfit,sans-serif';
+ for(const [x,label] of [[launch,'K →'],[landing,'LLEGADA']]){
+  fill(c,'#142b36',()=>roundRect(c,x-27,y-34,54,20,4),1.5);
+  c.fillStyle='#beffd9';c.fillText(label,x,y-20);
+  stroke(c,'#96efcb',2.5,()=>{
+   c.moveTo(x-15,y-4);c.lineTo(x,y-9);c.lineTo(x+15,y-4);
+  });
+ }
+ c.restore();
+}
 
 export function drawChispinArcGate(c,gate,state,cam,t=0,reduced=false){
  const x=gate.x-cam.x,y=gate.y-cam.y,w=gate.w,h=gate.h,time=reduced?0:t;

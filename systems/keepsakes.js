@@ -12,6 +12,18 @@ export const KEEPSAKES=Object.freeze({
  pizza:{name:'Pala del primer horno',guardian:'Chef de la medianoche',key:'_magmaChef',pattern:'discs',color:'#eac3a0',memory:'Con esta pala salió la primera cena para todos.'},
  yomi:{name:'Cinta de las voces',guardian:'Custodio del último archivo',key:'_spiritGuide',pattern:'prism',color:'#add8dc',memory:'Una grabación imperfecta. Diez voces que nunca quiere olvidar.'}
 });
+export const GUARDIAN_TACTICS=Object.freeze({
+ tide:'Salta las ondas y cambia de altura cuando te apunte la nota.',
+ crossfire:'Deja que fije la mira y cambia de altura antes de la descarga.',
+ lightning:'Las marcas del suelo muestran dónde caerán los rayos.',
+ moons:'Busca un hueco entre las lunas y acorta distancia cuando descanse.',
+ charge:'Provoca la embestida, sal de su trayectoria y ataca cuando frene.',
+ fire:'Sal de las brasas y cambia de altura para esquivar el siguiente aliento.',
+ quake:'Despega cuando caiga el coloso. Ataca al abrirse sus placas.',
+ geysers:'Mira las bocas del suelo y salta hacia donde quede espacio.',
+ discs:'Salta la rueda baja y deja que la alta pase por encima.',
+ prism:'El haz marca tu altura primero. Cambia de nivel antes del destello.'
+});
 export const KEEPSAKE_SAVE_KEY='ohana-keepsakes-v1';
 export function cleanKeepsakes(value){return Array.isArray(value)?KEEPSAKE_ORDER.filter(id=>value.includes(id)):[];}
 export function mergeKeepsakes(...groups){return cleanKeepsakes(groups.flatMap(g=>Array.isArray(g)?g:[]));}

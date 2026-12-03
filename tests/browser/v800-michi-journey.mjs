@@ -1,6 +1,6 @@
 // Native keyboard + production physics. No hero/station/boss/collectible grants.
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {chromium} from 'playwright';import {startServer} from './server.mjs';
-const server=await startServer(0),browser=await chromium.launch({executablePath:'/usr/bin/chromium'}),out='test-results/v800';
+const server=await startServer(0),browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),out='test-results/v800';
 try{
  const resume=process.env.OHANA_MICHI_RESUME;await fs.mkdir(out,{recursive:true});const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  if(resume){const data=JSON.parse(await fs.readFile(resume,'utf8'));await page.addInitScript(items=>{for(const item of items)localStorage.setItem(item.name,item.value);},data.origins[0].localStorage);}

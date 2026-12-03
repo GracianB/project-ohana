@@ -348,6 +348,10 @@ function horn(ctx, len, color, wobble) {
  ctx.bezierCurveTo(-6,-height*.32,-3,-height*.74,0,-height);
  ctx.bezierCurveTo(4.4,-height*.69,6.3,-height*.32,5,0);
  ctx.closePath();ctx.clip();
+ ctx.fillStyle='#d4bbec';
+ ctx.beginPath();ctx.moveTo(0,-height);
+ ctx.quadraticCurveTo(1.8,-height*.46,1.1,1);
+ ctx.lineTo(6,2);ctx.lineTo(6,-height);ctx.closePath();ctx.fill();
  for(let i=1;i<=5;i++){
   const k=i/6,y=-height*k,width=5*(1-k*.8);
   ctx.strokeStyle=i%2?"#dca5eb":"#b6d5fb";ctx.lineWidth=1.6;

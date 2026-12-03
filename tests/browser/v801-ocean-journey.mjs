@@ -1,6 +1,6 @@
 // Earns the marine objectives with native keys and production swimming physics.
 import assert from'node:assert/strict';import fs from'node:fs/promises';import{chromium}from'playwright';import{startServer}from'./server.mjs';
-const server=await startServer(0),browser=await chromium.launch({executablePath:'/usr/bin/chromium'}),out='test-results/v801';
+const server=await startServer(0),browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),out='test-results/v801';
 try{await fs.mkdir(out,{recursive:true});const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(`http://127.0.0.1:${server.address().port}/?e2e=1`);await p.waitForFunction(()=>window.__OHANA_E2E);await p.evaluate(()=>{const e=window.__OHANA_E2E;e.manualClock();e.startWorld1('nacar');});
  const state=()=>p.evaluate(()=>window.__OHANA_E2E.state()),step=n=>p.evaluate(n=>window.__OHANA_E2E.step(n),n),key=async(k,n=1)=>{await p.keyboard.down(k);await step(n);await p.keyboard.up(k);};
  async function film(){for(let i=0;i<20;i++){if(await p.locator('#evo-stage.show .evo-skip').count()){await p.locator('#evo-stage .evo-skip').click();await p.waitForTimeout(150);continue;}if(!(await state()).world1Cine)break;await step(300);}await p.locator('#game').focus();}

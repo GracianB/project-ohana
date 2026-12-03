@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {playWorld1Cine, skipWorld1Cine, updateWorld1Cine, world1CinePresentation} from '../systems/world1-cine.js';
+import {dismissWorld1Cine, playWorld1Cine, skipWorld1Cine, updateWorld1Cine, world1CinePresentation} from '../systems/world1-cine.js';
 import {WORLD1_ORDER} from '../systems/world1-rooms.js';
 
 for (const reduceMotion of [false, true]) test(`story advance preserves unread text and returns control (reduced=${reduceMotion})`,()=>{
@@ -44,5 +44,29 @@ test('advancing the defeated boss preserves the reunion film handoff',()=>{
   skipWorld1Cine(g);
  }
  assert.deepEqual(ended,['bossDefeat']);
+ assert.equal(g.world1Cine.id,'ending');
+});
+
+test('dismissing a scene protects against carried input and ends through the normal handoff',()=>{
+ const ended=[],g={onWorld1CineEnd:id=>ended.push(id)};
+ playWorld1Cine(g,'bossDefeat');
+ assert.equal(dismissWorld1Cine(g),false);
+ for(let i=0;i<20;i++)updateWorld1Cine(g);
+ assert.equal(dismissWorld1Cine(g),true);
+ assert.deepEqual(ended,['bossDefeat']);
+ assert.equal(g.world1Cine.id,'ending');
+ assert.equal(dismissWorld1Cine(g),false,'the first input does not dismiss the next scene');
+});
+
+test('dismissing an online finale still waits for the paired player',()=>{
+ const g={onlineAdventure:true,coopAuthority:true,roomId:'w1-final'};
+ playWorld1Cine(g,'bossDefeat');
+ for(let i=0;i<20;i++)updateWorld1Cine(g);
+ assert.equal(dismissWorld1Cine(g),true);
+ assert.equal(g.world1Cine.id,'bossDefeat');
+ assert.equal(world1CinePresentation(g).button,'Esperando al compañero');
+ assert.equal(dismissWorld1Cine(g),false);
+ g.coopFinaleState={finished:[g._coopFinalCue.id]};
+ for(let i=0;i<180&&g.world1Cine.id==='bossDefeat';i++)updateWorld1Cine(g);
  assert.equal(g.world1Cine.id,'ending');
 });
