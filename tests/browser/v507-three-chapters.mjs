@@ -50,7 +50,7 @@ try{
   const act2=hero==='cat'?null:await advanceExpeditionControls(page,s,hero,step);
   if(act2){s=act2;continue;}
   const p=s.player,stage=s.world1.done,station=stations[stage];
-  if(hero==='cat'){const actualZone=michiZoneAt(hero==='cat'?WORLD1_ROOMS['w1-cat']:null,p.x+p.w/2,p.y+p.h);if(actualZone)michiZone=actualZone;}
+  if(hero==='cat'){const actualZone=michiZoneAt(sanctuary,p.x+p.w/2,p.y+p.h);if(actualZone)michiZone=actualZone;}
   const michiDefeated=hero==='cat'&&!station
    ?await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated):false;
   const michiBoss=hero==='cat'?boss:null;
