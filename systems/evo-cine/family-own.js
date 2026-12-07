@@ -381,6 +381,12 @@ function makeCine(theme){
     if(!reduced&&age<.22){ctx.globalAlpha=.75*(1-age/.22);ctx.fillStyle='#ffffff';ctx.fillRect(-20,0,w+40,h);ctx.globalAlpha=1;}
     halo(ctx,cx,cy-jump,size*(.55+pop*.25),theme.accent,.55*(1-k4*.5));
     theme.burst(ctx,cx,cy-jump,u,reduced?.9:age,1,fin,gy);
+    if(theme.id==='stitcho'&&!reduced){
+     const tear=1-seg(age,0,.42);ctx.save();ctx.globalAlpha=.72*tear;ctx.lineCap='round';
+     for(let i=-2;i<=2;i++){const yy=cy-jump+i*size*.09;ctx.strokeStyle=i%2?'#f08cff':'#b9fbff';ctx.lineWidth=(3-Math.abs(i)*.35)*u;ctx.beginPath();ctx.moveTo(cx-size*(.72+tear*.18),yy-size*.04);ctx.lineTo(cx+size*(.72+tear*.18),yy+size*.04);ctx.stroke();}
+     ctx.restore();
+     actor(ctx,theme.id,from-1,cx-(1-tear)*size*.08,gy-jump,size*(.75+.25*pop),t,'victory',tear*.32,false,1+tear*.04,1-tear*.03);
+    }
     const land=reduced?0:Math.max(0,Math.sin(seg(t,3.75,4.0)*Math.PI))*.12*heavy;
     actor(ctx,theme.id,to-1,cx,gy-jump,size*(.75+.25*pop),t,reduced?'idle':t<3.75?'jump':'victory',1,reduced,1+land,1-land);
     theme.confetti(ctx,w,h,u,reduced?3.9:t,reduced?1:ease(seg(t,3.2,3.6)));

@@ -138,6 +138,7 @@ import { setMusicOverride, playMusic, themeForRoom, duckMusic, currentMusic, mus
 import { ROOMS as WORLD2_ROOMS, ROOM_W, ROOM_H, drawSigns, MAP_LAYOUT } from "./systems/map.js";
 import { WORLD1_ROOMS, WORLD1_ORDER, world1SealsComplete, isWorld1Room, world2Locked, WORLD2_LOCK_TEXT } from "./systems/world1-rooms.js";
 import { enterWorld1, updateWorld1, world1Snapshot, world1NextObjective, world1ObjectiveDirection, world1DeathCheckpoint, restoreWorld1DeathCheckpoint, drawWorld1, drawWorld1Overlay, drawWorld1Silhouette, world1CanLeave, world1LockedMessage } from "./systems/world1-play.js";
+import { interactStitchoRebelCache, stitchoRebelPrompt, STITCHO_REBEL_CACHE } from './systems/stitcho-chapter.js';
 import { updateFusionProjectilesOnly, fusionShotHitsPlayer, createFusionBoss, updateFusionBoss, drawFusionBoss, drawFusionBossOverlay } from "./systems/fusion-boss.js";
 import { FUSION_STORY } from "./systems/world1-story.js";
 import { loadWorld1Collect, enterWorld1Collect, updateWorld1Collect, drawWorld1Collect, drawWorld1CollectHud, syncWorld1Album, toggleWorld1Album, world1AlbumKey, world1AlbumFor } from "./systems/world1-collect.js";
@@ -463,6 +464,7 @@ if(interactQuimeraArena(game)){if(game.quimeraArena?.cue){beep(game.quimeraArena
 if(interactMichiSanctuary(game))return;
 if(game.finalRitualEnabled&&game.finalGauntlet?.phase==='summoning')return;
 if(interactFinalRitual(game))return;
+if(interactStitchoRebelCache(game)){const note=game._stitchoRebelNote;showRoomMessage(note.title,note.text,{duration:4200});return;}
 if(interactNacar(game)||interactKiloInstrument(game)||interactStitchoTrail(game)||interactChispinTrail(game)||interactMichiTrail(game)||interactGrove(game)||portals.tryUse(game.player,game)||interactAdventure(game))return;
 const garden=interactKiloA1(game);
 if(garden){
@@ -2195,6 +2197,7 @@ if (ok) {
 const r = room();
 const claroLesson=kiloLessonPrompt(game);
 if(nacarPrompt(game))setPrompt(nacarPrompt(game),true);
+else if(stitchoRebelPrompt(game))setPrompt(stitchoRebelPrompt(game),true);
 else if(quimeraArenaPrompt(game))setPrompt(quimeraArenaPrompt(game),true);
 else if(claroLesson)setPrompt(claroLesson,true);
 else if (stitchoTrailPrompt(game))setPrompt(stitchoTrailPrompt(game),true);
@@ -4399,7 +4402,7 @@ pizzaChapterState(){return {carry:game.world1?.carry,remaining:(game.world1?.piz
 nextChapterState(){return {dinoQuakeHits:game.world1?.dinoQuakeHits||0,dinoQuakes:game.world1?.dinoQuakes||0,dinoLandings:game.world1?.dinoLandings||0,dinoDives:game.world1?.dinoDives||0,dinoPeak:game.world1?.dinoPeak,mirror:mirrorRestored(game),bridges:game.platforms.filter(p=>p._michiBridge!=null).length,thermalFrames:game.world1?.thermalFrames||0};},
 companionActorState(){const a=game._evolutionAttacks?.guest;return a?{x:a.x,y:a.y,air:a.air,id:a.id,age:a.age,life:a.life,heroFoot:game.player.y+game.player.h,heroX:game.player.x+game.player.w/2}:null;},
 chispinChapterState(){return {gates:[0,1,2].map(i=>({state:chispinGateState(game,i),until:game.world1?.chispinSilenced?.[i]||0})),tick:game.world1?.tick,lastAbility:game._lastAbilityId};},
-stitchoChapterState(){return {move:game.player?._abilMove,carry:game.world1?.carry,railDone:!!game.secrets?.['w1-stitcho']?.includes('w1-stitcho-main-rail-v1'),stations:(game.world1?.stations||[]).map(s=>({id:s.id,done:s.done}))};},
+stitchoChapterState(){return {move:game.player?._abilMove,carry:game.world1?.carry,railDone:!!game.secrets?.['w1-stitcho']?.includes('w1-stitcho-main-rail-v1'),rebelNote:!!game.secrets?.['w1-stitcho']?.includes(STITCHO_REBEL_CACHE.key),stations:(game.world1?.stations||[]).map(s=>({id:s.id,done:s.done}))};},
 kiloAirState(){return {skyRings:(game.world1?.skyRings||[]).map(r=>({...r})),chimes:(game.world1?.airChimes||[]).map(c=>({...c})),effects:(game.kiloAbilityFx||[]).map(f=>({...f}))};},
 roomCast(){return game.enemies.map(e=>({kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,hp:e.hp,max:e.max,miniBoss:!!e.miniBoss,blockedNoticeTick:e._blockNoticeAt,damageWindowRemaining:e.damageWindowRemaining,guardian:e._drummer?{...e._drummer}:null,stitchoBoss:e._glitch?{...e._glitch}:null,chispinBoss:e._titan?{...e._titan}:null,chapterBoss:NEXT_CHAPTERS[e._growthChapter]?{...e[NEXT_CHAPTERS[e._growthChapter].state],hero:e._growthChapter}:null,nacarBoss:e._nacarBoss?{...e._nacarBoss}:null,michiBoss:e._astralCat?{...e._astralCat}:null,dragonBoss:e._dragonBoss?{...e._igneousDragon}:null,role:e.campaignRole||null,persona:e.roomPersona?.name||null}));},
  setUSurprise(on=true){if(game.player)game.player.uSurprise=!!on;},

@@ -5,6 +5,7 @@ export const STITCHO_CHAPTER_BOSS_ID='w1-stitcho-glitch-v1';
 export const STITCHO_CHAPTER_ARENA=Object.freeze({left:8260,right:9320,floor:1134});
 export const STITCHO_RAIL=Object.freeze({id:'w1-stitcho-main-rail-v1',left:3000,right:3320,y:1134});
 export const STITCHO_PRACTICE=Object.freeze({x:750,y:1134,w:32,h:61,safeUntil:920});
+export const STITCHO_REBEL_CACHE=Object.freeze({x:7720,y:1134,key:'w1-stitcho-rebel-note-v1'});
 const RAIL_ENTRY_WIDTH=70;
 const railOf=g=>g?.roomDef?.stitchoRail||STITCHO_RAIL;
 const arenaOf=g=>g?.roomDef?.stitchoArena||STITCHO_CHAPTER_ARENA;
@@ -55,6 +56,15 @@ export function stitchoObjective(g){
  if(s.every(s=>s.done))return {x:Math.round((arena.left+arena.right)/2),y:arena.floor,label:'Núcleo Glitch',action:'La nave está reparada · vence al Núcleo. Esquiva el aviso y aprovecha su recuperación'};
  return null;
 }
+export function stitchoRebelPrompt(g){
+ if(!stitchoChapter(g)||g.world1?.sealed||g.secrets?.['w1-stitcho']?.includes(STITCHO_REBEL_CACHE.key)||!g.player)return null;
+ const p=g.player;return Math.abs(p.x+p.w/2-STITCHO_REBEL_CACHE.x)<100&&Math.abs(p.y+p.h-STITCHO_REBEL_CACHE.y)<100?'E · leer el manifiesto del motor (opcional)':null;
+}
+export function interactStitchoRebelCache(g){
+ if(!stitchoRebelPrompt(g))return false;
+ g.secrets||={};const list=g.secrets['w1-stitcho']||=[];if(list.includes(STITCHO_REBEL_CACHE.key))return false;
+ list.push(STITCHO_REBEL_CACHE.key);g._stitchoRebelNote={title:'MANIFIESTO DEL MOTOR',text:'«Si el crucero es nuestro, también lo es el botón de apagar el pitido.» — Stitcho'};g.save?.();return true;
+}
 export function drawStitchoChapter(ctx,g,cam){
  if(!stitchoChapter(g))return;
  const r=railOf(g),done=stitchoRailDone(g);
@@ -69,6 +79,10 @@ export function drawStitchoChapter(ctx,g,cam){
   drawStitchoPlasmaPractice(ctx,practiceX,STITCHO_PRACTICE.y-cam.y,!!g.world1?.stitchoPlasmaHit);
  }
  if(shipX>-640&&shipX<width+640)drawStitchoStarCruiser(ctx,shipX,shipY,parts,t,reduced);
+ const cacheX=STITCHO_REBEL_CACHE.x-cam.x;
+ if(!g.secrets?.['w1-stitcho']?.includes(STITCHO_REBEL_CACHE.key)&&cacheX>-80&&cacheX<width+80){
+  ctx.save();ctx.fillStyle='#19283a';ctx.strokeStyle='#ff7a8a';ctx.lineWidth=2;ctx.fillRect(cacheX-13,STITCHO_REBEL_CACHE.y-cam.y-28,26,20);ctx.strokeRect(cacheX-13,STITCHO_REBEL_CACHE.y-cam.y-28,26,20);ctx.fillStyle='#ff9baa';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('NO',cacheX,STITCHO_REBEL_CACHE.y-cam.y-14);ctx.restore();
+ }
  if(railScreen.right>-150&&railScreen.left<width+160){
   drawStitchoMaintenanceRail(ctx,railScreen,done,t,rolling,reduced,parts>0);
  }

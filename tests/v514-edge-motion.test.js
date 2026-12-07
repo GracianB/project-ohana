@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createFixedClock } from '../engine/clock.js';
 import { stitchoWelcomeBeat } from '../systems/intro-stitcho-stage.js';
 import { WORLD1_ROOMS } from '../systems/world1-rooms.js';
-import { drawStitchoChapter } from '../systems/stitcho-chapter.js';
+import { drawStitchoChapter, interactStitchoRebelCache, stitchoRebelPrompt, STITCHO_REBEL_CACHE } from '../systems/stitcho-chapter.js';
+import { OWN_EVOLUTION_CINE } from '../systems/evo-cine/presentation.js';
 import { readFileSync } from 'node:fs';
 
 test('V514 selector portrait clock advances through ordinary RAF timestamps',()=>{
@@ -35,4 +36,21 @@ test('V514 Stitcho stage remains wired to the real room encounter and renderer',
  assert.equal(room.stitchoEncounterVersion,607);
  assert.equal(typeof drawStitchoChapter,'function');
  assert.equal(room.stitchoArena.left,12400);
+});
+
+test('Stitcho optional rebel cache saves only a room secret and leaves campaign progress and rewards unchanged',()=>{
+ const g={roomId:'w1-stitcho',roomDef:WORLD1_ROOMS['w1-stitcho'],world1:{sealed:false,stations:[{done:false},{done:false},{done:false}]},player:{x:STITCHO_REBEL_CACHE.x-14,y:1094,w:28,h:40,xp:55},secrets:{},score:0,save(){this.saved=JSON.stringify(this.secrets);}};
+ assert.match(stitchoRebelPrompt(g),/opcional/);assert.equal(interactStitchoRebelCache(g),true);
+ assert.equal(g.saved,JSON.stringify({'w1-stitcho':[STITCHO_REBEL_CACHE.key]}));
+ assert.equal(g.world1.stations.some(s=>s.done),false);assert.equal(g.player.xp,55);assert.equal(g.score,0);
+ assert.equal(stitchoRebelPrompt(g),null);assert.equal(interactStitchoRebelCache(g),false);
+});
+
+test('active Stitcho evolution is routed through family-own and gives its reveal a seam tear',()=>{
+ assert.ok(OWN_EVOLUTION_CINE.stitcho,'the live presentation route must use family-own');
+ assert.equal(OWN_EVOLUTION_CINE.stitcho.evoCinePhase(3.35),'revelacion');
+ const source=readFileSync(new URL('../systems/evo-cine/family-own.js',import.meta.url),'utf8');
+ assert.match(source,/theme\.id==='stitcho'&&!reduced/);assert.match(source,/tear\*\.32/);
+ const route=readFileSync(new URL('../systems/evo-cine/presentation.js',import.meta.url),'utf8');
+ assert.match(route,/\.\.\.FAMILY_OWN_CINE/);
 });

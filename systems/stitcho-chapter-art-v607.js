@@ -473,7 +473,7 @@ export function drawStitchoPartStation(c, s, cam, t=0, reduced=false, carry=null
 export function drawStitchoStarCruiser(c, shipX, shipY, parts=0, t=0, reduced=false){
   const time = reduced ? 0 : t;
   const restored = parts >= 3;
-  const bob = restored ? (reduced ? 0 : Math.sin(time * 0.08) * 3) : 0;
+  const bob = parts ? (reduced ? 0 : Math.sin(time * 0.08) * (2+parts)) : 0;
 
   c.save();
   c.translate(shipX, shipY - 48 + bob);
@@ -510,9 +510,9 @@ export function drawStitchoStarCruiser(c, shipX, shipY, parts=0, t=0, reduced=fa
     }, 2);
     ellipse(c, ex, ey + 10, 8, 4, parts >= 1 ? CYAN : '#162b3a', 0, 1.6);
 
-    if (restored && !reduced) {
+    if (parts && !reduced) {
       c.save();
-      const flameLen = 42 + Math.sin(time * 0.4 + side * 2) * 12;
+      const flameLen = 18 + parts*12 + Math.sin(time * 0.4 + side * 2) * (4+parts*3);
       fill(c, gradient(c, ex - 14, ey + 10, 28, flameLen, 'rgba(179,140,255,0.85)', 'rgba(103,221,255,0.4)', 'rgba(103,221,255,0)'), () => {
         c.moveTo(ex - 8, ey + 10);
         c.quadraticCurveTo(ex - 12, ey + flameLen * 0.6, ex, ey + flameLen);

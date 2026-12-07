@@ -22,6 +22,11 @@ try{
   const data=await page.evaluate(async()=>({room:(await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-stitcho'],workshop:window.__OHANA_E2E.stitchoChapterState()}));
   const act2=await advanceExpeditionControls(page,s,'stitcho',step);if(act2){s=act2;continue;}
   const rail=data.workshop.railDone,done=s.world1.done;
+  if(done===2&&!data.workshop.rebelNote&&Math.abs(s.player.x+s.player.w/2-7720)<110){
+   await page.keyboard.press('e');s=await step(1);
+   assert.equal(await page.evaluate(()=>window.__OHANA_E2E.stitchoChapterState().rebelNote),true,'E reads and persists the optional rebel engine manifesto');
+   continue;
+  }
   let target;
   if(done===1&&!rail)target=s.player.x+s.player.w/2<2930?2940:3380;
   else if(done<3){const part=data.room.seal.stations[done];target=data.workshop.carry!=null?part.target.x:part.x;}
@@ -38,7 +43,7 @@ try{
   if(!resumed&&s.world1.done===2){await page.evaluate(()=>{localStorage.setItem('ohana-resume','1');window.__OHANA_E2E.startWorld1('kilo');});s=await step(600);assert.equal(s.hero,'stitcho');assert.equal(s.world1.done,2);assert.ok(s.xp>=260);resumed=true;await page.locator('#game').focus();}
   if(i%100===0){console.log('STITCHO',JSON.stringify({i,x:s.player.x,y:s.player.y,hp:s.hp,xp:s.xp,evo:s.evo,done:s.world1.done,carry:s.world1.carry,target,boss:foes.find(e=>e.stitchoBoss)?.hp}));await page.screenshot({path:'test-results/v502/stitcho-debug.png'});}
  }
- assert.equal(s.world1.sealed,true);assert.equal(resumed,true);assert.deepEqual([...forms].sort(),[0,1,2,3,4]);assert.deepEqual(errors,[]);
+ assert.equal(s.world1.sealed,true);assert.equal(resumed,true);assert.deepEqual([...forms].sort(),[0,1,2,3,4]);assert.equal(await page.evaluate(()=>window.__OHANA_E2E.stitchoChapterState().rebelNote),true);assert.deepEqual(errors,[]);
  await page.screenshot({path:'test-results/v502/stitcho-complete.png'});
  const mobile=await browser.newContext({storageState:await page.context().storageState(),viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
  const phone=await mobile.newPage();phone.on('pageerror',e=>errors.push(e.message));
