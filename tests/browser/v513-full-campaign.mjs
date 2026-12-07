@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {chromium} from 'playwright';import {startServer} from './server.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
 import {advanceKiloEncounterControls} from './kilo-encounter-controls-v606.mjs';
-import {michiNextPassage,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
+import {michiNextPassage,michiZoneAt,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
 import {playGauntlet} from './gauntlet-controls.mjs';
 const server=await startServer(0);let browser;
 try{
@@ -90,6 +90,7 @@ try{
    const data=await page.evaluate(()=>({next:window.__OHANA_E2E.nextChapterState(),workshop:window.__OHANA_E2E.stitchoChapterState(),fryer:window.__OHANA_E2E.fryerAstralState(),pizza:window.__OHANA_E2E.pizzaChapterState()}));
    const foes=await page.evaluate(()=>window.__OHANA_E2E.roomCast()),boss=foes.find(e=>e.chapterBoss||e.guardian||e.stitchoBoss||e.chispinBoss),b=boss&&(boss.chapterBoss||boss.guardian||boss.stitchoBoss||boss.chispinBoss);
    const p=s.player,station=stations[s.world1.done];
+   if(hero==='cat'){const actualZone=michiZoneAt(michiRoom,p.x+p.w/2,p.y+p.h);if(actualZone)michiZone=actualZone;}
    const michiDefeated=hero==='cat'&&!station
      ?(await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated)):false;
    const michiBoss=hero==='cat'?foes.find(e=>e.michiBoss):null;

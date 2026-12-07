@@ -1,6 +1,6 @@
 import {advanceExpeditionControls} from './expedition-controls-v2.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
-import {michiNextPassage,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
+import {michiNextPassage,michiZoneAt,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
 // Direct chapter entry is the access fixture. All forms, objectives and boss
 // wins in these pilots use physical input, with no position/HP/XP/win setters.
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {chromium} from 'playwright';import {startServer} from './server.mjs';
@@ -50,6 +50,7 @@ try{
   const act2=hero==='cat'?null:await advanceExpeditionControls(page,s,hero,step);
   if(act2){s=act2;continue;}
   const p=s.player,stage=s.world1.done,station=stations[stage];
+  if(hero==='cat'){const actualZone=michiZoneAt(hero==='cat'?WORLD1_ROOMS['w1-cat']:null,p.x+p.w/2,p.y+p.h);if(actualZone)michiZone=actualZone;}
   const michiDefeated=hero==='cat'&&!station
    ?await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated):false;
   const michiBoss=hero==='cat'?boss:null;

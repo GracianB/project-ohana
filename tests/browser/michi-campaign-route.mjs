@@ -19,6 +19,9 @@ export function michiNextPassage(room,source,target,lit=0,sealed=false,echoes=0)
  }
  return null;
 }
+export function michiZoneAt(room,x,floor){
+ return zoneAt(room.michiSanctuary.zones,x,floor);
+}
 export function michiZoneAtArrival(room,passage){
  return zoneAt(room.michiSanctuary.zones,passage.toX,passage.toFloor);
 }
