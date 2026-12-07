@@ -44,6 +44,7 @@ try {
   assert.ok(s.kiloAscension, 'the E2E snapshot must expose ascension progress');
 
   s = await page.evaluate(() => window.__OHANA_E2E.setPlayer(5240, 1080));
+  await page.screenshot({path: 'test-results/v803/kilo-tamborilero-intro.png'});
   await page.clock.runFor(16 * 90);
   s = await state();
   const cast = await page.evaluate(() => window.__OHANA_E2E.roomCast());
@@ -51,6 +52,7 @@ try {
   assert.ok(crab, 'the authored crab miniboss must exist');
   assert.ok(crab.kiloTambor, 'the miniboss must own its own encounter state');
   assert.ok(['intro', 'step', 'warn', 'strike', 'rest'].includes(crab.kiloTambor.phase));
+  if (crab.kiloTambor.phase === 'intro') await page.screenshot({path: 'test-results/v803/kilo-tamborilero-intro.png'});
   await page.screenshot({path: 'test-results/v803/kilo-ascension-miniboss.png'});
 
   // H builds the local compás. L is the authored shield answer.
@@ -58,6 +60,9 @@ try {
     await page.keyboard.press('h');
     await page.clock.runFor(16 * 14);
   }
+  await page.keyboard.press('i');
+  await page.clock.runFor(16 * 2);
+  await page.screenshot({path: 'test-results/v803/kilo-gran-calypso.png'});
   const beforeShield = crab.kiloTambor.shield;
   await page.keyboard.press('l');
   await page.clock.runFor(16 * 12);
