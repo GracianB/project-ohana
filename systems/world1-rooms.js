@@ -2,6 +2,7 @@ import {buildNacarRoom} from './nacar-room.js';
 import {authorMichiSanctuary} from './michi-sanctuary.js';
 import {openChapterPits} from './open-chapter-pits.js';
 import {authorKiloEncounters} from './kilo-encounters-v606.js';
+import {authorKiloAscension} from './kilo-ascension-v803.js';
 import {authorStitchoEncounters} from './stitcho-encounters-v607.js';
 import {authorChispinEncounters} from './chispin-encounters-v608.js';
 import {authorCatEncounters} from './cat-encounters-v609.js';
@@ -229,7 +230,7 @@ export function buildWorld1HeroRoom(hero) {
     }]);
     present.add(kind);
   }
-  if(hero==='kilo') return authorKiloEncounters(composed);
+  if(hero==='kilo') return authorKiloAscension(authorKiloEncounters(composed));
   if(hero==='stitcho') return authorStitchoEncounters(composed);
   if(hero==='chispin') return authorChispinEncounters(composed);
   if(hero==='cat') return authorMichiSanctuary(authorCatEncounters(composed));

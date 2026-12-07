@@ -410,6 +410,10 @@ function trap(dialog,event){
 export function mountAtlasWelcome(el,finish){
   if(el.dataset.atlasWelcome==='true')return;el.dataset.atlasWelcome='true';
   const saved=saveStore.read(),valid=saved&&ROSTER.some(r=>r.id===canonId(saved.id));
+  const savedHero=valid?ROSTER.find(r=>r.id===canonId(saved.id)):null;
+  const savedForm=savedHero?savedHero.forms[Math.max(0,Math.min(4,Number(saved.evo)||0))]:null;
+  const savedSeals=Array.isArray(saved?.world1Seals)?saved.world1Seals.length:0;
+  const resumeCopy=savedHero?`<span class="atlas-resume-copy"><strong>Continuar con ${savedHero.name}</strong><small>${savedForm.name} · ${savedSeals} / ${WORLD1_ORDER.length} sellos</small></span><span class="atlas-resume-arrow" aria-hidden="true">→</span>`:'';
   const constellationStrip=FAMILY_ORBS.map((col,i)=>`<i style="--orb:${col};--i:${i}"></i>`).join('');
   el.className='show ready atlas-welcome';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Ohana · Atlas de Hoku');el.setAttribute('aria-hidden','false');
   document.body.classList.remove('intro-complete');document.body.classList.add('intro-playing');
@@ -422,10 +426,11 @@ export function mountAtlasWelcome(el,finish){
       </div>
       <p class="atlas-eyebrow"><span class="atlas-eyebrow-dot" aria-hidden="true"></span>ISLA HOKU · SANTUARIO ESTELAR</p>
       <h1>OHA<span>NA</span><i>Un lugar al que volver.</i></h1>
-      <p class="atlas-welcome-lead">Elige entre ${ROSTER.length} héroes, despierta cinco formas y recupera los ${WORLD1_ORDER.length} sellos de la isla.</p>
+      <p class="atlas-welcome-lead">Elige entre ${ROSTER.length} héroes, despierta cinco formas y recupera los ${WORLD1_ORDER.length} sellos de la isla.${valid?' Tu historia sigue escrita en el Atlas.':''}</p>
       <div class="atlas-welcome-constellation" aria-hidden="true">${constellationStrip}</div>
+      <div class="atlas-welcome-steps" aria-label="Cómo empieza la aventura"><span><b>01</b> Elige héroe</span><span><b>02</b> Despierta su forma</span><span><b>03</b> Recupera los sellos</span></div>
       <div class="atlas-welcome-actions">
-        ${valid?'<button class="atlas-primary atlas-resume" type="button">Continuar tu historia <span>→</span></button>':''}
+        ${valid?`<button class="atlas-primary atlas-resume" type="button" aria-label="Continuar con ${savedHero.name}, ${savedForm.name}, ${savedSeals} de ${WORLD1_ORDER.length} sellos">${resumeCopy}</button>`:''}
         <button class="${valid?'atlas-secondary':'atlas-primary'} oi-enter" type="button">Preparar aventura <span>→</span></button>
         <button class="atlas-online" type="button">2 jugadores <span>→</span></button>
       </div>
@@ -543,7 +548,8 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   function drawDestinations(destinations,sealCount){
     const panel=$('atlas-destinations');
     const focusedRoom=panel.contains(doc.activeElement)?doc.activeElement.dataset.atlasRoom:null;
-    panel.innerHTML=destinations.map((card,i)=>`<button type="button" class="atlas-destination ${card.room===room?'is-selected':''}" data-atlas-room="${card.room}" aria-pressed="${card.room===room}" ${card.unlocked?'':'aria-disabled="true"'}><span class="atlas-destination-number">${card.final?'✦':String(i+1).padStart(2,'0')}</span><span><strong>${card.roomName}</strong><small>${card.final?(card.unlocked?'Relevo de guardianes antes de Quimera':`Requiere los diez sellos · ${sealCount} / ${WORLD1_ORDER.length}`):card.sealed?'Sello recuperado':card.hero==='nacar'?'Capítulo opcional':`Capítulo de ${card.name}`}</small></span><b aria-hidden="true">${card.final&&!card.unlocked?'◇':card.sealed?'✓':'→'}</b></button>`).join('');
+    const next=destinations.find(card=>card.unlocked&&!card.sealed&&!card.final);
+    panel.innerHTML=destinations.map((card,i)=>`<button type="button" class="atlas-destination ${card.room===room?'is-selected':''} ${card.room===next?.room?'is-next':''}" data-atlas-room="${card.room}" aria-pressed="${card.room===room}" ${card.unlocked?'':'aria-disabled="true"'}><span class="atlas-destination-number">${card.final?'✦':String(i+1).padStart(2,'0')}</span><span><strong>${card.roomName}</strong><small>${card.final?(card.unlocked?'Relevo de guardianes antes de Quimera':`Requiere los diez sellos · ${sealCount} / ${WORLD1_ORDER.length}`):card.sealed?'Sello recuperado':card.hero==='nacar'?'Capítulo opcional':`${card.room===next?.room?'Siguiente parada · ':''}Capítulo de ${card.name}`}</small></span><b aria-hidden="true">${card.final&&!card.unlocked?'◇':card.sealed?'✓':'→'}</b></button>`).join('');
     if(focusedRoom)panel.querySelector(`[data-atlas-room="${focusedRoom}"]`)?.focus({preventScroll:true});
   }
   function drawForms(def,max){
@@ -557,6 +563,8 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     const saved=progress.save;$('atlas-resume').hidden=!(saved&&ROSTER.some(r=>r.id===canonId(saved.id)));
     const def=ROSTER.find(r=>r.id===hero),mastery=masteryOf(hero),max=atlasEarnedForm(hero,progress);
     const destinations=cards(),destination=destinations.find(c=>c.room===room);
+    const next=destinations.find(c=>c.unlocked&&!c.sealed&&!c.final);
+    for(const button of chars.querySelectorAll('.char-card'))button.classList.toggle('is-recommended',button.dataset.id===next?.hero);
     form=Math.min(form,max);host.dataset.hero=hero;host.dataset.final=String(room==='w1-final');host.dataset.world='1';host.dataset.form=String(form);host.dataset.step=String(step);host.style.setProperty('--atlas-accent',def.color);
     for(const button of host.querySelectorAll('[data-atlas-step]')){const active=Number(button.dataset.atlasStep)===step;button.setAttribute('aria-current',active?'step':'false');button.classList.toggle('is-current',active);}
     $('atlas-characters').hidden=step!==0;$('atlas-destinations').hidden=step!==1;$('atlas-forms').hidden=step!==2;
@@ -594,6 +602,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   host.addEventListener('keydown',e=>{
     if(e.target.closest('dialog'))return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();step?move(step-1):onHome?.();return;}
+    if(step===0&&/^[0-9]$/.test(e.key)&&!e.ctrlKey&&!e.altKey&&!e.metaKey){const picked=ROSTER[e.key==='0'?9:Number(e.key)-1];if(picked){e.preventDefault();e.stopImmediatePropagation();choose(picked.id);host.querySelector(`#chars-grid [data-id="${picked.id}"]`)?.focus({preventScroll:true});}return;}
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
       const group=e.target.closest('#chars-grid,#atlas-destinations,#atlas-forms,.atlas-steps');if(!group)return;
       const buttons=[...group.querySelectorAll('button:not([disabled])')],i=buttons.indexOf(e.target.closest('button'));if(i<0)return;

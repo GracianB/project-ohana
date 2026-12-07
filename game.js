@@ -17,6 +17,7 @@ import {drawHudPortrait} from './systems/hud-portrait-v606.js';
 import {combatCoach} from './systems/combat-coach.js';
 import {kiloGrowthWaiting,kiloUnlockedForm} from './systems/kilo-encounters-v606.js';
 import {kiloLessonPrompt} from './systems/kilo-chapter.js';
+import {kiloAscensionPrompt,interactKiloAscension,updateKiloAscension,kiloAscensionDamage,kiloAscensionAfterHit,kiloAscensionHurt,kiloAscensionPowerUsed,updateKiloAscensionFoe,kiloAscensionPresentation,kiloAscensionProgress,drawKiloAscensionWorld,drawKiloAscensionFoe,drawKiloAscensionFx,drawKiloAscensionHud,drawKiloAscensionPlayer} from './systems/kilo-ascension-v803.js';
 import {stitchoGrowthWaiting,stitchoUnlockedForm} from './systems/stitcho-encounters-v607.js';
 import {kiloChapterAbility,interactKiloInstrument} from './systems/world1-play.js';
 import {createAdventureStorage} from './multiplayer/adventure-progress.js';
@@ -463,6 +464,8 @@ if(interactMichiSanctuary(game))return;
 if(game.finalRitualEnabled&&game.finalGauntlet?.phase==='summoning')return;
 if(interactFinalRitual(game))return;
 if(interactNacar(game)||interactKiloInstrument(game)||interactStitchoTrail(game)||interactChispinTrail(game)||interactMichiTrail(game)||interactGrove(game)||portals.tryUse(game.player,game)||interactAdventure(game))return;
+const scoreSheet=interactKiloAscension(game);
+if(scoreSheet){showRoomMessage(scoreSheet.label,scoreSheet.text,{duration:4200});beep('windChime2');return;}
 const garden=interactKiloA1(game);
 if(garden){
  showRoomMessage(garden.name,garden.text,{duration:3600});
@@ -1375,11 +1378,13 @@ if (!e.boss && chispinFoeBlocks(e, p.x + (p.w || 0) / 2, (p.y + (p.h || 0)) < e.
   game.fx.emit(e.x + e.w / 2, e.y + e.h / 3, { color: "#9fe8ff", count: 5, size: 2, up: 0.8, life: 10 });
 }
 const healthBefore=e.hp;
+d = kiloAscensionDamage(game, e, d, 'H');
 damageEnemy(e, d);
 const applied=Math.max(0,healthBefore-e.hp);
 if(!applied){showBlockedHit(game,e);return;}
 d=applied;
 if(e.hp<healthBefore)recordKiloHit(game,'H',p._swing);
+kiloAscensionAfterHit(game,e,{source:'H',damage:d,crit});
 registerBossPunish(e);
 const face = p.facing || 1;
 e.vx = shieldBlock ? 0 : face * (e.boss ? 3 : 8) * push;
@@ -1596,7 +1601,7 @@ if(absorbMichiGardenHit(game,amount))return;
 const diffMul = readCombatDifficulty(game.roomId).damage;
 amount = Magic.onHurt(game, Passives.onHurt(game, amount)) * diffMul;
 if (!(amount > 0)) return;
-const beforeDamage=p.health;damagePlayer(p, amount);p._hurtAt=t;p.hurtFlash=18;
+const beforeDamage=p.health;damagePlayer(p, amount);p._hurtAt=t;p.hurtFlash=18;kiloAscensionHurt(game,Math.max(0,beforeDamage-p.health));
 game.combatReport||={hits:0,damage:0};game.combatReport.hits++;game.combatReport.damage+=Math.max(0,beforeDamage-p.health);
 resetPlayerLocomotion(p);if(p._kiloFlightMode==='solar')stopKiloFlight(p);
 p.invuln = 42;
@@ -2203,6 +2208,7 @@ else if (michiTrailPrompt(game))setPrompt(michiTrailPrompt(game),true);
 else if (grovePrompt(game))setPrompt(grovePrompt(game),true);
 else if (portals.prompt) setPrompt(portals.prompt, true);
 else if (adventurePrompt(game)) setPrompt(adventurePrompt(game),true);
+else if (kiloAscensionPrompt(game)) setPrompt(kiloAscensionPrompt(game),true);
 else if (kiloA1Prompt(game)) setPrompt(kiloA1Prompt(game),true);
 else if (finalRitualInteractionPrompt(game)) setPrompt(finalRitualInteractionPrompt(game),true);
 else if (p.x > game.worldW - 90 && r.doors.right) setPrompt(r.world1 && !world1CanLeave(game,"right") ? "SELLO DORMIDO · " + (r.fusionBoss ? "vence a la Quimera" : r.hero===WORLD1_ORDER.at(-1)&&!world1SealsComplete(game.world1Seals)?"reúne los diez sellos":"despierta el sello de la sala") : "ESTE · sigue andando", true);
@@ -2508,6 +2514,7 @@ if(updatePizzaBoss(e,game,hurtPlayer)){resolveEnemyContact(e);continue;}
 if(updateYomiBoss(e,game,hurtPlayer)){resolveEnemyContact(e);continue;}
 if(updateCuernoBoss(e,game,hurtPlayer)){resolveEnemyContact(e);continue;}
 if(updateGroveGuardian(e,game,hurtPlayer)){resolveEnemyContact(e);continue;}
+if(updateKiloAscensionFoe(e,game)){resolveEnemyContact(e);continue;}
 if(updateCampaignEnemy(e,game,hurtPlayer)){resolveEnemyContact(e);continue;}
 // Sleep suppresses only decisions and locomotion, preserving contact and deaths.
 const cuernoSleeping = !e.boss && e.sleep > 0;
@@ -3405,7 +3412,7 @@ drawWorld1(ctx,game,game.cam,t);if(game.roomDef?.world1)drawWorld1Collect(ctx,ga
 const realmTerrain={kilo:{id:'kilo-grove-a1',groundTop:'#91bf69',ground:'#705441',edge:'#e6cb81',platOutline:'#28364c'},frita:{id:'frita-market',groundTop:'#e5cfa5',ground:'#9c8492',edge:'#f7e8c4'},yomi:{id:'yomi-observatory',groundTop:'#d7e6de',ground:'#8ca7af',edge:'#e8f4eb'},pizza:{id:'pizza-harbor',groundTop:'#eacba5',ground:'#b09179',edge:'#fff0cd'},dino:{id:'fossil-valley',groundTop:'#d9deb9',ground:'#90a48a',edge:'#eff1ce'},cat:{id:'lunar-garden',groundTop:'#e4d5e4',ground:'#a598ab',edge:'#f3e6e5'},cuerno:{id:'prism-grove',groundTop:'#cbdca9',ground:'#93a684',edge:'#edf1cb'},dragon:{id:'ember-forge',groundTop:'#e4c4a4',ground:'#9c8070',edge:'#f5dbb3'}}[game.roomDef?.hero];
 const heroTerrain=game.roomDef?.fusionBoss?{...world,id:'quimera-sanctum',groundTop:'#465568',ground:'#10172a',edge:'#9aadb4',platOutline:'#14263e'}:realmTerrain?{...world,...realmTerrain}:game.roomDef?.hero==='stitcho'?{...world,id:'dock',groundTop:'#e2c6a0',ground:'#a78f77',edge:'#efe0b9',platOutline:'#466577'}:game.roomDef?.hero==='chispin'?{...world,id:'sanctuary',groundTop:'#f1e5ca',ground:'#a3b8bf',edge:'#fff3d8',platOutline:'#5a788e'}:world;
 if(!game.roomDef?.michiSanctuary)game.terrainStats=drawTerrain(ctx, game.platforms, {...heroTerrain,chapterHero:game.roomDef?.composition?game.roomDef.hero:null}, game.cam, t,{width:camW(),height:camH()});
-drawKiloA1(ctx,game,game.cam,t,camW(),camH());
+drawKiloA1(ctx,game,game.cam,t,camW(),camH());drawKiloAscensionWorld(ctx,game,game.cam,t);
 if(game.roomDef?.kiloChapter&&!game.roomDef?.composition){ctx.save();ctx.strokeStyle='#273329';ctx.lineWidth=2;for(const pl of game.platforms){if(pl.h>24||!visibleForRender(pl,game.cam,viewportW,viewportH))continue;const px=pl.x-game.cam.x,py=pl.y-game.cam.y;ctx.fillStyle='#e0c67f';ctx.fillRect(px,py,pl.w,5);ctx.strokeRect(px,py,pl.w,pl.h);}ctx.restore();}
 if(game.michiTrail)drawMichicornioPlatformTrim(ctx,game.platforms,game.cam,t,viewportW,game.reduceMotion||reduceMotion);
 }
@@ -3466,7 +3473,8 @@ for (const e of game.enemies) {
     if(!bespoke)drawEnemy(ctx,e,game.cam,t,{reduceMotion:game.reduceMotion||reduceMotion});
     if(game.stitchoTrail)drawStitchoEnemyAccent(ctx,e,game.cam,t,game.reduceMotion||reduceMotion);
   }
-  if(!e.gauntletBoss)drawChapterBossHud(ctx,e,game.cam,viewportW);
+  drawKiloAscensionFoe(ctx,e,game.cam,t);
+if(!e.gauntletBoss)drawChapterBossHud(ctx,e,game.cam,viewportW);
   if(e._fusionBoss){}
   else if(e._stitchoBoss)drawStitchoBossSignals(ctx,e,game.cam,t,game.reduceMotion||reduceMotion);
   else if(e._chispinBoss)drawChispinBossSignals(ctx,e,game.cam,t,game.reduceMotion||reduceMotion);
@@ -3499,6 +3507,7 @@ const peerCombatFresh=onlineCoop.hasFreshCombat(game);
 if(game.onlineAdventure&&game.coopAuthority===false&&game.roomId==='w1-final')for(const shot of game.coopFinalShots||[])if(shot.life>0)drawGauntletProjectile(ctx,shot,game.cam,t,game.reduceMotion||reduceMotion);
 for (const pr of game.projectiles) if ((!peerCombatFresh || pr.owner === "player") && visibleForRender(pr,game.cam,viewportW,viewportH)) {if(!drawGauntletProjectile(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion)&&!drawClaroProjectile(ctx,pr,game.cam))drawProjectile(ctx, pr, game.cam, t);}
 for (const b of game.bolts) if (visibleForRender(b,game.cam,viewportW,viewportH)) drawBolt(ctx, b, game.cam, t);
+drawKiloAscensionFx(ctx,game,game.cam,t);
 for (const s of game.slashes || []) drawSlash(ctx, s, game.cam);
 onlineCoop.render(ctx, game, t);
 game.fx.render(ctx, game.cam, { width: viewportW, height: viewportH }); game.combatFx?.render(ctx, game.cam, game.reduceMotion || reduceMotion); game.nums.render(ctx, game.cam, game.reduceMotion || reduceMotion);
@@ -3538,6 +3547,7 @@ if (pv && (pv.scale < 0.99 || pv.alpha < 0.99)) {
   drawCharacter(ctx, game.player, game.cam, t, {reduceMotion:game.reduceMotion});
 }
 }
+if(!game.player.dead)drawKiloAscensionPlayer(ctx,game.player,game.cam,t,game);
 if(!game.player.dead)drawMemoryAura(ctx,game,game.cam,t);
 if (!game.player.dead) drawKiloFritaInteractions(ctx, game, game.cam, t, drawCharacter, ROSTER);
 if (!game.player.dead) drawCuernoPlay(ctx, game, t, drawCharacter, ROSTER);
@@ -3657,6 +3667,8 @@ if(game.boss?._fusionBoss&&!game.world1Boss&&!world1CineActive(game))drawFusionB
 if(game.world1Boss)drawWorld1BossOverlay(ctx,game,viewW,viewH,t);
 drawGauntletHud(ctx,game,viewW,viewH);
 drawGuardianCard(ctx,kiloGuardianPresentation(game),viewW,viewH);
+drawGuardianCard(ctx,kiloAscensionPresentation(game),viewW,viewH);
+drawKiloAscensionHud(ctx,game,viewW,viewH);
 if(world1CineActive(game))drawWorld1Cine(ctx,game,viewW,viewH,t,{drawActor:w1CineActor});
 drawRelicCinema(ctx,game,viewW,viewH,drawCharacter);
 }
@@ -3676,6 +3688,7 @@ if(!useAbility(game, index)){
   return;
 }
 if(messageManager.current?.key?.startsWith("power-block:"))dismissNotifications();
+kiloAscensionPowerUsed(game,index);
 dispatchEvent(new CustomEvent("ohana-power-used",{detail:{key:status.def.key}}));
 void onlineCoop.signal(game, "action", {
 action: "ability",
@@ -3992,7 +4005,7 @@ tickWorldSummon();
 if (!canAct()) return;
 updateCampaignExploration(game);
 updateKiloGrove(game);updateStitchoTrail(game,hurtPlayer);updateChispinTrail(game,hurtPlayer);updateMichiTrail(game,hurtPlayer);updateDragonTrail(game,hurtPlayer);updateDinoTrail(game,hurtPlayer);updateFritaTrail(game,hurtPlayer);updatePizzaTrail(game,hurtPlayer);updateYomiTrail(game,hurtPlayer);updateCuernoTrail(game,hurtPlayer);
-updateQuimeraArena(game);updatePlayer();updateKiloA1(game);
+updateQuimeraArena(game);updatePlayer();updateKiloA1(game);updateKiloAscension(game,(e,dmg)=>damageEnemy(e,dmg));
 updateRoomAlbum(game);updateHeroCollection(game);updateWorld1(game,hurtPlayer);if(game.roomDef?.world1)updateWorld1Collect(game);
 if(game.world1Boss&&game.roomId==="w1-final"){const ev=updateWorld1BossDirector(game);if(ev==="defeated")playWorld1Cine(game,"bossDefeat");}
 if(game.relicScene)return;
@@ -4400,7 +4413,7 @@ companionActorState(){const a=game._evolutionAttacks?.guest;return a?{x:a.x,y:a.
 chispinChapterState(){return {gates:[0,1,2].map(i=>({state:chispinGateState(game,i),until:game.world1?.chispinSilenced?.[i]||0})),tick:game.world1?.tick,lastAbility:game._lastAbilityId};},
 stitchoChapterState(){return {move:game.player?._abilMove,carry:game.world1?.carry,railDone:!!game.secrets?.['w1-stitcho']?.includes('w1-stitcho-main-rail-v1'),stations:(game.world1?.stations||[]).map(s=>({id:s.id,done:s.done}))};},
 kiloAirState(){return {skyRings:(game.world1?.skyRings||[]).map(r=>({...r})),chimes:(game.world1?.airChimes||[]).map(c=>({...c})),effects:(game.kiloAbilityFx||[]).map(f=>({...f}))};},
-roomCast(){return game.enemies.map(e=>({kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,hp:e.hp,max:e.max,miniBoss:!!e.miniBoss,blockedNoticeTick:e._blockNoticeAt,damageWindowRemaining:e.damageWindowRemaining,guardian:e._drummer?{...e._drummer}:null,stitchoBoss:e._glitch?{...e._glitch}:null,chispinBoss:e._titan?{...e._titan}:null,chapterBoss:NEXT_CHAPTERS[e._growthChapter]?{...e[NEXT_CHAPTERS[e._growthChapter].state],hero:e._growthChapter}:null,nacarBoss:e._nacarBoss?{...e._nacarBoss}:null,michiBoss:e._astralCat?{...e._astralCat}:null,dragonBoss:e._dragonBoss?{...e._igneousDragon}:null,role:e.campaignRole||null,persona:e.roomPersona?.name||null}));},
+roomCast(){return game.enemies.map(e=>({kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,hp:e.hp,max:e.max,miniBoss:!!e.miniBoss,blockedNoticeTick:e._blockNoticeAt,damageWindowRemaining:e.damageWindowRemaining,kiloTambor:e._kiloTambor?{...e._kiloTambor}:null,guardian:e._drummer?{...e._drummer}:null,stitchoBoss:e._glitch?{...e._glitch}:null,chispinBoss:e._titan?{...e._titan}:null,chapterBoss:NEXT_CHAPTERS[e._growthChapter]?{...e[NEXT_CHAPTERS[e._growthChapter].state],hero:e._growthChapter}:null,nacarBoss:e._nacarBoss?{...e._nacarBoss}:null,michiBoss:e._astralCat?{...e._astralCat}:null,dragonBoss:e._dragonBoss?{...e._igneousDragon}:null,role:e.campaignRole||null,persona:e.roomPersona?.name||null}));},
  setUSurprise(on=true){if(game.player)game.player.uSurprise=!!on;},
  selectUPartner(hero,ally){storeUPartnerChoice(localStorage,hero,ally);if(game.player?.id===hero){switchUPartner(game.player,ally);game.player.uSurprise=false;}},
 foeBoxes() {
@@ -4448,6 +4461,7 @@ state() {
     // Read-only campaign snapshots: no grant, bypass, or victory injection.
     world1: world1Snapshot(game),
     kiloInstruments:game.roomDef?.kiloEncounterVersion?game.world1?.stations.map(s=>({id:s.id,name:s.name,x:s.x,y:s.y,done:s.done,tones:s.tones||0,threatened:!!s.threatened})):null,
+    kiloAscension:kiloAscensionProgress(game),
     world1Won: !!game.world1Won,
     combatReport:{...(game.combatReport||{hits:0,damage:0})},
     world1Seals: [...(game.world1Seals || [])],
