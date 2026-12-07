@@ -166,6 +166,7 @@ function state(g) {
     minibossSeen: false,
     minibossBanner: 0,
     waves: [],
+    lOrbit: null,
     echo: 0,
     airWave: 0,
     breakFlash: 0,
@@ -260,10 +261,13 @@ export function kiloAscensionPowerUsed(g, index) {
     p._kiloFlightT = Math.max(p._kiloFlightT || 0, (p._kiloFlightT || 0) + 45);
     if (kiloAscensionProgress(g).scrolls >= 2) p._kiloFlightT += 30;
   } else if (index === 2) {
-    s.waves.push({x: c.x, y: c.feet - 8, r: 24, max: 228, life: 22, dmg: 30, color: '#9be8ff', hit: new Set(), source: 'L', breaksShield: true});
-    g.shake = Math.min(10, (g.shake || 0) + 2);
-    g.fx?.emit?.(c.x, c.feet - 8, {color: '#9be8ff', count: 12, size: 3, star: true, life: 20});
-    breakMinibossShield(g, 280);
+    // Eight frames of readable wind-up, then a short, rotating diapasón orbit.
+    // The target is selected at cast and followed only during the wind-up.
+    const candidates = (g.enemies || []).filter(e => e && e.hp > 0 && !e.dying);
+    candidates.sort((a, b) => Math.hypot(a.x + a.w / 2 - c.x, a.y + a.h / 2 - c.y) - Math.hypot(b.x + b.w / 2 - c.x, b.y + b.h / 2 - c.y));
+    const target = candidates.find(e => Math.hypot(e.x + e.w / 2 - c.x, e.y + e.h / 2 - c.y) <= 280) || null;
+    s.lOrbit = {age: 0, windup: 8, life: 30, target, x: target ? target.x + target.w / 2 : c.x + (p.facing || 1) * 92, y: target ? target.y + target.h / 2 : c.y};
+    g.nums?.add?.(c.x, c.y - 34, 'DIAPASÓN · ¡GIRA!', '#9be8ff', false);
   } else if (index === 4) {
     const big = s.combo >= 2 || s.finisherReady;
     s.iCine = big ? 42 : 30;
@@ -628,6 +632,25 @@ export function updateKiloAscension(g, hitEnemy = null) {
       addProjectile(g, {kind: 'note', x: c.x, y: c.y - 4, vx: (p.facing || 1) * 4.4, vy: -2.8, r: 12, bounces: 0, maxB: 1, hit: new Set(), dmg: 12, color: '#ffd36a', rot: 0, life: 100, age: 0, home: true});
     }
   }
+  if (s.lOrbit) {
+    const l = s.lOrbit;
+    l.age++;
+    const p = g.player, c = playerCenter(p);
+    if (l.age <= l.windup && l.target && l.target.hp > 0 && !l.target.dying) {
+      const tx = l.target.x + l.target.w / 2, ty = l.target.y + l.target.h / 2;
+      // Fair tracking: ease toward the live target during the 8-frame tell only.
+      l.x += clamp(tx - l.x, -10, 10) * .55;
+      l.y += clamp(ty - l.y, -8, 8) * .55;
+    }
+    if (l.age === l.windup) {
+      s.waves.push({x: l.x, y: l.y, r: 18, max: 174, life: 18, dmg: 30, color: '#9be8ff', hit: new Set(), source: 'L', breaksShield: true});
+      g.shake = Math.min(10, (g.shake || 0) + (g.reduceMotion ? 1 : 2));
+      g.fx?.emit?.(l.x, l.y, {color: '#9be8ff', count: g.reduceMotion ? 6 : 12, size: 3, star: true, life: 20});
+      breakMinibossShield(g, 280);
+    }
+    l.orbitX = c.x; l.orbitY = c.y - 8;
+    if (l.age >= l.windup + l.life) s.lOrbit = null;
+  }
   for (let i = s.waves.length - 1; i >= 0; i--) {
     const w = s.waves[i];
     w.life--;
@@ -937,6 +960,25 @@ export function drawKiloAscensionFx(ctx, g, cam, t) {
     ctx.globalAlpha = alpha * .15;
     ctx.fillStyle = w.color;
     ctx.fill();
+    ctx.restore();
+  }
+  const l = s.lOrbit;
+  if (l) {
+    const reduce = !!g.reduceMotion;
+    const phase = reduce ? 0 : l.age * .34;
+    const radius = 27 + (l.age <= l.windup ? l.age * 1.8 : Math.sin(l.age * .6) * 3);
+    const cx = (l.orbitX ?? playerCenter(g.player).x) - cam.x;
+    const cy = (l.orbitY ?? playerCenter(g.player).y) - cam.y;
+    ctx.save();
+    ctx.globalAlpha = l.age <= l.windup ? .38 + .06 * l.age : .9;
+    ctx.strokeStyle = '#9be8ff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(cx, cy, radius, radius * .62, phase * .35, phase, phase + TAU * .86); ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const a = phase + i * TAU / 3;
+      const ox = cx + Math.cos(a) * radius, oy = cy + Math.sin(a) * radius * .62;
+      ctx.fillStyle = i === 0 ? '#fff0a8' : '#9be8ff';
+      ctx.beginPath(); ctx.arc(ox, oy, i === 0 ? 5 : 3.5, 0, TAU); ctx.fill();
+    }
     ctx.restore();
   }
   for (let i = 0; i < 10; i++) {

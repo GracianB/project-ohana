@@ -724,7 +724,7 @@ const PRECACHE_REVISIONS = {
   "systems/stitcho-encounters-v607.js": "f0125181f2d285ae32fee03f435ad4120a51c02a",
   "systems/hud-portrait-v606.js": "f05800678591f7c5b1cabd9b8f2f90de6ad9e6e6",
   "systems/kilo-encounters-v606.js": "818df44cd27404e0d8f9c93b6d60c8abd89b8f1b",
-  "systems/kilo-ascension-v803.js": "3709d4af3bfabee9801075512ca84d5ddbc6281c",
+  "systems/kilo-ascension-v803.js": "c822e970f83ad7be51d4d3ffc169c7851f9424f7",
   "systems/kilo-chapter-art-v606.js": "2eede59a55e00fb92be1b5f793a435f4c1b5d889",
   "caprichos.css": "7d395b7b53c6b2ca31f553eb5c65d33a4126c916",
   "systems/field-guide.js": "733a89a4b205f1ec5fb56b3a7f1cf5a6161439b0",

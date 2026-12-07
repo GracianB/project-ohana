@@ -65,7 +65,12 @@ try {
   await page.screenshot({path: 'test-results/v803/kilo-gran-calypso.png'});
   const beforeShield = crab.kiloTambor.shield;
   await page.keyboard.press('l');
-  await page.clock.runFor(16 * 12);
+  await page.clock.runFor(16 * 4);
+  const duringL = await page.evaluate(() => window.__OHANA_E2E.roomCast());
+  const crabDuringL = duringL.find(e => e.persona === 'Cangrejo Tamborilero');
+  assert.equal(crabDuringL.kiloTambor.shield, beforeShield, 'L must telegraph/orbit before resolving its shield hit');
+  await page.screenshot({path: 'test-results/v803/kilo-l-orbit.png'});
+  await page.clock.runFor(16 * 10);
   const after = await page.evaluate(() => window.__OHANA_E2E.roomCast());
   const crabAfter = after.find(e => e.persona === 'Cangrejo Tamborilero');
   assert.ok(crabAfter.kiloTambor.shield <= beforeShield, 'L must interact with the shield');

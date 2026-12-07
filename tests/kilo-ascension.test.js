@@ -127,6 +127,8 @@ test('V803 L and I break the two shield arcs and expose the opening', () => {
   updateKiloAscensionFoe(e, g);
   g.player.x = e.x + 10;
   kiloAscensionPowerUsed(g, 2);
+  assert.equal(e._kiloTambor.shield, 2, 'L gives a short telegraph before its shield strike');
+  for (let i = 0; i < 8; i++) { g.t++; updateKiloAscension(g); }
   assert.equal(e._kiloTambor.shield, 1);
   assert.ok(e._kiloTambor.breakFlash > 0);
   kiloAscensionPowerUsed(g, 4);
