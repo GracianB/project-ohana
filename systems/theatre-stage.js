@@ -69,7 +69,7 @@ export function drawTheatreStage(ctx,W,H,hero='kilo',t=0,{opening=false,reduceMo
   }
   ctx.restore();
  }
- ctx.save();for(let i=0;i<13;i++){const at=reduceMotion?0:t;const x=((i*173+at*.11)%(W+80))-40,y=H*(.18+(i%5)*.11)+Math.sin(at*.012+i)*6;ctx.globalAlpha=.17;oval(ctx,x,y,3,1.2,i%3?'#fff0bf':'#b9f2d1',i*.7);}ctx.restore();
+ ctx.save();for(let i=0;i<13;i++){const at=reduceMotion?t*.15:t;const x=((i*173+at*.11)%(W+80))-40,y=H*(.18+(i%5)*.11)+Math.sin(at*.012+i)*6;ctx.globalAlpha=.17;oval(ctx,x,y,3,1.2,i%3?'#fff0bf':'#b9f2d1',i*.7);}ctx.restore();
 }
 export function openingCastSpot(id,W,H,direction=null){
  const compact=W<760;

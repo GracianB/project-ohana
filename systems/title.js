@@ -89,10 +89,11 @@ let selectedId = "kilo";
 let tick = 0;
 let raf = 0;
 let portraitCanvases = [];
-// Center character keeps 24fps; side previews refresh only when needed.
+// The selected hero refreshes at 30fps; side previews refresh only when needed.
 let portraitResizeObserver = null;
 const SIDE_PREVIEW_INTERVAL_MS = 190;
-const portraitClock = createFixedClock({ stepMs: 1000 / 20, maxSteps: 1 });
+// 30 fps keeps selector portraits visibly fluid while bounding catch-up after a stalled frame.
+const portraitClock = createFixedClock({ stepMs: 1000 / 30, maxSteps: 1 });
 
 const HERO_SHOWCASE = Object.freeze({
 kilo:    ["idle","victory","idle"],

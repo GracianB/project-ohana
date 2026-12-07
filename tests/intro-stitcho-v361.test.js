@@ -85,13 +85,15 @@ test("V361 egg paws stay tiny; F2 spikes, F3 visor and F4 cosmic rings remain fo
  assert.match(art,/pose\.move === "chaos"/);
 });
 
-test("V361 reduced-motion, damage and the real J/K/L/U never inherit welcome gestures",()=>{
+test("V361 reduced motion keeps only low-amplitude breathing; damage and J/K/L/U never inherit welcome gestures",()=>{
  for(const t of [0,.42,1.27,3.7,5.72,8.45,12.2,13.9,NaN,Infinity]){
   const beat=stitchoWelcomeBeat(t,true);
   assert.equal(beat.phase,"idle");
   for(const name of ["dragon","chase","yomi","dino"])assert.equal(beat[name],0);
   const r=stitchoWelcomeRig({state:"idle",stitchoWelcome:beat},4);
-  assert.equal(r.active,false);assert.equal(r.torsoX,1);assert.equal(r.torsoY,1);
+  assert.equal(r.active,true);
+  assert.ok(Math.abs(r.torsoX-1)<=.0024);assert.ok(Math.abs(r.torsoY-1)<=.0016);
+  assert.equal(r.armA,0);assert.equal(r.armB,0);assert.equal(r.tail,0);
  }
  for(const state of ["run","jump","fall","glide","attack","cast","wall","hurt","dead","victory"]){
   const r=stitchoWelcomeRig({state,stitchoWelcome:stitchoWelcomeBeat(3.7)},4);

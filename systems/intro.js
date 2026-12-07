@@ -790,8 +790,12 @@ export function playTitleIntro(options = {}) {
     const by=clamp((spot?.foot??L.H*.48)-L.heroH*1.08,bubbleHeight+18,L.H-170);
     dialogue.style.left="";dialogue.style.top="";
     if(isE2E)for(const row of window.__OHANA_WELCOME_CAST_AUDIT||[])row.visible=false;
+    // Reduced motion preserves a very slow idle clock (15%), not a frozen cast.
+    // Reproducible E2E frames keep their deliberate static timestamp.
+    const frozenE2E=isE2E&&frozenSceneTime!==null;
+    const visualClock=frozenE2E?0:storyTime;
     ctx.save();ctx.clearRect(0,0,L.W,L.H);
-    drawTheatreStage(ctx,L.W,L.H,direction?.hero||"kilo",reduce?0:storyTime*60,{opening:true,reduceMotion:reduce});
+    drawTheatreStage(ctx,L.W,L.H,direction?.hero||"kilo",visualClock*60,{opening:true,reduceMotion:reduce});
     // Their own tiny island: real enemy renderers, no AI, collision or campaign state.
     if(direction){
       const ex=L.W*.18,ey=L.H*(L.W<760?.54:.78)+24,r=Math.min(90,Math.max(40,L.W*.07));
@@ -799,10 +803,10 @@ export function playTitleIntro(options = {}) {
       // Enemies appear for their dialogue instead of forming another static row.
       if(['avispa','cangrejo'].includes(direction.line?.speaker)) {
         const foe=stageEnemies.find(e=>e.kind===direction.line.speaker);
-        if(foe){ctx.save();ctx.translate(ex,ey-24);ctx.scale(.9,.9);drawEnemy(ctx,foe,{x:0,y:0},reduce?0:storyTime*60);ctx.restore();}
+        if(foe){ctx.save();ctx.translate(ex,ey-24);ctx.scale(.9,.9);drawEnemy(ctx,foe,{x:0,y:0},reduce?visualClock*9:storyTime*60);ctx.restore();}
       }
     }
-    scene(reduce?0.7:(frozenSceneTime ?? direction.sceneTime),L,direction);
+    scene(reduce?(frozenE2E?0.7:visualClock*.15):(frozenSceneTime ?? direction.sceneTime),L,direction);
     if(stageTouch){
       const age=performance.now()/1000-stageTouch.at;
       if(age>1.6||age<0)stageTouch=null;

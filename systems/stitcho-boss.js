@@ -4,7 +4,7 @@ import {STITCHO_CHAPTER_BOSS_ID} from './stitcho-chapter.js';
 
 export const STITCHO_BOSS_ID='hub-stitcho-glitch-v1';
 export const STITCHO_BOSS=Object.freeze({hp:480,left:3120,right:3990,floor:1134});
-const PATTERNS=Object.freeze(['sweep','charge','cross','meteor']);
+const PATTERNS=Object.freeze(['sweep','charge','cross','meteor','seam']);
 export function createStitchoBoss(makeFoe,rng=()=>.5,options={}){
   const arena=Object.freeze({...STITCHO_BOSS,...options.arena});
   const roomId=options.roomId||'hub';
@@ -52,11 +52,14 @@ export function updateStitchoBoss(e,g,hurt){
   else if(--b.clock<=0){b.phase='attack';b.clock=b.attack===1?28:18;b.burst=0;}
  }else if(b.phase==='attack'){
   e.lunge=b.clock;
-  const wave=(direction,speed=5,vy=0)=>{if((g.projectiles?.length||0)<130)g.projectiles.push({x:e.x+e.w/2,y:e.y+e.h-34,w:19,h:19,vx:direction*speed,vy,life:140,dmg:b.tier===3?18:13,owner:'enemy',shape:'orb',color:'#7de6fd'});};
+  const wave=(direction,speed=5,vy=0,stitch=false)=>{if((g.projectiles?.length||0)<130)g.projectiles.push({x:e.x+e.w/2,y:e.y+e.h-34,w:19,h:19,vx:direction*speed,vy,life:140,dmg:b.tier===3?18:13,owner:'enemy',shape:'orb',color:stitch?'#ffcf70':'#7de6fd',seamStitch:stitch});};
   if(!b.burst){
    if(b.attack===0){wave(b.aim,6);if(b.tier>1)wave(-b.aim,4);}
    if(b.attack===2){wave(-1,4.2,-1);wave(1,4.2,-1);if(b.tier===3){wave(-1,6);wave(1,6);}}
    if(b.attack===3){wave(-1,3,-7);wave(1,3,-7);wave(b.aim,5,-5);}
+   // Two low, parallel stitch-plasma pulses: a deliberate jump check with a
+   // generous telegraph, not a new hitbox or change to player controls.
+   if(b.attack===4){wave(b.aim,4.2,0,true);wave(b.aim,4.2,0,true);const seam=g.projectiles[g.projectiles.length-1];if(seam)seam.x-=b.aim*30;}
    b.burst=1;
   }
   if(b.attack===1){
@@ -65,7 +68,7 @@ export function updateStitchoBoss(e,g,hurt){
    if(Math.abs(dx)<(e.w+p.w)/2&&Math.abs(p.y+p.h/2-e.y-e.h/2)<(p.h+e.h)/2)
      hurt?.(b.tier===3?22:16,'EMBESTIDA GLITCH');
   }
-  if(--b.clock<=0){b.phase='rest';b.clock=b.tier===3?37:72;b.openDuration=b.clock;b.attack=(b.attack+1)%PATTERNS.length;b.exposed=true;}
+  if(--b.clock<=0){b.phase='rest';b.clock=b.tier===3?37:72;b.openDuration=b.clock;b.attack=(b.attack+1)%(e._stitchoChapter?PATTERNS.length:4);b.exposed=true;}
  }
  if(!b.exposed&&(e.flash||0)>0)g.fx?.emit?.(e.x+e.w/2,e.y+e.h*.45,{color:'#67ddff',count:3,size:2,life:10});
  e.stun=Math.min(e.stun||0,2);
@@ -118,6 +121,9 @@ export function drawStitchoBossSignals(ctx,e,cam,t=0,reduced=false){
     const cx2=x+b.aim*i*65;
     ctx.moveTo(cx2-b.aim*8,floor-13);ctx.lineTo(cx2,floor-8);ctx.lineTo(cx2-b.aim*8,floor-3);
    }
+  }else if(b.attack===4){
+   ctx.moveTo(x-300,floor-9);ctx.lineTo(x+300,floor-9);
+   for(let i=-4;i<=4;i++){const sx=x+i*58;ctx.moveTo(sx-8,floor-16);ctx.lineTo(sx,floor-8);ctx.lineTo(sx+8,floor-16);}
   }else{
    for(let i=-1;i<=1;i++){
     const xx=x+i*135;ctx.moveTo(xx,floor-280);ctx.lineTo(xx,floor);
@@ -126,7 +132,7 @@ export function drawStitchoBossSignals(ctx,e,cam,t=0,reduced=false){
   }
   ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle='#fff5c5';ctx.font='bold 13px sans-serif';
-  ctx.fillText(['SALTA EL PULSO','ESQUIVA LA CARGA','DOBLE ONDA','LLUVIA DE CIRCUITOS'][b.attack],x,y-84);
+  ctx.fillText(['SALTA EL PULSO','ESQUIVA LA CARGA','DOBLE ONDA','LLUVIA DE CIRCUITOS','SALTA LOS DOS PULSOS · RESPONDE AL NÚCLEO'][b.attack],x,y-84);
  }
  if(open&&e._stitchoChapter){
   const fraction=Math.max(0,Math.min(1,b.clock/(b.openDuration||1)));
@@ -203,6 +209,17 @@ export function drawStitchoBossBody(ctx,e,cam,t=0,reduced=false){
  const irisColor=rest?'#69f0ae':phase===3?'#ff1744':phase===2?'#d500f9':'#e9ffff';
  ctx.fillStyle=irisColor;ctx.beginPath();ctx.ellipse(0,-5,8,10,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(0,-5,3.5,4.5,0,0,Math.PI*2);ctx.fill();
+
+ // Stitcho seam-plasma charge stitches animate in the body, while the
+ // reduced-motion view keeps a clear static seam rather than pulsing.
+ if(b.attack===4&&(warning||active)){
+  const stitchShift=active&&!reduced?Math.sin(time*.35)*7:0;
+  ctx.strokeStyle=active?'#ffde8a':'#b9efff';ctx.lineWidth=active?3:2;
+  ctx.setLineDash(active?[]:[5,5]);ctx.beginPath();
+  ctx.moveTo(-39,-2+stitchShift);ctx.lineTo(-25,7-stitchShift);ctx.lineTo(-11,-2+stitchShift);
+  ctx.moveTo(11,-2+stitchShift);ctx.lineTo(25,7-stitchShift);ctx.lineTo(39,-2+stitchShift);
+  ctx.stroke();ctx.setLineDash([]);
+ }
 
  // Vulnerability Opening Aura in Rest Window
  if(rest){

@@ -60,12 +60,16 @@ test("V354 audit: ten directors have stable clocks and no NaN across 14 seconds"
  }
 });
 
-test("V354 audit: reduced motion is genuinely still in every performance",()=>{
+test("V354 audit: reduced motion suppresses acting; Stitcho may keep only bounded idle breathing",()=>{
  for(const [id,director] of CAST){
   const base=director(0,true);
   for(const t of [.5,3.5,6.25,8.55,12.75]){
    const b=director(t,true);
-   assert.deepEqual(b,base,id+" reduced mode must not accidentally animate stage features");
+   if(id==="stitcho"){
+    const {breath,...baseStill}=base,{breath:currentBreath,...currentStill}=b;
+    assert.deepEqual(currentStill,baseStill,id+" reduced mode must suppress all acting");
+    assert.ok(currentBreath>=.465&&currentBreath<=.535,id+" breathing stays within 7% of neutral");
+   }else assert.deepEqual(b,base,id+" reduced mode must not accidentally animate stage features");
    assert.equal(b.phase,"idle",id+" never drives automatic sudden acting");
    assert.equal(b.reduced,true,id+" includes a reduced-motion gate");
   }

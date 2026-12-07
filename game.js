@@ -56,6 +56,7 @@ import {enterKiloGrove,updateKiloGrove,drawKiloGrove,groveAbility,interactGrove,
 import {drawIslandLandmarks} from "./worlds/island-landmarks.js";
 import {enterStitchoTrail,interactStitchoTrail,stitchoTrailPrompt,updateStitchoTrail,drawStitchoTrail,stitchoTrailSnapshot,stitchoAbility} from './systems/stitcho-trail.js';
 import {createStitchoBoss,updateStitchoBoss,drawStitchoBossSignals,drawStitchoBossBody,drawStitchoEnemyAccent,STITCHO_BOSS_ID} from './systems/stitcho-boss.js';
+import {drawStitchoSeamPulse} from './systems/stitcho-chapter-art-v607.js';
 import {createStitchoRoom} from "./systems/stitcho-room.js";
 import {drawStitchoArchipelago} from "./worlds/stitcho-archipelago.js";
 import {createChispinRoom} from "./systems/chispin-room.js";
@@ -3497,7 +3498,7 @@ Passives.draw(ctx, game, t);
 // touches performance.now() repeatedly, without changing synchronization.
 const peerCombatFresh=onlineCoop.hasFreshCombat(game);
 if(game.onlineAdventure&&game.coopAuthority===false&&game.roomId==='w1-final')for(const shot of game.coopFinalShots||[])if(shot.life>0)drawGauntletProjectile(ctx,shot,game.cam,t,game.reduceMotion||reduceMotion);
-for (const pr of game.projectiles) if ((!peerCombatFresh || pr.owner === "player") && visibleForRender(pr,game.cam,viewportW,viewportH)) {if(!drawGauntletProjectile(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion)&&!drawClaroProjectile(ctx,pr,game.cam))drawProjectile(ctx, pr, game.cam, t);}
+for (const pr of game.projectiles) if ((!peerCombatFresh || pr.owner === "player") && visibleForRender(pr,game.cam,viewportW,viewportH)) {if(!drawStitchoSeamPulse(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion)&&!drawGauntletProjectile(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion)&&!drawClaroProjectile(ctx,pr,game.cam))drawProjectile(ctx, pr, game.cam, t);}
 for (const b of game.bolts) if (visibleForRender(b,game.cam,viewportW,viewportH)) drawBolt(ctx, b, game.cam, t);
 for (const s of game.slashes || []) drawSlash(ctx, s, game.cam);
 onlineCoop.render(ctx, game, t);

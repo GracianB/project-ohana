@@ -666,8 +666,12 @@ export function stitchoWelcomeRig(pose={},form=0){
  const inert={active:false,lean:0,head:0,armA:0,armB:0,legA:0,legB:0,
   bendA:0,bendB:0,lift:0,tail:0,antenna:0,torsoX:1,torsoY:1,
   ear:0,look:0,cheer:0};
- if(!w||w.reduced||pose.reduceMotion||(pose.state||'idle')!=='idle')
-  return inert;
+ if(!w||pose.reduceMotion||(pose.state||'idle')!=='idle') return inert;
+ if(w.reduced){
+  const breath=Number.isFinite(w.breath)?Math.max(.465,Math.min(.535,w.breath)):.5;
+  const delta=(breath-.5)*2;
+  return {...inert,active:true,torsoX:1+delta*.018,torsoY:1-delta*.012};
+ }
  const n=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const scout=n(w.scout),taunt=n(w.taunt),curl=n(w.curl),
   shock=n(w.shock),swagger=n(w.swagger);

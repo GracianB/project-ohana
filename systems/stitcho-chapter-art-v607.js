@@ -618,6 +618,18 @@ export function drawStitchoPlasmaPractice(c,x,y,hit){
   c.restore();
 }
 
+// Núcleo Glitch: proyectil de la nueva costura de plasma. La línea cosida es
+// estática en movimiento reducido; el halo animado solo acompaña al modo normal.
+export function drawStitchoSeamPulse(c,p,cam,t=0,reduced=false){
+ if(!p?.seamStitch)return false;
+ const x=p.x+p.w/2-cam.x,y=p.y+p.h/2-cam.y,phase=reduced?0:t*.18;
+ c.save();c.lineCap='round';
+ if(!reduced){c.globalAlpha=.32+.16*Math.sin(phase);c.strokeStyle='#ffb74d';c.lineWidth=9;c.beginPath();c.moveTo(x-19,y);c.lineTo(x+19,y);c.stroke();}
+ c.strokeStyle='#fff1b8';c.lineWidth=2.4;c.beginPath();c.moveTo(x-14,y);c.lineTo(x-7,y-5);c.lineTo(x,y+5);c.lineTo(x+7,y-5);c.lineTo(x+14,y);c.stroke();
+ ellipse(c,x,y,3.5,3.5,'#ffb74d',0,0);
+ c.restore();return true;
+}
+
 export function drawStitchoMaintenanceRail(c, rail, done, t=0, rolling=false, reduced=false, enabled=true){
   const time = reduced ? 0 : t;
   const left = rail.left, right = rail.right, y = rail.y, w = right - left;

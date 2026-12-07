@@ -26,7 +26,7 @@ export function stitchoWelcomeBeat(seconds,reducedMotion=false){
  const breath=(1+Math.sin(t*TAU*4/14))*.5;
  if(reducedMotion)return Object.freeze({
   phase:"idle",scout:0,taunt:0,curl:0,shock:0,swagger:0,
-  breath:.5,dragon:0,chase:0,yomi:0,dino:0,antenna:0,tail:0,glow:.16,reduced:true
+  breath:.5+Math.sin(t*TAU*.35)*.035,dragon:0,chase:0,yomi:0,dino:0,antenna:0,tail:0,glow:.16,reduced:true
  });
  const scout=pulse(t,...STITCHO_WELCOME_BEATS.scout);
  const taunt=pulse(t,...STITCHO_WELCOME_BEATS.taunt);

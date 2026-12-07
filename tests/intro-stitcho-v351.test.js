@@ -21,7 +21,7 @@ test("V351 five Stitcho alien comedy acts and exact deterministic fourteen-secon
  }
 });
 
-test("V351 reduced motion is stationary and never emits front effects",()=>{
+test("V351 reduced motion keeps only tiny idle breathing and never emits welcome gestures or front effects",()=>{
  for(const t of [0,.42,.86,1.27,1.97,2.68,14,NaN,Infinity]){
   const b=stitchoWelcomeBeat(t,true);
   assert.equal(b.phase,"idle");assert.equal(b.reduced,true);
@@ -29,8 +29,9 @@ test("V351 reduced motion is stationary and never emits front effects",()=>{
    assert.equal(b[key],0);
   for(let form=0;form<5;form++){
    const rig=stitchoWelcomeRig({state:"idle",stitchoWelcome:b},form);
-   assert.equal(rig.active,false);
-   assert.equal(rig.head,0);assert.equal(rig.lift,0);assert.equal(rig.tail,0);
+   assert.equal(rig.active,true,"subtle breathing keeps the intro from looking frozen");
+   assert.ok(Math.abs(rig.head)<=.0024);assert.ok(Math.abs(rig.lift)<=.0456);
+   assert.equal(rig.tail,0);assert.equal(rig.armA,0);assert.equal(rig.armB,0);
   }
  }
 });

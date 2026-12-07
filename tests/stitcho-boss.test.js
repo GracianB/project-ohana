@@ -18,7 +18,7 @@ test('Glitch Core is an authored 480 HP, 3-phase persistent solo miniboss',()=>{
  assert.equal(e._stitchoBoss,true);assert.equal(e.miniBoss,true);
  assert.equal(e.kind,'cangrejo','use a non-molting base for real permanent defeats');
 });
-test('four telegraphed attack patterns cycle with real rest windows and bounded projectiles',()=>{
+test('four legacy telegraphed attack patterns cycle with real rest windows and bounded projectiles',()=>{
  const {e,g}=fixture(),patterns=new Set();let warnings=0,rests=0,strikes=0;
  for(let i=0;i<1500;i++){
   updateStitchoBoss(e,g,()=>{});
@@ -74,7 +74,7 @@ test('chapter Glitch keeps its own arena, persistent ID and room through all pat
   assert.ok(e.x>=8260&&e.x+e.w<=9320,'cannot snap back into the legacy hub');
   assert.equal(e.y+e.h,1134);
  }
- assert.deepEqual([...patterns].sort(),[0,1,2,3]);
+ assert.deepEqual([...patterns].sort(),[0,1,2,3,4]);
  const legacy=fixture().e;
  assert.equal(legacy.roomId,'hub');assert.equal(legacy._encounterSaveId,STITCHO_BOSS_ID);
  assert.deepEqual(legacy._stitchoArena,STITCHO_BOSS);
