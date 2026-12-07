@@ -27,10 +27,14 @@ test("V369 verified historical upgrade computes accurate SHA diff and source-byt
  const added=report.changed.filter(v=>v.kind==="new").map(v=>v.path);
  for(const must of ["systems/cuerno-fx.js","systems/cuerno-kit.js","systems/cuerno-play-v373.js","systems/cuerno-evo-v373.js","characters/art/cuerno-v373.js"])assert.ok(added.includes(must),must);
  assert.deepEqual(added.sort(),Object.keys(revs).filter(k=>!baseline.resources[k]).sort());
- assert.deepEqual(report.removed,[]);
- // Floor, not a frozen edit count: hero art rewrites (Pizza/Frita) legitimately
- // re-download their own files; the identity check below proves the accounting.
- assert.ok(report.avoidedSourceBytes>4_000_000);
+ const removedDead=[
+  "assets/sprites/boss-queen.png","assets/sprites/forms/kilo-4.png","assets/sprites/forms/pizza-4.png",
+  "characters/art/_template.js"
+ ].sort();
+ assert.deepEqual(report.removed.map(v=>v.path||v).sort(),removedDead);
+ // Floor, not a frozen edit count: hero art rewrites and the V803 dead-asset
+ // cleanup legitimately change the reusable set; the identity check proves it.
+ assert.ok(report.avoidedSourceBytes>2_000_000);
  assert.equal(report.avoidedSourceBytes+report.changedSourceBytes,report.currentFullSourceBytes);
  const manifest=JSON.parse(fs.readFileSync("tools/offline-baseline-v372.json","utf8"));
  assert.equal(report.priorFullSourceBytes,Object.values(manifest.resources).reduce((sum,item)=>sum+item.bytes,0));

@@ -116,7 +116,7 @@ try {
     }
     assert.deepEqual(errors,[],name+': browser exceptions');
     assert.deepEqual(external,[],name+': unexpected external dependency');
-    console.log(`PASS local experience ${name}: 50 forms, pause buffers, zero idle UI writes, fonts and offline gameplay`);
+    console.log(`PASS local experience ${name}: 60 forms, pause buffers, zero idle UI writes, fonts and offline gameplay`);
     await context.close();
   }
 } finally {

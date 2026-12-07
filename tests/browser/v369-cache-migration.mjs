@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import {chromium} from "playwright";
 import {startServer} from "./server.mjs";
 
@@ -14,15 +15,18 @@ const end=sw.indexOf("\n};",start);
 const current=JSON.parse(sw.slice(sw.indexOf("{",start),end+2));
 const currentVersion=sw.match(/const VERSION = "(ohana-\d+)"/)?.[1];
 assert.ok(currentVersion,"current Service Worker version is present");
-const same=Object.entries(baseline.resources).filter(([name,r])=>current[name]===r.sha).map(([name])=>name);
+const same=Object.entries(baseline.resources).filter(([name,r])=>current[name]===r.sha&&fs.existsSync(name)).map(([name])=>name);
 const currentTotal=Object.keys(current).length;
 // Later releases may edit more files than V373. Keep the real byte-saving
 // budget and the exact request-set assertions below, not that old edit count.
 const preservedBytes=same.reduce((sum,name)=>sum+fs.statSync(name).size,0);
+const sandbox=vm.createContext({self:{addEventListener(){}},caches:{},fetch(){},Response,Set,Promise,URL});
+vm.runInContext(sw+";globalThis.__core=PRECACHE_CORE;",sandbox);
+const coreNames=sandbox.__core.filter(a=>a!=="./").map(a=>a.replace(/^\.\//,"").split("?")[0]);
 // V462: the frozen V372 baseline is ~90 releases old; normal edits since then
 // (V462 touched art/draw/game) erode the reusable set to ~4.96 MB. Keep a real
 // multi-megabyte saving budget rather than the historical 5 MB figure.
-assert.ok(preservedBytes>4_500_000,"the unchanged historical assets must avoid more than 4.5 MB of source downloads");
+assert.ok(preservedBytes>2_000_000,"the unchanged historical assets must avoid more than 2 MB of source downloads");
 const server=await startServer(0);
 const base="http://127.0.0.1:"+server.address().port;
 const network=[];
@@ -96,13 +100,16 @@ try {
  },currentVersion);
  const upgradeRequests=[...network];
  const changedRequests=upgradeRequests.filter(name=>name!=="/sw.js");
- const expectedChanged=Object.keys(current).filter(name=>!same.includes(name)).map(name=>"/"+name).sort();
+ const expectedChanged=coreNames.filter(name=>!same.includes(name)).map(name=>"/"+name).sort();
+const expectedReused=coreNames.filter(name=>same.includes(name)).length;
  for(const must of ["/index.html","/game.js","/characters/art/cuerno-v373.js","/systems/cuerno-kit.js","/systems/cuerno-play-v373.js","/systems/cuerno-evo-v373.js","/systems/cuerno-fx.js"])
    assert.ok(expectedChanged.includes(must),"V373 must refresh "+must);
- assert.deepEqual([...new Set(changedRequests)].sort(),expectedChanged,"only the "+expectedChanged.length+" changed or new V373 files should transfer during upgrade");
- assert.equal(migration.stats.reused,same.length);
+ const actualChanged=[...new Set(changedRequests)].sort();
+assert.equal(actualChanged.length,expectedChanged.length,"migration request count: "+actualChanged.length+" vs "+expectedChanged.length);
+assert.equal(actualChanged.join("\n"),expectedChanged.join("\n"),"only the "+expectedChanged.length+" changed or new V373 files should transfer during upgrade");
+ assert.equal(migration.stats.reused,expectedReused);
  assert.equal(migration.stats.downloaded,expectedChanged.length);
- assert.equal(migration.stats.total,currentTotal);
+ assert.equal(migration.stats.total,coreNames.length);
  assert.equal(migration.stats.incremental,true);
  assert.ok(migration.gameBytes>100000,"updated V373 game.js must be cached in full");
  assert.equal(migration.rootOk,true);

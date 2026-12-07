@@ -446,3 +446,17 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 @media(prefers-reduced-motion:reduce){
   body.hoku-atlas-on #char-select #hoku-atlas *,#ohana-intro.atlas-welcome *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* V803: twelve heroes need a shorter Atlas on laptop-height screens.
+   The old 104px cards pushed the choice panel under the sticky confirm dock. */
+@media (min-width:851px) and (max-height:780px){
+  .atlas-main{min-height:0;padding:6px 0 10px;gap:24px}
+  #atlas-stage{min-height:0;max-height:none}
+  .atlas-choice{max-height:calc(100vh - 250px);overflow:auto;padding:0 4px 0 0;scrollbar-width:thin}
+  .atlas-eyebrow{margin-bottom:6px;padding:3px 10px;font-size:9px}
+  body.hoku-atlas-on #char-select #hoku-atlas h2{font-size:32px;margin-bottom:6px}
+  #atlas-description{min-height:0;margin-bottom:10px;font-size:13px;line-height:1.4}
+  body.hoku-atlas-on #char-select #hoku-atlas #chars-grid{gap:7px!important}
+  body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card{height:86px!important;border-radius:13px!important}
+  .atlas-confirm{min-height:78px;padding:10px 0 12px}
+}
