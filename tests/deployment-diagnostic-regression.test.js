@@ -10,11 +10,12 @@ const original = '<a id="btn-coop" class="cta ghost" href="https://project-ohana
 const transformed = "<a class='cta ghost' href='https://project-ohana-multiplayer.netlify.app/multiplayer' id='btn-coop' title='El mismo OHANA original, ahora con dos jugadores'>";
 const mock = `
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 globalThis.fetch = async (input) => {
  const path = new URL(input).pathname.slice(1);
  const mode = process.env.OHANA_DIAGNOSTIC_FIXTURE;
  if (mode === "http-error" && path === "game.js") return new Response("unavailable",{status:503});
- let bytes = await readFile(new URL(path, "file://" + process.cwd() + "/"));
+ let bytes = await readFile(resolve(process.cwd(), path));
  if (mode === "html-diff" && path === "index.html") bytes = Buffer.from("<html>different</html>");
  if (mode === "code-diff" && path === "game.js") bytes = Buffer.from("different");
  if (mode === "known-transform" && path === "index.html") bytes = Buffer.from(${JSON.stringify(transformed)});
