@@ -107,7 +107,7 @@ try{
    }else if(node){
     const dy=node.y-(p.y+p.h/2),ndx=node.x-p.x-p.w/2;
     catNodeJump=(dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps))||
-     (p.grounded&&Math.abs(ndx)<180);
+     ((p.grounded||p.jumps<p.maxJumps)&&Math.abs(ndx)<180);
    }
   }
   const dx=target-p.x-p.w/2;let jumpHeld=false;
