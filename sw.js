@@ -1,4 +1,4 @@
-const VERSION = "ohana-802";
+const VERSION = "ohana-803";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -117,10 +117,6 @@ const PRECACHE = [
   "./systems/pizza-encounters-v615.js?v=" + VERSION,
   "./systems/yomi-chapter-art-v616.js?v=" + VERSION,
   "./systems/yomi-encounters-v616.js?v=" + VERSION,
-  "./systems/yomi-chapter-art-v617.js?v=" + VERSION,
-  "./systems/yomi-encounters-v617.js?v=" + VERSION,
-  "./systems/yomi-boss-v617.js?v=" + VERSION,
-  "./systems/yomi-trail-v617.js?v=" + VERSION,
   "./systems/chispin-chapter-art-v608.js?v=" + VERSION,
   "./systems/chispin-encounters-v608.js?v=" + VERSION,
   "./systems/stitcho-chapter-art-v607.js?v=" + VERSION,
@@ -279,7 +275,6 @@ const PRECACHE = [
   "./systems/chispa-effects.js?v=" + VERSION,
   "./systems/chispa-kit.js?v=" + VERSION,
   "./systems/chispa-stagecraft.js?v=" + VERSION,
-  "./systems/evo-cine/chispa-presentation.js?v=" + VERSION,
   "./systems/evo-cine/presentation.js?v=" + VERSION,
   "./worlds/scenic-backdrops.js?v=" + VERSION,
   "./play-interface.css?v=" + VERSION,
@@ -325,7 +320,6 @@ const PRECACHE = [
   "./v101-milestones.css?v=" + VERSION,
   "./v106-memory-museum.css?v=" + VERSION,
   "./game.js?v=" + VERSION,
-  "./characters/art/_template.js?v=" + VERSION,
   "./characters/art/cat.js?v=" + VERSION,
   "./characters/ten-action-acting.js?v=" + VERSION,
   "./previews/animation-lab.html?v=" + VERSION,
@@ -536,15 +530,76 @@ const PRECACHE = [
   "./assets/sprites/bodies/cuerno-jump.svg?v=" + VERSION,
   "./assets/sprites/bodies/cuerno-atk.svg?v=" + VERSION,
   "./assets/sprites/forms/kilo-0.png?v=" + VERSION,
-  "./assets/sprites/forms/kilo-4.png?v=" + VERSION,
   "./assets/sprites/forms/pizza-0.png?v=" + VERSION,
-  "./assets/sprites/forms/pizza-4.png?v=" + VERSION,
   "./assets/sprites/forms/cat-0.png?v=" + VERSION,
   "./assets/sprites/forms/cat-4.png?v=" + VERSION,
   "./assets/sprites/forms/yomi-0.png?v=" + VERSION,
-  "./assets/sprites/forms/yomi-4.png?v=" + VERSION,
-  "./assets/sprites/boss-queen.png?v=" + VERSION
+  "./assets/sprites/forms/yomi-4.png?v=" + VERSION
 ];
+// V803: the full manifest above remains the source of truth for offline
+// upgrades and audits. Only this boot graph is fetched during install, so a
+// first visit no longer downloads every chapter and every sprite. Everything
+// else is cached on demand by the fetch handler below.
+const CORE_JS_EXCLUDED = new Set([
+  "characters/art/chispa-sprite.js",
+  "characters/art/chispa.js",
+  "characters/art/chispin-boss.js",
+  "multiplayer.js",
+  "multiplayer/adventure-retry.js",
+  "multiplayer/entry-route.js",
+  "multiplayer/entry.js",
+  "multiplayer/lobby-ux.js",
+  "multiplayer/match-rules-v604.js",
+  "multiplayer/mission.js",
+  "multiplayer/versus-client.js",
+  "systems/atrium-interact.js",
+  "systems/cuerno-v93-metamorphosis.js",
+  "systems/dino-ultimate-film.js",
+  "systems/ending-duo.js",
+  "systems/ending.js",
+  "systems/evo-cine/chispin.js",
+  "systems/evo-cine/cuerno.js",
+  "systems/evo-cine/dino.js",
+  "systems/evo-cine/dragon.js",
+  "systems/evo-cine/family-own.js",
+  "systems/evo-cine/frita.js",
+  "systems/evo-cine/kilo.js",
+  "systems/evo-cine/michi-stage.js",
+  "systems/evo-cine/michi.js",
+  "systems/evo-cine/pizza.js",
+  "systems/evo-cine/presentation.js",
+  "systems/evo-cine/real-actor.js",
+  "systems/evo-cine/stitcho.js",
+  "systems/evo-cine/yomi.js",
+  "systems/evo-cinema.js",
+  "systems/evolution-timing.js",
+  "systems/family-camp.js",
+  "systems/family-islands.js",
+  "systems/field-guide.js",
+  "systems/michi-field-manual.js",
+  "systems/jump-audit.js",
+  "systems/michi-field-manual.js",
+  "systems/supreme-cinema.js",
+  "systems/supreme-storyboards.js",
+  "systems/title-fx.js",
+  "systems/v100-family-choreography.js"
+]);
+const CORE_EXTRA = new Set([
+  "systems/field-guide.js",
+  "systems/michi-field-manual.js",
+  "assets/sprites/vfx-slash.png",
+  "assets/sprites/vfx-flame.png",
+  "assets/sprites/vfx-note.png",
+  "assets/sprites/guardians/quimera-head-ohana.webp"
+]);
+const PRECACHE_CORE = PRECACHE.filter((asset) => {
+  const path = asset.slice(2).split("?", 1)[0];
+  if (!path) return true;
+  if (CORE_EXTRA.has(path)) return true;
+  if (path.endsWith(".js")) return !CORE_JS_EXCLUDED.has(path);
+  return /\.(?:css|html|woff2?|svg|json)$/i.test(path);
+});
+
 
 // Exact Git blob IDs, not timestamps: unchanged assets are safe to reuse across
 // versions. Generated from committed source files; the release gate verifies
@@ -620,7 +675,7 @@ const PRECACHE_REVISIONS = {
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "a0a0b1203883dd6316e09ab3d7c6a70730c8dbb0",
   "systems/hoku-atlas-model.js": "43a9455fc619f88e4475e9dfc5710d4d804e748a",
-  "hoku-atlas.css": "0ef238b023cd00c5eccd3a906dcbc67fae442075",
+  "hoku-atlas.css": "e0e07233032882680b3129a3d25c0f8c744bb45e",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -662,10 +717,6 @@ const PRECACHE_REVISIONS = {
   "systems/pizza-encounters-v615.js": "5a09ad8ce8fa54c23f54c4255c982f806fcdd1c8",
   "systems/yomi-chapter-art-v616.js": "c01f0a6d15c044d5932987505b58c41d5917e34b",
   "systems/yomi-encounters-v616.js": "5a6986055bf752e9ba5075340f2cc88ee3c1e4db",
-  "systems/yomi-chapter-art-v617.js": "f5cfa2777ed3893ae5d5476a110c1d3c30c5cf57",
-  "systems/yomi-encounters-v617.js": "9fb1cdf0094bfbeb047987734ba5ad42d7e90781",
-  "systems/yomi-boss-v617.js": "50b1ec8af7329d3ef7a9ffe2d0b680f99a08178c",
-  "systems/yomi-trail-v617.js": "ba58988bc1724f982db8c2df60416db5a9f926e9",
   "systems/chispin-chapter-art-v608.js": "7782f0375b6e2aef3d272b7c251ea670a922f39a",
   "systems/chispin-encounters-v608.js": "14bee555a4edaa14f059fb2bb5a8a594d7402b3e",
   "systems/stitcho-chapter-art-v607.js": "569978d23d16d670873393727782868c59a26fdc",
@@ -821,7 +872,6 @@ const PRECACHE_REVISIONS = {
   "systems/chispa-effects.js": "33e0138e60c0b7ca6db003446c6a0e6d7d6125a3",
   "systems/chispa-kit.js": "019c4395fa807c81f9c6afabbe6c4219f18bcb62",
   "systems/chispa-stagecraft.js": "5703e13ad0c86fe26bbb9a52dfb5ba979f15bbdf",
-  "systems/evo-cine/chispa-presentation.js": "3781241661873684d648d8063aa3e4a94dd251b1",
   "systems/evo-cine/presentation.js": "429a80699803c40e7383f2f1dece8bc86ba75f05",
   "worlds/scenic-backdrops.js": "61c27883173a7a5959f95ca710ac192ea6e7c5ae",
   "play-interface.css": "8eb54e0a761c65895cb65f89f577e53b6ac1f663",
@@ -839,7 +889,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "f4e38bbd79c52baa3fb5b8c4b7d931c2ab9abd07",
+  "index.html": "886aae56b35ad4c11dce904ce2abb9c3fbb022eb",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -853,7 +903,7 @@ const PRECACHE_REVISIONS = {
   "atrium-interact.css": "d7da49b1a7d2c0d5ac3bef25d5ba8fd79e86ea5b",
   "hud.css": "1ac3258d9acc9b2d0887ad37a4c0f15a4f175bf3",
   "evo.css": "132220ace77530b5c4e976e03f43addfef22d343",
-  "ending.css": "f35cef5b26eb235b74c048435d5cbf06204827f5",
+  "ending.css": "a9294064323aa8ad9ffb068bc319ece8019dd7c3",
   "intro.css": "381966d3992981d9fe065bb0ef827ddda9bc6c63",
   "demo.css": "44b745dbace004886fc317f8c9ea0a654cd37de2",
   "experience.css": "b091139825feb6be1a678f3ba5ebd77f2bb29306",
@@ -866,7 +916,6 @@ const PRECACHE_REVISIONS = {
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
   "game.js": "e80a7974a50e4ba56cb9f2de3f1a86df63ec5284",
-  "characters/art/_template.js": "3b988ab8c3f7b71c3b6cc83358acea551572e58f",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",
   "previews/animation-lab.html": "d12d4213dc7952102701c8ea5741f41523de105e",
@@ -1077,14 +1126,11 @@ const PRECACHE_REVISIONS = {
   "assets/sprites/bodies/cuerno-jump.svg": "7f3307b5ea02d6ede8d1c37e27e32275e7b5080a",
   "assets/sprites/bodies/cuerno-atk.svg": "20ac9419be1e3a9c8293670a310810cfd04b1ab6",
   "assets/sprites/forms/kilo-0.png": "cb3cbc49a2a3704a7eae33cd3725caf3f4a67b18",
-  "assets/sprites/forms/kilo-4.png": "cdda4c84ea921d89a175e451b38f552b4ddf9f14",
   "assets/sprites/forms/pizza-0.png": "71f4560b9cf590d2d899e020dcff20df1da5482e",
-  "assets/sprites/forms/pizza-4.png": "88a1acdec38521e3335f74316cfb60ec7f713dda",
   "assets/sprites/forms/cat-0.png": "e86ac2c2eb47ee20310cf25a504fb0a19109bace",
   "assets/sprites/forms/cat-4.png": "798687a48289d5282fc1fcc1e2482f910de89f33",
   "assets/sprites/forms/yomi-0.png": "4638db96f86599be2e710c15d253974958fe291e",
-  "assets/sprites/forms/yomi-4.png": "ca3291ea61481948429594c2902b6db8cdbe229d",
-  "assets/sprites/boss-queen.png": "df621d3e67969bc84df44cf2ab04173184ce29e3"
+  "assets/sprites/forms/yomi-4.png": "ca3291ea61481948429594c2902b6db8cdbe229d"
 };
 const REVISION_METADATA = "./.ohana-revisions.json";
 const INSTALL_STATS = "./.ohana-install-stats.json";
@@ -1114,7 +1160,7 @@ async function installOfflineRelease() {
 
   // A directory navigation and index.html are identical on GitHub Pages:
   // cache the exact same response at both URLs, using one network transfer.
-  const work=PRECACHE.filter(asset=>asset!=="./")
+  const work=PRECACHE_CORE.filter(asset=>asset!=="./")
     .sort((a,b)=>Number(PRIORITY_ASSETS.has(b))-Number(PRIORITY_ASSETS.has(a)));
   let cursor=0;
   let reused=0;

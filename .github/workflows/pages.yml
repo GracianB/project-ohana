@@ -13,14 +13,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # PRs are tested with the full Chromium, visual and release suite in
-  # quality.yml. Deploying the *same merged code* must not re-run hundreds of
-  # screenshots: the duplicate run used to time out and prevent publication.
-  # Revalidate committed code, offline SHA manifest and critical invariants.
+  # PRs run the full Chromium, visual and release suite in quality.yml.
+  # Deployment revalidates the merged commit and adds a focused native-startup
+  # smoke, without repeating the hundreds of screenshots that used to time out.
   verify-release:
     name: Release · unit tests and offline integrity
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,6 +34,10 @@ jobs:
         run: npm test
       - name: Validate release assets and content-addressed offline cache
         run: npm run release:check
+      - name: Install Chromium for the published smoke
+        run: npx playwright install chromium
+      - name: Browser smoke · native startup and local chapter
+        run: npm run test:browser:startup && npm run test:browser:local
 
   deploy:
     needs: verify-release

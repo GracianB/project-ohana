@@ -120,6 +120,23 @@ for (const file of runtimeFiles) {
 }
 if (jsPrecache.size !== runtimeFiles.length) errors.push("precache JS y runtime no tienen cardinalidad idéntica");
 
+// V803: the first install must stay small. PRECACHE remains the complete
+// offline manifest; PRECACHE_CORE is the boot graph actually downloaded.
+const excludedBlock = sw.slice(sw.indexOf("const CORE_JS_EXCLUDED = new Set(["), sw.indexOf("]);", sw.indexOf("const CORE_JS_EXCLUDED = new Set([")));
+const coreExcluded = new Set([...excludedBlock.matchAll(/"([^"]+\.js)"/g)].map((match) => match[1]));
+const extraBlock = sw.slice(sw.indexOf("const CORE_EXTRA = new Set(["), sw.indexOf("]);", sw.indexOf("const CORE_EXTRA = new Set([")));
+const coreExtra = new Set([...extraBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]));
+const coreEntries = precacheEntries
+  .map((value) => value.split(/[?#]/, 1)[0])
+  .filter((value) => value && value !== ".")
+  .filter((value) => coreExtra.has(value) || (value.endsWith(".js") ? !coreExcluded.has(value) : /\.(?:css|html|woff2?|svg|json)$/i.test(value)));
+const coreBytes = coreEntries.reduce((total, file) => total + (fs.existsSync("./" + file) ? fs.statSync("./" + file).size : 0), 0);
+if (coreBytes >= 5 * 1024 * 1024) errors.push("V803: núcleo offline de " + (coreBytes / 1048576).toFixed(2) + " MB (límite 5 MB)");
+for (const required of ["index.html", "game.js", "style.css", "fonts.css"]) {
+  if (!coreEntries.includes(required)) errors.push("V803: falta " + required + " en el núcleo offline");
+}
+if (!sw.includes('const work=PRECACHE_CORE.filter(asset=>asset!=="./")')) errors.push("V803: install no usa PRECACHE_CORE");
+
 const referencedAssets = [...new Set(
   precacheEntries.map((value) => value.split(/[?#]/, 1)[0]).filter((value) => value && value !== ".")
 )];
@@ -171,6 +188,7 @@ console.log("[OHANA] RELEASE GATE PASS");
 console.log(" - cache: " + swVersion);
 console.log(" - " + activeCharacters + " personajes / " + formsPerCharacter + " formas / " + roomCount + " salas");
 console.log(" - " + runtimeFiles.length + " módulos JS runtime precacheados");
+console.log(" - núcleo offline: " + coreEntries.length + " recursos · " + (coreBytes / 1048576).toFixed(2) + " MB");
 console.log(" - JS fuente (informativo, sin techo): " + runtimeJsBytes + " bytes");
 console.log(" - " + referencedAssets.length + " recursos precacheados existentes");
 console.log(" - scripts: test + test:browser + test:browser:multiplayer + release:check");

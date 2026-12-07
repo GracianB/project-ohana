@@ -36,7 +36,7 @@ try{
  const button=page.locator('#world1-cine-next');
  await button.waitFor({state:'visible'});
  await page.waitForFunction(()=>document.querySelector('#world1-cine-next')?.getAttribute('aria-disabled')==='false');
- assert.match(await page.locator('#world1-cine-controls p').innerText(),/braseros/);
+ assert.match(await page.locator('#world1-cine-controls p').innerText(),/brasero/);
  const before=await page.evaluate(()=>window.__OHANA_E2E.state());
  await page.keyboard.press('j');await page.keyboard.down('d');
  await page.evaluate(()=>window.__OHANA_E2E.step(25));
@@ -69,7 +69,7 @@ try{
  }
 
  const skip=page.locator('#world1-cine-skip');
- for(const [hero,lesson,input] of [['stitcho',/plasma con J.*K por el raíl/,'touch'],['chispin',/J corta los arcos.*cruza con K/,'keyboard']]){
+ for(const [hero,lesson,input] of [['stitcho',/nave descosida/,'touch'],['chispin',/Antes del próximo trueno/,'keyboard']]){
   const entry=await page.evaluate(id=>window.__OHANA_E2E.startWorld1(id),hero);
   assert.equal(entry.world1Cine,'roomEnter');
   assert.equal(entry.evo,0);

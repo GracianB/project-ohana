@@ -1,6 +1,6 @@
 import {advanceExpeditionControls} from './expedition-controls-v2.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
-import {michiNextPassage,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
+import {michiNextPassage,michiZoneAt,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
 // Direct chapter entry is the access fixture. All forms, objectives and boss
 // wins in these pilots use physical input, with no position/HP/XP/win setters.
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {chromium} from 'playwright';import {startServer} from './server.mjs';
@@ -50,6 +50,7 @@ try{
   const act2=hero==='cat'?null:await advanceExpeditionControls(page,s,hero,step);
   if(act2){s=act2;continue;}
   const p=s.player,stage=s.world1.done,station=stations[stage];
+  if(hero==='cat'){const actualZone=michiZoneAt(sanctuary,p.x+p.w/2,p.y+p.h);if(actualZone)michiZone=actualZone;}
   const michiDefeated=hero==='cat'&&!station
    ?await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated):false;
   const michiBoss=hero==='cat'?boss:null;
@@ -61,7 +62,7 @@ try{
   if(hero==='cat'&&!station&&!michiDefeated)target=(michiBoss?.x||8750)-140;
   if(node)target=node.x;
   if(!station&&b?.phase==='warn'&&(b.attack===0||b.attack===3))target=p.x<boss.x?Math.max(8290,boss.x-380):Math.min(9240,boss.x+380);
-  let michiPassage=null,catNodeJump=false;
+  let michiPassage=null,catNodeJump=false,catDescend=false;
   if(hero==='cat'){
    const destination=station?MICHI_FAROL_ZONES[stage]:!michiDefeated?'arena'
     :node?(node.x>6000?'canopy':'court'):'court';
@@ -69,7 +70,22 @@ try{
     stage,s.world1.sealed,expedition?.done?.length||0);
    assert.ok(michiZone===destination||michiPassage,
     'Michi passage must be earned: '+michiZone+' → '+destination);
-   if(michiPassage){
+  if(michiPassage?.walkThrough){
+   const center=p.x+p.w/2,foot=p.y+p.h;
+   if(Math.abs(center-michiPassage.x)<220&&foot<michiPassage.floor-95){await page.keyboard.up('w');await page.keyboard.down('s');s=await step(16);await page.keyboard.up('s');continue;}
+   const garden=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
+    const bridge=sanctuary.michiSanctuary.garden.mechanisms.find(q=>q.kind==='bridge');
+    const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');
+    const arrival=michiZoneAtArrival(sanctuary,michiPassage);
+    target=needsBridge?bridge.x:michiPassage.toX;
+    if(needsBridge&&Math.abs(center-target)<55&&Math.abs(foot-bridge.floor)<80){
+     await page.keyboard.press('e');s=await step(12);continue;
+    }
+    if(!needsBridge&&Math.abs(center-target)<100&&garden.zone===arrival){
+     michiZone=arrival;continue;
+    }
+    if(!needsBridge&&p.grounded&&Math.abs(center-target)>100)catNodeJump=true;
+   }else if(michiPassage){
     target=michiPassage.x;
     if(michiShouldDescendToArch(p,michiPassage)){
      await page.keyboard.up('w');await page.keyboard.down('s');
@@ -86,10 +102,13 @@ try{
       s=arrived;continue;
      }
     }
+    if(Math.abs(center-michiPassage.x)<95&&foot>michiPassage.floor+70&&
+       (p.grounded||p.vy>=0&&p.jumps<p.maxJumps))catNodeJump=true;
    }else if(node){
     const dy=node.y-(p.y+p.h/2),ndx=node.x-p.x-p.w/2;
-    catNodeJump=(dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps))||
-     (p.grounded&&Math.abs(ndx)<100);
+    catDescend=dy>20&&Math.abs(ndx)<260;
+    catNodeJump=dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps)||
+     (!catDescend&&p.grounded&&Math.abs(ndx)<100);
    }
   }
   const dx=target-p.x-p.w/2;let jumpHeld=false;
@@ -108,9 +127,9 @@ try{
    if(s.evo===4&&s.finisherCharge>=100)await page.keyboard.press('p');
   }
   if(b?.phase==='warn'&&!station&&i%3===0){await page.keyboard.down('w');jumpHeld=true;}
-  if(p.grounded&&p.y<1000&&hero!=='cat')await page.keyboard.down('s');else await page.keyboard.up('s');
+  if(hero==='cat'&&catDescend)await page.keyboard.down('s');else if(p.grounded&&p.y<1000&&hero!=='cat')await page.keyboard.down('s');else await page.keyboard.up('s');
   if(b?.phase==='warn'&&b.clock>=30&&!station)await page.screenshot({path:`test-results/v507/${hero}-boss-warning-${b.attack}.png`});
-  s=await step(Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);await page.keyboard.up('d');await page.keyboard.up('a');if(jumpHeld){await page.keyboard.up('w');s=await step(1);}
+  s=await step(Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);await page.keyboard.up('d');await page.keyboard.up('a');if(catDescend)await page.keyboard.up('s');if(jumpHeld){await page.keyboard.up('w');s=await step(1);}
   if(!resumed&&s.world1.done===2){await page.evaluate(()=>{localStorage.setItem('ohana-resume','1');window.__OHANA_E2E.startWorld1('kilo');});s=await step(600);assert.equal(s.hero,hero);assert.equal(s.world1.done,2);resumed=true;await page.locator('#game').focus();
    if(hero==='cat'){
     const foot=s.player.y+s.player.h,center=s.player.x+s.player.w/2;
@@ -119,7 +138,7 @@ try{
     if(restored)michiZone=restored.id;
    }
   }
-  if(i%100===0){console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,hp:s.hp,xp:s.xp,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,thermal}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
+  if(i%100===0){console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,grounded:s.player.grounded,vy:s.player.vy,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,node:node?.id,nodeX:node?.x,nodeY:node?.y,catDescend,michiZone}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
  }
  assert.equal(s.world1.sealed,true,hero+' must earn its seal');assert.equal(resumed,true);assert.deepEqual([...forms].sort(),[0,1,2,3,4]);assert.ok(attacks>=4);assert.ok(patterns.size>=2,'adaptive boss must execute distinct warnings');assert.ok([...patterns].every(n=>[0,1,2,3].includes(n))); /* V2 counter-patterns; full native cycle is unit-tested. */
  const data=await page.evaluate(()=>window.__OHANA_E2E.nextChapterState());

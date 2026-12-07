@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {chromium} from 'playwright';import {startServer} from './server.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
 import {advanceKiloEncounterControls} from './kilo-encounter-controls-v606.mjs';
-import {michiNextPassage,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
+import {michiNextPassage,michiZoneAt,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
 import {playGauntlet} from './gauntlet-controls.mjs';
 const server=await startServer(0);let browser;
 try{
@@ -90,6 +90,7 @@ try{
    const data=await page.evaluate(()=>({next:window.__OHANA_E2E.nextChapterState(),workshop:window.__OHANA_E2E.stitchoChapterState(),fryer:window.__OHANA_E2E.fryerAstralState(),pizza:window.__OHANA_E2E.pizzaChapterState()}));
    const foes=await page.evaluate(()=>window.__OHANA_E2E.roomCast()),boss=foes.find(e=>e.chapterBoss||e.guardian||e.stitchoBoss||e.chispinBoss),b=boss&&(boss.chapterBoss||boss.guardian||boss.stitchoBoss||boss.chispinBoss);
    const p=s.player,station=stations[s.world1.done];
+   if(hero==='cat'){const actualZone=michiZoneAt(michiRoom,p.x+p.w/2,p.y+p.h);if(actualZone)michiZone=actualZone;}
    const michiDefeated=hero==='cat'&&!station
      ?(await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated)):false;
    const michiBoss=hero==='cat'?foes.find(e=>e.michiBoss):null;
@@ -123,7 +124,7 @@ try{
      if(Math.abs(dy)>20)await hold(dy>0?'s':'w');
      if(Math.abs(ndx)<150&&Math.abs(dy)<130)await press('j');
     }else{
-     if(['moon','spice'].includes(node.kind)&&p.grounded&&Math.abs(ndx)<100)jump=true;
+     if(['moon','spice'].includes(node.kind)&&p.grounded&&Math.abs(ndx)<100&&dy< -35)jump=true;
      if(dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps))jump=true;
      if(['cell','conductor','nest','archive'].includes(node.kind)&&Math.abs(ndx)<150&&Math.abs(dy)<130)await press('j');
      if(node.kind==='plate'&&Math.abs(ndx)<140){if(p.grounded)jump=true;else if(p.vy>0)await press('k');}
@@ -139,6 +140,7 @@ try{
       'Missing legal Michi passage '+michiZone+' → '+destination);
     if(michiPassage?.walkThrough){
      const center=p.x+p.w/2,foot=p.y+p.h;
+     if(Math.abs(center-michiPassage.x)<220&&foot<michiPassage.floor-95){await release('w');await hold('s');s=await step(16);await release('s');continue;}
      const garden=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
      const bridge=michiRoom.michiSanctuary.garden.mechanisms.find(q=>q.kind==='bridge');
      const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');

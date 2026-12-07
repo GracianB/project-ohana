@@ -74,7 +74,7 @@ jobs:
         run: node tests/browser/v500-constellation.mjs
 
       # Check the chapter selector before the slow campaign and art matrix.
-      - name: V639 Atlas · native selection, fifty earned form previews and compact HUD
+      - name: V639 Atlas · native selection, sixty earned form previews and compact HUD
         run: node tests/browser/v639-atlas.mjs && node tests/browser/v639-hud.mjs
 
       # Catch presentation/selector regressions before the long campaign gates.
