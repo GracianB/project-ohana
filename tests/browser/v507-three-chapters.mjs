@@ -19,7 +19,7 @@ try{
  const sanctuary=hero==='cat'?await page.evaluate(async()=>
   (await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-cat']):null;
  const catExpedition=hero==='cat'?sanctuary.expedition?.nodes||[]:[];
- let michiZone='court';
+ let michiZone='court',lastMichiSample=null,unchangedMichiSamples=0;
  let s=await step(600),deaths=0,resumed=false,attacks=0,thermal=false;const forms=new Set([s.evo]),patterns=new Set();
  await page.locator('#game').focus();
  for(let i=0;i<2500&&!s.world1.sealed;i++){
@@ -61,7 +61,7 @@ try{
   if(hero==='cat'&&!station&&!michiDefeated)target=(michiBoss?.x||8750)-140;
   if(node)target=node.x;
   if(!station&&b?.phase==='warn'&&(b.attack===0||b.attack===3))target=p.x<boss.x?Math.max(8290,boss.x-380):Math.min(9240,boss.x+380);
-  let michiPassage=null,catNodeJump=false;
+  let michiPassage=null,catNodeJump=false,catRouteJump=false;
   if(hero==='cat'){
    const destination=station?MICHI_FAROL_ZONES[stage]:!michiDefeated?'arena'
     :node?(node.x>6000?'canopy':'court'):'court';
@@ -69,7 +69,23 @@ try{
     stage,s.world1.sealed,expedition?.done?.length||0);
    assert.ok(michiZone===destination||michiPassage,
     'Michi passage must be earned: '+michiZone+' → '+destination);
-   if(michiPassage){
+   if(michiPassage?.walkThrough){
+    // V800 changed four same-height portals into real walking trails.
+    // Use the same physical bridge/arrival logic as the continuous campaign.
+    const center=p.x+p.w/2,foot=p.y+p.h;
+    const garden=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
+    const bridge=sanctuary.michiSanctuary.garden.mechanisms.find(q=>q.kind==='bridge');
+    const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');
+    const arrival=michiZoneAtArrival(sanctuary,michiPassage);
+    target=needsBridge?bridge.x:michiPassage.toX;
+    if(needsBridge&&Math.abs(center-target)<55&&Math.abs(foot-bridge.floor)<80){
+     await page.keyboard.press('e');s=await step(12);continue;
+    }
+    if(!needsBridge&&Math.abs(center-target)<100&&garden.zone===arrival){
+     michiZone=arrival;continue;
+    }
+    catRouteJump=!needsBridge&&p.grounded&&Math.abs(center-target)>100;
+   }else if(michiPassage){
     target=michiPassage.x;
     if(michiShouldDescendToArch(p,michiPassage)){
      await page.keyboard.up('w');await page.keyboard.down('s');
@@ -86,6 +102,8 @@ try{
       s=arrived;continue;
      }
     }
+    if(Math.abs(center-michiPassage.x)<95&&foot>michiPassage.floor+70&&
+       (p.grounded||p.vy>=0&&p.jumps<p.maxJumps))catRouteJump=true;
    }else if(node){
     const dy=node.y-(p.y+p.h/2),ndx=node.x-p.x-p.w/2;
     catNodeJump=(dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps))||
@@ -96,7 +114,7 @@ try{
   if(Math.abs(dx)>24)await page.keyboard.down(dx>0?'d':'a');
   if(hero==='cuerno'&&!data.mirror&&Math.abs(dx)<200)await page.keyboard.press('j');
   if(hero==='dragon'&&station&&Math.abs(dx)<240){await page.keyboard.press('j');await page.keyboard.press('h');}
-  if(catNodeJump){await page.keyboard.down('w');jumpHeld=true;}
+  if(catNodeJump||catRouteJump){await page.keyboard.down('w');jumpHeld=true;}
   if(hero==='cat'&&station&&!michiPassage&&Math.abs(dx)<300&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps&&p.y+p.h>station.y+45)){await page.keyboard.down('w');jumpHeld=true;}
   if(hero==='dragon'&&!thermal&&s.evo>=1&&Math.abs(p.x+p.w/2-3050)<120){await page.keyboard.down('w');jumpHeld=true;}
   if(near&&(!(near.chapterBoss||near.michiBoss)||b?.phase==='rest')){
@@ -119,7 +137,14 @@ try{
     if(restored)michiZone=restored.id;
    }
   }
-  if(i%100===0){console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,hp:s.hp,xp:s.xp,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,thermal}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
+  if(i%100===0){
+   if(hero==='cat'){
+    const sample=JSON.stringify({x:Math.round(s.player.x),y:Math.round(s.player.y),done:s.world1.done,zone:michiZone,boss:boss?.hp,echoes:expedition?.done?.length});
+    unchangedMichiSamples=sample===lastMichiSample?unchangedMichiSamples+1:0;lastMichiSample=sample;
+    await fs.writeFile('test-results/v507/michi-route-debug.json',JSON.stringify({sample,passage:michiPassage,iteration:i},null,2));
+    assert.ok(unchangedMichiSamples<3,'Michi route stalled: '+sample);
+   }
+   console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,hp:s.hp,xp:s.xp,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,thermal}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
  }
  assert.equal(s.world1.sealed,true,hero+' must earn its seal');assert.equal(resumed,true);assert.deepEqual([...forms].sort(),[0,1,2,3,4]);assert.ok(attacks>=4);assert.ok(patterns.size>=2,'adaptive boss must execute distinct warnings');assert.ok([...patterns].every(n=>[0,1,2,3].includes(n))); /* V2 counter-patterns; full native cycle is unit-tested. */
  const data=await page.evaluate(()=>window.__OHANA_E2E.nextChapterState());
