@@ -75,3 +75,69 @@ actor animado y el paisaje claro. Se requiere nueva aceptación humana.
 ## Reapertura explícita V643
 
 El usuario vuelve a pedir mejoras de trajes y especiales y señala que el aro de L parece inmóvil. Las cinco formas reciben sastrería y bordados que siguen el torso existente. El aro mantiene sus dos mitades de profundidad y añade joyas asimétricas que hacen visible el giro. Su reloj independiente usa el inicio local o la duración replicada: lanzar J no lo reinicia. Se conservan daño, curación por impactos, tiempos, vuelo, combo y controles.
+
+## Ascensión de Kilo · ohana-804
+
+La ascensión es una capa aditiva del Claro de Kilo. No sustituye el capítulo
+existente ni el Tambor del Claro: añade un miniboss intermedio, coleccionables y
+reglas de combo para quienes exploren la ruta con Kilo.
+
+### El Cangrejo Tamborilero
+
+En la arena central del segundo acto espera el **Cangrejo Tamborilero**
+(`w1-kilo-tamborilero-v803`, 300 PV). Su coraza tiene dos arcos de escudo y solo
+cede ante el diapasón L o el Gran Calipso I. Cuando se abre, H y J hacen daño
+completo; fuera de esa ventana, el escudo reduce el golpe al 18 %. Alterna cuatro
+patrones anunciados: redoble de suelo, pinza, notas dirigidas y doble compás. Al
+50 % de vida entra en fase dos, acelera los avisos y combina patrones. Derrotarlo
+concede 400 puntos, dos corazones y los secretos persistentes `kilo-miniboss` y
+`kilo-miniboss-no-hit` en la sala `w1-kilo`.
+
+Tres élites acompañan la ruta y enseñan sus debilidades: **Rana Coro** (salta y
+convoca refuerzos), **Avispa Directora** (marca zonas desde el aire) y **Flor
+Metrónomo** (dispara pulsos acompasados). Sus auras permiten reconocerlas antes de
+entrar en combate.
+
+### Compás, ataques y remate
+
+- H encadena el **compás**: cada golpe distinto sube el multiplicador hasta ×5 y
+  añade +6 % de daño por nivel. La ventana se refresca con aciertos y se pierde al
+  recibir daño.
+- Los golpes aéreos hacen ×1.28 y dibujan una onda de percusión al aterrizar.
+- J lanza la nota de siempre; con combo ≥2 añade un eco que remata al mismo
+  objetivo.
+- K mantiene el vuelo y suma 45 fotogramas de aire; cada partitura encontrada
+  añade otros 30.
+- L despliega el diapasón: una onda de radio 280 que rompe escudos.
+- I queda listo con evolución ≥3 y combo ≥3. El **Gran Calipso** barre un radio de
+  330, resetea el compás y es la respuesta más segura a la coraza del miniboss.
+
+### Conchas, partituras y plataformas
+
+Hay **12 conchas de calipso** (`kilo-conch-*`) repartidas por las plataformas del
+Claro y **3 partituras** (`kilo-scroll-*`) que revelan la estrategia del combate.
+Las conchas se guardan en `kiloAscensionProgress`; las partituras se leen con E y
+quedan contadas en el HUD. El HUD **COMPÁS DE KILO** muestra el multiplicador, si
+I está listo, las conchas y las partituras.
+
+La ascensión añade dos plataformas dinámicas: un ascensor de bambú en x≈3650 que
+sube y baja, y una repisa frágil en x≈6320 que aguanta 120 fotogramas, cae y
+reaparece a los 240. Los arcos de bambú, faroles, pétalos y conchas tienen capas
+de profundidad propias para no confundirse con el terreno sólido.
+
+### Estrategia recomendada
+
+1. Limpia la ruta con H y J para mantener el compás antes de entrar en la arena.
+2. Guarda L para el escudo; no gastes I hasta que el cangrejo esté abierto.
+3. Si el Tamborilero empieza el redoble, salta y castiga desde el aire: la onda de
+   aterrizaje suma daño y mantiene el multiplicador.
+4. Busca las tres partituras: además de contar para la recompensa, alargan el
+   vuelo y facilitan la fase dos.
+5. Termina sin recibir daño para desbloquear `kilo-miniboss-no-hit`.
+
+### Verificación
+
+`tests/kilo-ascension.test.js` cubre geometría, idempotencia, combo, escudo, IA,
+recompensa y lectura de partituras. `tests/browser/v803-kilo-ascension.mjs`
+comprueba el miniboss, el HUD y una concha en un navegador real. La suite completa
+(`npm test`) y el gate de release deben seguir en verde.
