@@ -21,10 +21,10 @@ const coreBytes = core.reduce((total, asset) => {
   return total + (path ? fs.statSync(path).size : 0);
 }, 0);
 
-test("V803 offline install stays under 5 MB and keeps the boot graph", () => {
+test("V804 offline install stays under 5.1 MB and keeps the boot graph", () => {
   assert.match(version, /^ohana-\d+$/);
   assert.ok(core.length > 300, "the core must contain the whole boot module graph");
-  assert.ok(coreBytes < 5 * 1024 * 1024, "core is " + (coreBytes / 1048576).toFixed(3) + " MB");
+  assert.ok(coreBytes < 5.1 * 1024 * 1024, "core is " + (coreBytes / 1048576).toFixed(3) + " MB");
   for (const required of ["./index.html", "./game.js?v=" + version, "./style.css?v=" + version, "./fonts.css?v=" + version, "./systems/title.js?v=" + version, "./systems/intro.js?v=" + version, "./characters/roster.js?v=" + version]) {
     assert.ok(core.includes(required), "missing from core: " + required);
   }

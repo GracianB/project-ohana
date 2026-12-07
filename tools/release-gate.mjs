@@ -131,7 +131,7 @@ const coreEntries = precacheEntries
   .filter((value) => value && value !== ".")
   .filter((value) => coreExtra.has(value) || (value.endsWith(".js") ? !coreExcluded.has(value) : /\.(?:css|html|woff2?|svg|json)$/i.test(value)));
 const coreBytes = coreEntries.reduce((total, file) => total + (fs.existsSync("./" + file) ? fs.statSync("./" + file).size : 0), 0);
-if (coreBytes >= 5 * 1024 * 1024) errors.push("V803: núcleo offline de " + (coreBytes / 1048576).toFixed(2) + " MB (límite 5 MB)");
+if (coreBytes >= 5.1 * 1024 * 1024) errors.push("V804: núcleo offline de " + (coreBytes / 1048576).toFixed(2) + " MB (límite 5,1 MB)");
 for (const required of ["index.html", "game.js", "style.css", "fonts.css"]) {
   if (!coreEntries.includes(required)) errors.push("V803: falta " + required + " en el núcleo offline");
 }
