@@ -12,6 +12,7 @@ import {
   kiloAscensionDamage,
   kiloAscensionAfterHit,
   kiloAscensionPowerUsed,
+  updateKiloAscension,
   updateKiloAscensionFoe,
   kiloAscensionPresentation,
   interactKiloAscension
@@ -174,4 +175,39 @@ test('V803 reading a score sheet requires E, grants points and persists once', (
   assert.equal(g.score, 120);
   assert.equal(interactKiloAscension(g), null);
   assert.equal(kiloAscensionProgress(g).scrolls, 1);
+});
+
+test('V803 three named elites guard the route with distinct roles', () => {
+  const elites = room().foes.filter(f => f[4]?.kiloElite);
+  assert.equal(elites.length, 3);
+  const byName = new Map(elites.map(f => [f[4].name, f[4]]));
+  assert.equal(byName.get('Rana Coro').role, 'jumper');
+  assert.equal(byName.get('Avispa Directora').role, 'flyer');
+  assert.equal(byName.get('Flor Metrónomo').role, 'gunner');
+  for (const foe of elites) {
+    assert.ok(foe[4].kiloElite);
+    assert.ok(foe[0] >= 0 && foe[0] <= room().width);
+    assert.ok(foe[1] >= 0 && foe[1] <= room().height);
+  }
+});
+
+test('V803 bamboo lift moves and the fragile ledge collapses and respawns', () => {
+  const g = fakeGame({platforms: []});
+  g.t = 0;
+  updateKiloAscension(g);
+  const lift = g.platforms.find(p => p.kiloLift);
+  assert.ok(lift, 'bamboo lift exists');
+  const firstY = lift.y;
+  g.t = 40;
+  updateKiloAscension(g);
+  assert.notEqual(lift.y, firstY, 'lift moves with the clock');
+
+  const fragile = g.platforms.find(p => p.kiloFragile);
+  assert.ok(fragile, 'fragile ledge exists');
+  g.player.x = fragile.x + 24;
+  g.player.y = fragile.y - g.player.h;
+  g.player.grounded = true;
+  for (let i = 0; i < 120; i++) updateKiloAscension(g);
+  assert.ok(!g.platforms.some(p => p.kiloFragile), 'fragile ledge falls after 120 ticks');
+  assert.ok((g._kiloAscFragileUntil || 0) > g.t, 'ledge respawn is scheduled');
 });
