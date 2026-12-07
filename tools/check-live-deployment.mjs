@@ -47,5 +47,6 @@ if(failed){
  console.error("DEPLOYMENT_MISMATCH: public files differ or are unreachable. Do not claim the deployed game is current.");
  process.exitCode=1;
 }else if(htmlMismatch){
- console.log("DEPLOYMENT_CODE_MATCH_HTML_DIFF: verified all critical public code and service-worker bytes. Netlify index.html differs and has NOT been verified equivalent; inspect NETLIFY_HTML_DIFF. This is NOT full deployment equivalence.");
+ process.exitCode=1;
+ console.error("DEPLOYMENT_CODE_MATCH_HTML_DIFF: verified all critical public code and service-worker bytes. Netlify index.html differs and has NOT been verified equivalent; inspect NETLIFY_HTML_DIFF. This is NOT full deployment equivalence.");
 }else console.log("DEPLOYMENT_MATCH: inspected public files match this local checkout (not proof of multiplayer latency).");
