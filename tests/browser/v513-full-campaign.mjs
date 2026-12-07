@@ -124,7 +124,7 @@ try{
      if(Math.abs(dy)>20)await hold(dy>0?'s':'w');
      if(Math.abs(ndx)<150&&Math.abs(dy)<130)await press('j');
     }else{
-     if(['moon','spice'].includes(node.kind)&&p.grounded&&Math.abs(ndx)<100)jump=true;
+     if(['moon','spice'].includes(node.kind)&&p.grounded&&Math.abs(ndx)<100&&dy< -35)jump=true;
      if(dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps))jump=true;
      if(['cell','conductor','nest','archive'].includes(node.kind)&&Math.abs(ndx)<150&&Math.abs(dy)<130)await press('j');
      if(node.kind==='plate'&&Math.abs(ndx)<140){if(p.grounded)jump=true;else if(p.vy>0)await press('k');}
@@ -140,6 +140,7 @@ try{
       'Missing legal Michi passage '+michiZone+' → '+destination);
     if(michiPassage?.walkThrough){
      const center=p.x+p.w/2,foot=p.y+p.h;
+     if(Math.abs(center-michiPassage.x)<220&&foot<michiPassage.floor-95){await release('w');await hold('s');s=await step(16);await release('s');continue;}
      const garden=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
      const bridge=michiRoom.michiSanctuary.garden.mechanisms.find(q=>q.kind==='bridge');
      const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');

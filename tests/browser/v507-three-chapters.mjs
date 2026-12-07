@@ -51,7 +51,6 @@ try{
   if(act2){s=act2;continue;}
   const p=s.player,stage=s.world1.done,station=stations[stage];
   if(hero==='cat'){const actualZone=michiZoneAt(sanctuary,p.x+p.w/2,p.y+p.h);if(actualZone)michiZone=actualZone;}
-  if(hero==='cat'){const actualZone=michiZoneAt(sanctuary,p.x+p.w/2,p.y+p.h);if(actualZone)michiZone=actualZone;}
   const michiDefeated=hero==='cat'&&!station
    ?await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated):false;
   const michiBoss=hero==='cat'?boss:null;
@@ -71,9 +70,10 @@ try{
     stage,s.world1.sealed,expedition?.done?.length||0);
    assert.ok(michiZone===destination||michiPassage,
     'Michi passage must be earned: '+michiZone+' → '+destination);
-   if(michiPassage?.walkThrough){
-    const center=p.x+p.w/2,foot=p.y+p.h;
-    const garden=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
+  if(michiPassage?.walkThrough){
+   const center=p.x+p.w/2,foot=p.y+p.h;
+   if(Math.abs(center-michiPassage.x)<220&&foot<michiPassage.floor-95){await page.keyboard.up('w');await page.keyboard.down('s');s=await step(16);await page.keyboard.up('s');continue;}
+   const garden=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
     const bridge=sanctuary.michiSanctuary.garden.mechanisms.find(q=>q.kind==='bridge');
     const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');
     const arrival=michiZoneAtArrival(sanctuary,michiPassage);
@@ -106,7 +106,7 @@ try{
        (p.grounded||p.vy>=0&&p.jumps<p.maxJumps))catNodeJump=true;
    }else if(node){
     const dy=node.y-(p.y+p.h/2),ndx=node.x-p.x-p.w/2;
-    catDescend=dy>100&&Math.abs(ndx)<260&&p.grounded;
+    catDescend=dy>20&&Math.abs(ndx)<260;
     catNodeJump=dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps)||
      (!catDescend&&p.grounded&&Math.abs(ndx)<100);
    }
@@ -138,7 +138,7 @@ try{
     if(restored)michiZone=restored.id;
    }
   }
-  if(i%100===0){console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,hp:s.hp,xp:s.xp,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,thermal}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
+  if(i%100===0){console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,grounded:s.player.grounded,vy:s.player.vy,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,node:node?.id,nodeX:node?.x,nodeY:node?.y,catDescend,michiZone}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
  }
  assert.equal(s.world1.sealed,true,hero+' must earn its seal');assert.equal(resumed,true);assert.deepEqual([...forms].sort(),[0,1,2,3,4]);assert.ok(attacks>=4);assert.ok(patterns.size>=2,'adaptive boss must execute distinct warnings');assert.ok([...patterns].every(n=>[0,1,2,3].includes(n))); /* V2 counter-patterns; full native cycle is unit-tested. */
  const data=await page.evaluate(()=>window.__OHANA_E2E.nextChapterState());
