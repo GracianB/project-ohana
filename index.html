@@ -2,35 +2,44 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // Old embedded browsers may lack matchMedia entirely. Default unsupported
+    // queries to false and expose no-op listeners so optional motion/pointer
+    // preferences cannot abort the game module graph before the menu appears.
+    if (typeof window.matchMedia !== 'function') {
+      window.matchMedia = query => ({media:String(query),matches:false,onchange:null,
+        addListener(){},removeListener(){},addEventListener(){},removeEventListener(){},dispatchEvent(){return false;}});
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
   <link rel="preload" href="assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts.css?v=ohana-802">
-  <link rel="stylesheet" href="startup.css?v=ohana-802">
-  <link rel="stylesheet" href="style.css?v=ohana-802">
-  <link rel="stylesheet" href="title-stage.css?v=ohana-802">
-  <link rel="stylesheet" href="atrium-interact.css?v=ohana-802">
-  <link rel="stylesheet" href="hud.css?v=ohana-802">
-  <link rel="stylesheet" href="evo.css?v=ohana-802">
-  <link rel="stylesheet" href="ending.css?v=ohana-802">
-  <link rel="stylesheet" href="intro.css?v=ohana-802">
-  <link rel="stylesheet" href="coop-travel-v604.css?v=ohana-802">
-  <link rel="stylesheet" href="demo.css?v=ohana-802">
-  <link rel="stylesheet" href="experience.css?v=ohana-802">
-  <link rel="stylesheet" href="cinematic-ui.css?v=ohana-802">
-  <link rel="stylesheet" href="supreme.css?v=ohana-802">
-  <link rel="stylesheet" href="world-map.css?v=ohana-802">
-  <link rel="stylesheet" href="mobile-v96.css?v=ohana-802">
-  <link rel="stylesheet" href="v100-special.css?v=ohana-802">
-  <link rel="stylesheet" href="v100-2.css?v=ohana-802">
-  <link rel="stylesheet" href="v101-milestones.css?v=ohana-802">
-  <link rel="stylesheet" href="v106-memory-museum.css?v=ohana-802">
-  <link rel="stylesheet" href="family-camp.css?v=ohana-802">
-  <link rel="stylesheet" href="final-ritual.css?v=ohana-802">
-  <link rel="stylesheet" href="play-interface.css?v=ohana-802">
+  <link rel="stylesheet" href="fonts.css?v=ohana-803">
+  <link rel="stylesheet" href="startup.css?v=ohana-803">
+  <link rel="stylesheet" href="style.css?v=ohana-803">
+  <link rel="stylesheet" href="title-stage.css?v=ohana-803">
+  <link rel="stylesheet" href="atrium-interact.css?v=ohana-803">
+  <link rel="stylesheet" href="hud.css?v=ohana-803">
+  <link rel="stylesheet" href="evo.css?v=ohana-803">
+  <link rel="stylesheet" href="ending.css?v=ohana-803">
+  <link rel="stylesheet" href="intro.css?v=ohana-803">
+  <link rel="stylesheet" href="coop-travel-v604.css?v=ohana-803">
+  <link rel="stylesheet" href="demo.css?v=ohana-803">
+  <link rel="stylesheet" href="experience.css?v=ohana-803">
+  <link rel="stylesheet" href="cinematic-ui.css?v=ohana-803">
+  <link rel="stylesheet" href="supreme.css?v=ohana-803">
+  <link rel="stylesheet" href="world-map.css?v=ohana-803">
+  <link rel="stylesheet" href="mobile-v96.css?v=ohana-803">
+  <link rel="stylesheet" href="v100-special.css?v=ohana-803">
+  <link rel="stylesheet" href="v100-2.css?v=ohana-803">
+  <link rel="stylesheet" href="v101-milestones.css?v=ohana-803">
+  <link rel="stylesheet" href="v106-memory-museum.css?v=ohana-803">
+  <link rel="stylesheet" href="family-camp.css?v=ohana-803">
+  <link rel="stylesheet" href="final-ritual.css?v=ohana-803">
+  <link rel="stylesheet" href="play-interface.css?v=ohana-803">
   <title>PROJECT OHANA — Isla Hoku · Gracián Baena</title>
   <meta name="description" content="Juega a Project Ohana en el navegador. Doce personajes con cinco formas cada uno, diez capítulos de campaña y una aventura submarina.">
   <meta name="author" content="Gracián Baena">
@@ -58,37 +67,44 @@
     body.intro-pending #char-select > :not(#ohana-intro){visibility:hidden!important;pointer-events:none!important}
     body.intro-pending #ohana-intro{display:block!important;position:fixed!important;inset:0!important;z-index:90!important;background:#02050c!important}
   </style>
-<link rel="stylesheet" href="./coop-role-v604.css?v=ohana-802">
-<link rel="stylesheet" href="caprichos.css?v=ohana-802">
-<link rel="stylesheet" href="help-odyssey.css?v=ohana-802">
-  <link rel="stylesheet" href="hoku-atlas.css?v=ohana-802">
-<link rel="stylesheet" href="compact-play.css?v=ohana-802">
-<link rel="stylesheet" href="touch-play.css?v=ohana-802">
-<link rel="stylesheet" href="michi-film.css?v=ohana-802">
+<link rel="stylesheet" href="./coop-role-v604.css?v=ohana-803">
+<link rel="stylesheet" href="caprichos.css?v=ohana-803">
+<link rel="stylesheet" href="help-odyssey.css?v=ohana-803">
+  <link rel="stylesheet" href="hoku-atlas.css?v=ohana-803">
+<link rel="stylesheet" href="compact-play.css?v=ohana-803">
+<link rel="stylesheet" href="touch-play.css?v=ohana-803">
+<link rel="stylesheet" href="michi-film.css?v=ohana-803">
 </head>
 <body data-theme="dark" data-version="1.0.0" class="intro-pending">
-  <section id="startup-screen" aria-label="Preparando OHANA">
+  <section id="startup-screen" aria-label="Preparando OHANA" aria-busy="true">
     <canvas class="startup-sky" aria-hidden="true"></canvas>
     <div class="startup-nebula" aria-hidden="true"></div>
-    <div class="startup-rings" aria-hidden="true"><span class="ring-outer"></span><span class="ring-inner"></span></div>
     <div class="startup-content">
-      <p class="startup-kicker" aria-hidden="true"><span></span><b>ISLA HOKU · CORAZÓN DE LA FAMILIA</b><span></span></p>
-      <strong class="startup-brand" aria-label="OHANA"><span style="--c:0">O</span><span style="--c:1">H</span><span style="--c:2">A</span><span style="--c:3">N</span><span style="--c:4">A</span></strong>
-      <p class="startup-tagline" aria-hidden="true">Doce luces · Un mismo hogar</p>
+      <div class="startup-copy">
+        <p class="startup-kicker" aria-hidden="true"><span></span><b>ISLA HOKU · AQUÍ DESPIERTA LA FAMILIA</b><span></span></p>
+        <strong class="startup-brand" aria-label="OHANA"><span style="--c:0">O</span><span style="--c:1">H</span><span style="--c:2">A</span><span style="--c:3">N</span><span style="--c:4">A</span></strong>
+        <p class="startup-tagline" aria-hidden="true">Doce héroes. Un hogar que vuelve a brillar.</p>
+        <div class="startup-status-box">
+          <span class="startup-badge" aria-hidden="true">ABRIENDO EL PORTAL</span>
+          <p role="status" aria-live="polite">Reuniendo a la familia…</p>
+        </div>
+        <button type="button" hidden>Volver a intentarlo</button>
+        <noscript>Activa JavaScript en tu navegador para jugar a OHANA.</noscript>
+      </div>
       <div class="startup-constellation" aria-hidden="true">
-        <div class="startup-rail"></div>
-        <div class="startup-family"><i style="--voice:#ff9a8e;--order:0"></i><i style="--voice:#68b3ff;--order:1"></i><i style="--voice:#ffd95e;--order:2"></i><i style="--voice:#f3b5f9;--order:3"></i><i style="--voice:#ff7557;--order:4"></i><i style="--voice:#6ede79;--order:5"></i><i style="--voice:#ffbc57;--order:6"></i><i style="--voice:#ff924f;--order:7"></i><i style="--voice:#4ff0c8;--order:8"></i><i style="--voice:#dbb8ff;--order:9"></i><i style="--voice:#9de8e2;--order:10"></i><i style="--voice:#8ff7ff;--order:11"></i></div>
+        <div class="startup-orbit startup-orbit-outer"></div>
+        <div class="startup-orbit startup-orbit-inner"></div>
+        <div class="startup-core"><span>✦</span></div>
+        <div class="startup-family">
+          <i style="--voice:#ff9a8e;--x:50%;--y:5%"></i><i style="--voice:#68b3ff;--x:73%;--y:11%"></i>
+          <i style="--voice:#ffd95e;--x:89%;--y:27%"></i><i style="--voice:#f3b5f9;--x:95%;--y:50%"></i>
+          <i style="--voice:#ff7557;--x:89%;--y:73%"></i><i style="--voice:#6ede79;--x:73%;--y:89%"></i>
+          <i style="--voice:#ffbc57;--x:50%;--y:95%"></i><i style="--voice:#ff924f;--x:27%;--y:89%"></i>
+          <i style="--voice:#4ff0c8;--x:11%;--y:73%"></i><i style="--voice:#dbb8ff;--x:5%;--y:50%"></i>
+          <i style="--voice:#9de8e2;--x:11%;--y:27%"></i><i style="--voice:#8ff7ff;--x:27%;--y:11%"></i>
+        </div>
         <div class="startup-horizon"></div>
       </div>
-      <div class="startup-status-box">
-        <span class="startup-badge" aria-hidden="true">DESPERTANDO</span>
-        <p role="status" aria-live="polite">Reuniendo a la familia…</p>
-        <div class="startup-progress" aria-hidden="true"><i></i></div>
-        <div class="startup-subdots" aria-hidden="true"><i style="--d:0"></i><i style="--d:1"></i><i style="--d:2"></i><i style="--d:3"></i><i style="--d:4"></i><i style="--d:5"></i><i style="--d:6"></i><i style="--d:7"></i><i style="--d:8"></i><i style="--d:9"></i><i style="--d:10"></i><i style="--d:11"></i><i style="--d:12"></i><i style="--d:13"></i><i style="--d:14"></i><i style="--d:15"></i></div>
-        <small class="startup-substatus" aria-hidden="true">Sincronizando mundo, voces y música</small>
-      </div>
-      <button type="button" hidden>Volver a intentarlo</button>
-      <noscript>Activa JavaScript en tu navegador para jugar a OHANA.</noscript>
     </div>
   </section>
   <div id="fx-hurt" aria-hidden="true"></div>
@@ -372,7 +388,7 @@
         });
       })();
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js?v=ohana-802", { scope: "./" }).catch(function (error) {
+        navigator.serviceWorker.register("./sw.js?v=ohana-803", { scope: "./" }).catch(function (error) {
           console.error("OHANA service worker:", error);
         });
       });
@@ -396,7 +412,8 @@
 
       // Ambient constellation & bioluminescent starfield rendered immediately at zero module cost.
       const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const ctx = sky?.getContext?.('2d');
+      let ctx = null;
+      try { ctx = sky?.getContext?.('2d') || null; } catch (_) { /* CSS portal remains visible without Canvas. */ }
       let rafId = 0, skyW = 0, skyH = 0;
       const stars = Array.from({ length: 64 }, (_, i) => ({
         u: ((i * 173 + 29) % 997) / 997,
@@ -544,11 +561,11 @@
       if (document.documentElement.dataset.ohanaMenuReady === 'true') ready();
     })();
   </script>
-  <script type="module" src="systems/cinema-loader.js?v=ohana-802"></script>
-  <script type="module" src="game.js?v=ohana-802"></script>
-  <script type="module" src="systems/title.js?v=ohana-802"></script>
-  <script type="module" src="systems/world-cinema.js?v=ohana-802"></script>
-  <script type="module" src="systems/cinematic-director.js?v=ohana-802"></script>
-  <script type="module" src="systems/demo.js?v=ohana-802"></script>
+  <script type="module" src="systems/cinema-loader.js?v=ohana-803"></script>
+  <script type="module" src="game.js?v=ohana-803"></script>
+  <script type="module" src="systems/title.js?v=ohana-803"></script>
+  <script type="module" src="systems/world-cinema.js?v=ohana-803"></script>
+  <script type="module" src="systems/cinematic-director.js?v=ohana-803"></script>
+  <script type="module" src="systems/demo.js?v=ohana-803"></script>
 </body>
 </html>
