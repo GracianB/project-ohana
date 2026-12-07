@@ -114,7 +114,8 @@ try{
   if(Math.abs(dx)>24)await page.keyboard.down(dx>0?'d':'a');
   if(hero==='cuerno'&&!data.mirror&&Math.abs(dx)<200)await page.keyboard.press('j');
   if(hero==='dragon'&&station&&Math.abs(dx)<240){await page.keyboard.press('j');await page.keyboard.press('h');}
-  if(catNodeJump||catRouteJump){await page.keyboard.down('w');jumpHeld=true;}
+  const aboveEcho=hero==='cat'&&node&&!michiPassage&&p.y+p.h/2<node.y-20&&Math.abs(dx)<180;
+  if((catNodeJump||catRouteJump)&&!aboveEcho){await page.keyboard.down('w');jumpHeld=true;}
   if(hero==='cat'&&station&&!michiPassage&&Math.abs(dx)<300&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps&&p.y+p.h>station.y+45)){await page.keyboard.down('w');jumpHeld=true;}
   if(hero==='dragon'&&!thermal&&s.evo>=1&&Math.abs(p.x+p.w/2-3050)<120){await page.keyboard.down('w');jumpHeld=true;}
   if(near&&(!(near.chapterBoss||near.michiBoss)||b?.phase==='rest')){
@@ -126,9 +127,9 @@ try{
    if(s.evo===4&&s.finisherCharge>=100)await page.keyboard.press('p');
   }
   if(b?.phase==='warn'&&!station&&i%3===0){await page.keyboard.down('w');jumpHeld=true;}
-  if(p.grounded&&p.y<1000&&hero!=='cat')await page.keyboard.down('s');else await page.keyboard.up('s');
+  if(aboveEcho||p.grounded&&p.y<1000&&hero!=='cat')await page.keyboard.down('s');else await page.keyboard.up('s');
   if(b?.phase==='warn'&&b.clock>=30&&!station)await page.screenshot({path:`test-results/v507/${hero}-boss-warning-${b.attack}.png`});
-  s=await step(Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);await page.keyboard.up('d');await page.keyboard.up('a');if(jumpHeld){await page.keyboard.up('w');s=await step(1);}
+  s=await step(Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);await page.keyboard.up('d');await page.keyboard.up('a');if(aboveEcho)await page.keyboard.up('s');if(jumpHeld){await page.keyboard.up('w');s=await step(1);}
   if(!resumed&&s.world1.done===2){await page.evaluate(()=>{localStorage.setItem('ohana-resume','1');window.__OHANA_E2E.startWorld1('kilo');});s=await step(600);assert.equal(s.hero,hero);assert.equal(s.world1.done,2);resumed=true;await page.locator('#game').focus();
    if(hero==='cat'){
     const foot=s.player.y+s.player.h,center=s.player.x+s.player.w/2;
