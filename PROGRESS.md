@@ -1,3 +1,5 @@
+ohana-803 · Loader portal inmersivo sin puntos ni subtítulo; fallback CSS si Canvas falla, con bienvenida animada verificada en Chromium, Firefox y WebKit. 12 personajes · 5 formas · 10 salas.
+
 ohana-802 · Paso entre el acuario de Michi y el fondo marino.
 
 ohana-801 · **12 personajes · 5 formas · 10 salas de campaña y un capítulo submarino adicional.**
