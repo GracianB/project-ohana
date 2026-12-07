@@ -53,10 +53,10 @@ function finiteNumber(value) {
 }
 
 function cleanAquariumReturn(value,room,hero){
- if(room!=='w1-nacar'||hero!=='nacar'||!value)return null;
+ if(room!=='w1-nacar'||hero!=='nacar'||!value||typeof value!=='object'||Array.isArray(value))return null;
  const {evo,xp,hp}=value;
  if(!Number.isInteger(evo)||evo<0||evo>4||!Number.isFinite(xp)||xp<0||!Number.isFinite(hp)||hp<=0)return null;
- return {evo,xp,hp};
+ return {evo,xp,hp,nineUsed:value.nineUsed===true};
 }
 
 function cleanNacarTimes(raw){
@@ -75,6 +75,7 @@ export function packSave(game, MagicMod) {
     const api = MagicMod || (game && game.Magic);
     magic = api && api.snapshot ? api.snapshot() : null;
   } catch (e) { magic = null; }
+  const aquariumReturn=cleanAquariumReturn(game._aquariumMichi,game.roomId,p?.id);
   return {
     v: 3,
     roomAlbums: cleanRoomAlbums(game.roomAlbums),
@@ -83,7 +84,9 @@ export function packSave(game, MagicMod) {
     explored: cleanProgress(game.explored,true),
     secrets: cleanSecrets(game.secrets),
     roomId: game.roomId,
-    aquariumReturn: cleanAquariumReturn(game._aquariumMichi,game.roomId,p?.id),
+    // Write the legacy alias for V802 rollback; canonical V823 field wins on read.
+    aquariumReturn,
+    aquariumMichi: aquariumReturn,
     nacarTimes: cleanNacarTimes(game.nacarTimes),
     visited: game.visited || { hub: true },
     score: game.score || 0,
@@ -152,6 +155,7 @@ export function unpackSave(raw, defId) {
   if (raw.v != null && ![2,3].includes(raw.v)) return null;
   const id = canonId(raw.id);
   if (defId && id !== canonId(defId)) return null;
+  const aquariumReturn=cleanAquariumReturn(Object.hasOwn(raw,'aquariumReturn')?raw.aquariumReturn:raw.aquariumMichi,raw.roomId,id);
   const vis = raw.visited && typeof raw.visited === "object" && !Array.isArray(raw.visited) ? raw.visited : { hub: true };
   return {
     roomAlbums: cleanRoomAlbums(raw.roomAlbums),
@@ -160,7 +164,8 @@ export function unpackSave(raw, defId) {
     explored: cleanProgress(raw.explored,true),
     secrets: cleanSecrets(raw.secrets),
     roomId: typeof raw.roomId === "string" && raw.roomId ? raw.roomId : "hub",
-    aquariumReturn: cleanAquariumReturn(raw.aquariumReturn,raw.roomId,id),
+    aquariumReturn,
+    aquariumMichi: aquariumReturn,
     nacarTimes: cleanNacarTimes(raw.nacarTimes),
     visited: vis,
     score: Math.max(0, finiteNumber(raw.score)),

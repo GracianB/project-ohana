@@ -2,6 +2,8 @@ import {applyChapterXpFloor,XP_NEED} from './xp.js';
 const near=(p,x,y,r=88)=>Math.hypot(p.x+p.w/2-x,p.y+p.h/2-y)<r;
 export const NACAR_BOSS_ID='w1-nacar-anemone-v1';
 export const pearlOpen=(tick,s)=>((tick+(s.phase||0))%180)<100;
+// One authority for the actual damage window and its visual cue.
+export function nacarCoreOpen(enemy){return enemy?._nacarBoss?.phase==='rest'&&enemy.damageTakenScale>0&&enemy.damageWindowRemaining>0;}
 export const nacarChapter=g=>!!g?.roomDef?.nacarChapter;
 const saved=g=>g.secrets?.['w1-nacar']||[];
 function remember(g,id){g.secrets||={};const a=g.secrets['w1-nacar']||=[];if(!a.includes(id))a.push(id);g.save?.();}

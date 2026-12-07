@@ -664,7 +664,7 @@ beep("locked");
 bounceLocked(fromDir);
 return false;
 }
-if(fromDir==='ocean-link'&&game.player?.id==='cat')game._aquariumMichi={evo:game.player.evo,xp:game.player.xp,hp:game.player.health};
+if(fromDir==='ocean-link'&&game.player?.id==='cat')game._aquariumMichi={evo:game.player.evo,xp:game.player.xp,hp:game.player.health,nineUsed:!!game.player._nineUsed};
 if(game._startFormChoice&&game._startFormChoice.room!==id)game._startFormChoice=null;
 if(game.personalAdventureSolo&&!game._e2eLegacyStart){
  const finalEntry=id==="w1-final"&&world1SealsComplete(game.world1Seals);
@@ -732,18 +732,20 @@ enterCampaignExploration(game);
 enterKiloGrove(game);enterStitchoTrail(game);enterChispinTrail(game);enterMichiTrail(game);enterDragonTrail(game);enterDinoTrail(game);enterFritaTrail(game);enterPizzaTrail(game);enterYomiTrail(game);enterCuernoTrail(game);enterRoomAlbum(game);enterHeroCollection(game);
 // V468: en el Mundo 1 hay UN solo coleccionable (álbum de 100 cromos por sala).
 if(r.world1){if(game.roomAlbums)delete game.roomAlbums[id];game.roomAlbumItems=[];game.heroCollection=null;}
-if(fromDir==='ocean-return'&&game._aquariumMichi&&game.player?.id==='cat'){
- const {evo,xp,hp}=game._aquariumMichi;
+const returningMichi=fromDir==='ocean-return'&&game._aquariumMichi&&game.player?.id==='cat';
+if(returningMichi){
+ const {evo,xp,hp,nineUsed}=game._aquariumMichi;
  game._aquariumMichi=null;
  Object.assign(game.player,{evo,xp});
  applyForm(game.player,{silent:true});
  paintFit(game.player);
  game.player.health=Math.min(hp,game.player.maxHealth);
+ game.player._nineUsed=nineUsed===true;
 }
 enterWorld1Collect(game);enterWorld1(game);
 // A genuinely earned seal restores exploration tools quietly. First visits
 // still start as babies; revisits do not replay four evolution cinematics.
-if(r.world1&&game.world1?.sealed&&game.player?.id===r.hero&&game.player.evo<4&&!selectedStartingForm(game)){
+if(r.world1&&game.world1?.sealed&&game.player?.id===r.hero&&game.player.evo<4&&!selectedStartingForm(game)&&!returningMichi){
  game.player.xp=Math.max(game.player.xp||0,420);game.player.evo=4;
  applyForm(game.player,{silent:true});renderAbilityBar();
 }

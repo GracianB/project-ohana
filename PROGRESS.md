@@ -1,3 +1,5 @@
+ohana-824 · Candidato HOME sobre preview V823: migración de ida/vuelta de Michi compatible con V802, vida extra conservada y aviso de Anémona ligado a daño real. Sin publicación ni aceptación integral.
+
 - **ohana-823** — Selector con escenario ilustrado, doce retratos, pasos claros y vista previa de la forma elegida. [Detalle](docs/V823-ATLAS.md)
 
 - **ohana-822** — Bienvenida ilustrada desde el embarcadero con accesos claros a Jugar, Continuar y Multijugador. [Detalle](docs/V822-WELCOME.md)

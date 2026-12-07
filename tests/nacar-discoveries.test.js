@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildNacarRoom} from '../systems/nacar-room.js';
-import {interactNacar,nacarPrompt,nacarDiscovered,updateNacarChapter,activeNacarRoute,swimNacar,nacarBossPattern,anemonePressure,createNacarBoss,updateNacarBoss} from '../systems/nacar-chapter.js';
+import {nacarCoreOpen,interactNacar,nacarPrompt,nacarDiscovered,updateNacarChapter,activeNacarRoute,swimNacar,nacarBossPattern,anemonePressure,createNacarBoss,updateNacarBoss} from '../systems/nacar-chapter.js';
 import {packSave,unpackSave} from '../systems/save.js';
 
 function setup(){
@@ -43,7 +43,7 @@ test('foam refuge saves only after helping and cannot heal twice',()=>{
 
 test('the return from Nácar keeps Michi’s saved form after reopening the game',()=>{
  const {g}=setup();
- g._aquariumMichi={evo:2,xp:240,hp:36};
+ g._aquariumMichi={evo:2,xp:240,hp:36,nineUsed:true};
  const raw=packSave(g);
  assert.deepEqual(unpackSave(raw).aquariumReturn,g._aquariumMichi);
  assert.equal(unpackSave({...raw,roomId:'w1-cat'}).aquariumReturn,null);
@@ -157,4 +157,28 @@ test('double pressure uses both announced safe lanes and hits only once per wave
  assert.deepEqual(hits,[19]);
  assert.equal(b.phase,'rest');
  assert.equal(e.damageWindowRemaining,b.openDamage);
+});
+
+
+test('V802 aquariumMichi survives V823 migration and preserves spent extra life',()=>{
+ const snapshot={evo:2,xp:240,hp:36,nineUsed:true};
+ const old={v:3,id:'nacar',roomId:'w1-nacar',aquariumMichi:snapshot};
+ const migrated=unpackSave(old);
+ assert.deepEqual(migrated.aquariumReturn,snapshot);
+ assert.deepEqual(migrated.aquariumMichi,snapshot);
+ const previousPreview=unpackSave({v:3,id:'nacar',roomId:'w1-nacar',aquariumReturn:{evo:2,xp:240,hp:36}});
+ assert.deepEqual(previousPreview.aquariumReturn,{evo:2,xp:240,hp:36,nineUsed:false});
+ assert.equal(unpackSave({...old,aquariumReturn:null}).aquariumReturn,null,'canonical clear must not resurrect stale legacy data');
+ assert.equal(unpackSave({...old,aquariumReturn:{...snapshot,evo:99}}).aquariumReturn,null,'invalid canonical data is rejected');
+ assert.equal(unpackSave({...old,id:'cat'}).aquariumReturn,null);
+ assert.equal(unpackSave({...old,roomId:'w1-cat'}).aquariumReturn,null);
+});
+
+test('preview Anemone visual cue opens only during real damage acceptance',()=>{
+ const e={_nacarBoss:{phase:'rest'},damageTakenScale:1,damageWindowRemaining:10};
+ assert.equal(nacarCoreOpen(e),true);
+ assert.equal(nacarCoreOpen({...e,damageWindowRemaining:0}),false);
+ assert.equal(nacarCoreOpen({...e,damageTakenScale:0}),false);
+ assert.equal(nacarCoreOpen({...e,_nacarBoss:{phase:'warn'}}),false);
+ assert.equal(nacarCoreOpen(null),false);
 });
