@@ -1,4 +1,4 @@
-const VERSION = "ohana-802";
+const VERSION = "ohana-803";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -839,7 +839,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "f4e38bbd79c52baa3fb5b8c4b7d931c2ab9abd07",
+  "index.html": "b02d6769aacf24b7302ba1cd52e208621e689e82",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -853,7 +853,7 @@ const PRECACHE_REVISIONS = {
   "atrium-interact.css": "d7da49b1a7d2c0d5ac3bef25d5ba8fd79e86ea5b",
   "hud.css": "1ac3258d9acc9b2d0887ad37a4c0f15a4f175bf3",
   "evo.css": "132220ace77530b5c4e976e03f43addfef22d343",
-  "ending.css": "f35cef5b26eb235b74c048435d5cbf06204827f5",
+  "ending.css": "4615b2dce4fb905e28332f665bf205bac68e29e2",
   "intro.css": "381966d3992981d9fe065bb0ef827ddda9bc6c63",
   "demo.css": "44b745dbace004886fc317f8c9ea0a654cd37de2",
   "experience.css": "b091139825feb6be1a678f3ba5ebd77f2bb29306",
