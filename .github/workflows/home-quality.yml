@@ -29,11 +29,11 @@ jobs:
   focused:
     name: HOME / ${{ matrix.lane }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
-        lane: [core, entry, art, worlds]
+        lane: [core, entry, art, worlds, campaign]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
