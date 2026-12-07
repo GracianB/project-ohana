@@ -1,4 +1,4 @@
-ohana-804 · La ascensión de Kilo: miniboss Tamborilero, combos, conchas y partituras.
+ohana-805 · La ascensión de Kilo: miniboss Tamborilero, combos, conchas y partituras.
 
 ohana-803 · Núcleo offline de 4,85 MB: arranque y primer capítulo primero, capítulos bajo demanda.
 

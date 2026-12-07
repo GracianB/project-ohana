@@ -1,4 +1,4 @@
-const VERSION = "ohana-804";
+const VERSION = "ohana-805";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -724,7 +724,7 @@ const PRECACHE_REVISIONS = {
   "systems/stitcho-encounters-v607.js": "f0125181f2d285ae32fee03f435ad4120a51c02a",
   "systems/hud-portrait-v606.js": "f05800678591f7c5b1cabd9b8f2f90de6ad9e6e6",
   "systems/kilo-encounters-v606.js": "818df44cd27404e0d8f9c93b6d60c8abd89b8f1b",
-  "systems/kilo-ascension-v803.js": "c8852cfb41d6aa3016b7e0b1bd1a50cf4751f726",
+  "systems/kilo-ascension-v803.js": "3709d4af3bfabee9801075512ca84d5ddbc6281c",
   "systems/kilo-chapter-art-v606.js": "2eede59a55e00fb92be1b5f793a435f4c1b5d889",
   "caprichos.css": "7d395b7b53c6b2ca31f553eb5c65d33a4126c916",
   "systems/field-guide.js": "733a89a4b205f1ec5fb56b3a7f1cf5a6161439b0",
@@ -891,7 +891,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "4d37b9ff2bc49164c5da7deac9a170cfc6593974",
+  "index.html": "7ca2d57eafb1453bee6ebd023a92815f4b295000",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -917,7 +917,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "01b8e98077d7bd95d82dd299ba275a8f6c14ab56",
+  "game.js": "ec2b020ae92de17c43f1f17ce28c8f71067cd0e7",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",
   "previews/animation-lab.html": "d12d4213dc7952102701c8ea5741f41523de105e",

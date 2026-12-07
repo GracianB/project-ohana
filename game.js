@@ -17,7 +17,7 @@ import {drawHudPortrait} from './systems/hud-portrait-v606.js';
 import {combatCoach} from './systems/combat-coach.js';
 import {kiloGrowthWaiting,kiloUnlockedForm} from './systems/kilo-encounters-v606.js';
 import {kiloLessonPrompt} from './systems/kilo-chapter.js';
-import {kiloAscensionPrompt,interactKiloAscension,updateKiloAscension,kiloAscensionDamage,kiloAscensionAfterHit,kiloAscensionHurt,kiloAscensionPowerUsed,updateKiloAscensionFoe,kiloAscensionPresentation,kiloAscensionProgress,drawKiloAscensionWorld,drawKiloAscensionFoe,drawKiloAscensionFx,drawKiloAscensionHud,drawKiloAscensionPlayer} from './systems/kilo-ascension-v803.js';
+import {kiloAscensionPrompt,interactKiloAscension,updateKiloAscension,kiloAscensionDamage,kiloAscensionAfterHit,kiloAscensionHurt,kiloAscensionPowerUsed,updateKiloAscensionFoe,kiloAscensionPresentation,kiloAscensionProgress,drawKiloAscensionWorld,drawKiloAscensionFoe,drawKiloAscensionFx,drawKiloAscensionHud,drawKiloAscensionPlayer,drawKiloAscensionCinematic} from './systems/kilo-ascension-v803.js';
 import {stitchoGrowthWaiting,stitchoUnlockedForm} from './systems/stitcho-encounters-v607.js';
 import {kiloChapterAbility,interactKiloInstrument} from './systems/world1-play.js';
 import {createAdventureStorage} from './multiplayer/adventure-progress.js';
@@ -3669,6 +3669,7 @@ drawGauntletHud(ctx,game,viewW,viewH);
 drawGuardianCard(ctx,kiloGuardianPresentation(game),viewW,viewH);
 drawGuardianCard(ctx,kiloAscensionPresentation(game),viewW,viewH);
 drawKiloAscensionHud(ctx,game,viewW,viewH);
+drawKiloAscensionCinematic(ctx,game,viewW,viewH,t);
 if(world1CineActive(game))drawWorld1Cine(ctx,game,viewW,viewH,t,{drawActor:w1CineActor});
 drawRelicCinema(ctx,game,viewW,viewH,drawCharacter);
 }

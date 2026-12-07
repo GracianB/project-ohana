@@ -76,7 +76,7 @@ actor animado y el paisaje claro. Se requiere nueva aceptación humana.
 
 El usuario vuelve a pedir mejoras de trajes y especiales y señala que el aro de L parece inmóvil. Las cinco formas reciben sastrería y bordados que siguen el torso existente. El aro mantiene sus dos mitades de profundidad y añade joyas asimétricas que hacen visible el giro. Su reloj independiente usa el inicio local o la duración replicada: lanzar J no lo reinicia. Se conservan daño, curación por impactos, tiempos, vuelo, combo y controles.
 
-## Ascensión de Kilo · ohana-804
+## Ascensión de Kilo · ohana-805
 
 La ascensión es una capa aditiva del Claro de Kilo. No sustituye el capítulo
 existente ni el Tambor del Claro: añade un miniboss intermedio, coleccionables y
@@ -141,3 +141,12 @@ de profundidad propias para no confundirse con el terreno sólido.
 recompensa y lectura de partituras. `tests/browser/v803-kilo-ascension.mjs`
 comprueba el miniboss, el HUD y una concha en un navegador real. La suite completa
 (`npm test`) y el gate de release deben seguir en verde.
+
+
+## Reapertura audiovisual de Kilo · V804 / ohana-805
+
+El Tamborilero recibe una entrada con bandas cinematográficas, una tarjeta de segunda fase y una despedida cómica cuando vuelve la música al vado. I (Gran Calipso) muestra un remate de anillos concéntricos y título en pantalla, distinto según la potencia consumida. La puesta respeta la opción de movimiento reducido.
+
+Las partituras leídas con E abren una tarjeta temporal con título y consejo de combate; el eco de J se representa con notas orbitales. Las cinco formas diferencian la bufanda; las evoluciones altas añaden un prendedor de flor y la forma final un halo propio. El bosque incluye pequeños músicos decorativos y algunas conchas tienen reacciones humorísticas, sin alterar las recompensas ni el daño.
+
+`drawKiloAscensionCinematic` se prueba con la cinemática de despertar y el Gran Calipso; las diez pruebas de `tests/kilo-ascension.test.js` pasan.

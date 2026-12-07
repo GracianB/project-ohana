@@ -1,8 +1,8 @@
-// OHANA V803 · KILO: LA ASCENSIÓN DEL COMPÁS
+// OHANA V804 · KILO: GRAN CALIPSO CINEMÁTICO
 // This module is deliberately additive. It upgrades the authored Kilo chapter
 // without changing the room geometry, the four instruments, or the final
 // Tambor del Claro encounter. Every effect is deterministic and testable.
-export const KILO_ASCENSION_VERSION = 803;
+export const KILO_ASCENSION_VERSION = 804;
 export const KILO_MINIBOSS_ID = 'w1-kilo-tamborilero-v803';
 export const KILO_MINIBOSS_ARENA = Object.freeze({left: 4720, right: 5760, floor: 1134});
 export const KILO_CONCH_COUNT = 12;
@@ -168,7 +168,12 @@ function state(g) {
     waves: [],
     echo: 0,
     airWave: 0,
-    breakFlash: 0
+    breakFlash: 0,
+    iCine: 0,
+    iCenter: null,
+    secondCine: 0,
+    victoryCine: 0,
+    scrollCard: null
   };
   states.set(g, s);
   return s;
@@ -261,6 +266,8 @@ export function kiloAscensionPowerUsed(g, index) {
     breakMinibossShield(g, 280);
   } else if (index === 4) {
     const big = s.combo >= 2 || s.finisherReady;
+    s.iCine = big ? 42 : 30;
+    s.iCenter = {x:c.x, y:c.y, facing:p.facing||1, big};
     s.waves.push({x: c.x, y: c.y, r: 34, max: big ? 330 : 220, life: big ? 34 : 22, dmg: big ? 58 : 32, color: '#ffd36a', hit: new Set(), source: 'I', breaksShield: true, big});
     if (big) {
       s.finisherReady = false;
@@ -339,6 +346,7 @@ function rewardMiniboss(g, e) {
   g.nums?.add?.(e.x + e.w / 2, e.y - 40, '¡TAMBORILERO VENCIDO!', '#ffe08a', true);
   g.fx?.emit?.(e.x + e.w / 2, e.y + e.h / 2, {color: '#ffd36a', count: 24, size: 4, star: true, life: 30});
   g.shake = Math.min(14, (g.shake || 0) + 6);
+  state(g).victoryCine = 110;
 }
 
 export function updateKiloAscensionFoe(e, g, dt = 1, ctx = {}) {
@@ -458,6 +466,7 @@ export function updateKiloAscensionFoe(e, g, dt = 1, ctx = {}) {
     e.damageTakenScale = a.shield > 0 ? 0.6 : 1.35;
     if (a.round === 1 && e.hp <= e.max * .5) {
       a.round = 2;
+      state(g).secondCine = 78;
       a.shield = Math.max(a.shield, 1);
       a.vulnerable = false;
       g.nums?.add?.(e.x + e.w / 2, e.y - 42, '¡SEGUNDO COMPÁS!', '#ffbf6d', true);
@@ -533,6 +542,7 @@ export function interactKiloAscension(g) {
   const scroll = (g.roomDef.kiloScrolls || []).find(s => !savedIds(g).includes(s.id) && Math.abs(c.x - s.x) < 54 && Math.abs(c.feet - s.y) < 70);
   if (!scroll) return null;
   if (remember(g, scroll.id)) {
+    state(g).scrollCard={label:scroll.label,text:scroll.text,until:(Number(g.t)||0)+210};
     g.score = (g.score || 0) + 120;
     g.nums?.add?.(scroll.x, scroll.y - 20, 'PARTITURA · ' + (scroll.index + 1), '#ffe08a', true);
     g.fx?.emit?.(scroll.x, scroll.y, {color: '#ffe08a', count: 14, size: 3, star: true, life: 24});
@@ -583,7 +593,9 @@ function collectConches(g, s) {
     if (Math.abs(c.x - conch.x) > 34 || Math.abs(c.feet - conch.y) > 56) continue;
     if (remember(g, conch.id)) {
       g.score = (g.score || 0) + 80;
-      g.nums?.add?.(conch.x, conch.y - 18, 'CONCHA ' + (kiloAscensionProgress(g).conches) + '/' + KILO_CONCH_COUNT, '#9be8ff', true);
+      const count=kiloAscensionProgress(g).conches;
+      const quip={4:'¡La concha no era un taco!',8:'¿Hay una que dé Wi-Fi?',12:'¡La última! Kilo oye el mar… y su estómago.'}[count];
+      g.nums?.add?.(conch.x, conch.y - 18, quip||('CONCHA ' + count + '/' + KILO_CONCH_COUNT), '#9be8ff', true);
       g.fx?.emit?.(conch.x, conch.y, {color: '#9be8ff', count: 10, size: 2.6, star: true, life: 20});
       g.onWorld1Beat?.('chime', 'kilo', 2);
     }
@@ -602,6 +614,10 @@ export function updateKiloAscension(g, hitEnemy = null) {
     }
   }
   if (s.finisherT > 0) s.finisherT--;
+  if (s.iCine > 0) s.iCine--;
+  if (s.secondCine > 0) s.secondCine--;
+  if (s.victoryCine > 0) s.victoryCine--;
+  if (s.scrollCard && (Number(g.t)||0)>s.scrollCard.until) s.scrollCard=null;
   if (s.airWave > 0) s.airWave--;
   collectConches(g, s);
   if (s.echo > 0) {
@@ -793,6 +809,15 @@ export function drawKiloAscensionWorld(ctx, g, cam, t) {
     }
     ctx.restore();
   }
+  // A few small forest musicians react to the beat: purely decorative and deterministic.
+  for(const [wx,wy,phase] of [[760,1015,0],[2860,995,1.7],[6240,1000,3.1],[7580,950,4.4]]){
+    const sx=wx-cam.x,sy=wy-cam.y+Math.sin(t/19+phase)*3;
+    if(sx<-40||sx>(g.viewW||1000)+40)continue;
+    ctx.save();ctx.translate(sx,sy);ctx.fillStyle=phase%2?'#f3b7a8':'#d9c59a';ctx.strokeStyle='#3e3140';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.ellipse(0,0,9,7,0,0,TAU);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#3e3140';ctx.beginPath();ctx.arc(-3,-1,1,0,TAU);ctx.arc(3,-1,1,0,TAU);ctx.fill();
+    ctx.strokeStyle='#fff0bd';ctx.beginPath();ctx.moveTo(8,-4);ctx.quadraticCurveTo(15,-12+Math.sin(t/9+phase)*3,18,-8);ctx.stroke();ctx.restore();
+  }
   const saved = savedIds(g);
   for (const conch of def.kiloConches || []) {
     const sx = conch.x - cam.x;
@@ -941,7 +966,8 @@ export function drawKiloAscensionPlayer(ctx, p, cam, t, g) {
   ctx.quadraticCurveTo(x - face * (26 + sway), y - 6 + Math.sin(t / 9) * 3, x - face * (48 + sway), y + 10 + Math.sin(t / 7) * 5);
   ctx.quadraticCurveTo(x - face * (28 + sway), y + 18, x - face * 10, y + 12);
   ctx.closePath();
-  ctx.fillStyle = '#ff8a8a';
+  const scarf=['#ff8a8a','#ffd36a','#8fe0dc','#b8e58b','#d8a7ff'][Math.max(0,Math.min(4,Number(p.evo)||0))];
+  ctx.fillStyle = scarf;
   ctx.strokeStyle = '#2b2437';
   ctx.lineWidth = 2;
   ctx.fill();
@@ -949,9 +975,23 @@ export function drawKiloAscensionPlayer(ctx, p, cam, t, g) {
   ctx.beginPath();
   ctx.moveTo(x - face * 12, y + 8);
   ctx.quadraticCurveTo(x - face * (28 + sway), y + 2, x - face * (44 + sway), y + 13);
-  ctx.strokeStyle = '#ffe08a';
+  ctx.strokeStyle = p.evo>=4?'#f6e9ff':p.evo>=2?'#fff0b8':'#ffe08a';
   ctx.lineWidth = 1.5;
   ctx.stroke();
+  if(s.echo>0){
+    ctx.globalAlpha=.72;ctx.strokeStyle='#ffe08a';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+8,36,17,Math.sin(t/12)*.16,0,TAU);ctx.stroke();
+    for(let i=0;i<3;i++){const a=t/9+i*TAU/3;const nx=x+Math.cos(a)*36,ny=y+8+Math.sin(a)*17;ctx.fillStyle=i===1?'#ff9ea9':'#fff0a8';ctx.beginPath();ctx.ellipse(nx,ny,3,5,a,0,TAU);ctx.fill();}
+  }
+  // The five earned forms recolor the travel scarf and gain a tiny island-flower pin.
+  const form=Math.max(0,Math.min(4,Number(p.evo)||0));
+  if(form>=2){
+    const petals=form===4?'#f4c7ff':form===3?'#ffe08a':'#ffb4b7';
+    ctx.save();ctx.translate(x+face*13,y-11);ctx.globalAlpha=.92;
+    for(let i=0;i<5;i++){const a=i*TAU/5+t/90;ctx.fillStyle=petals;ctx.beginPath();ctx.ellipse(Math.cos(a)*4,Math.sin(a)*4,2.7,4.1,a,0,TAU);ctx.fill();}
+    ctx.fillStyle='#fff0a8';ctx.beginPath();ctx.arc(0,0,2,0,TAU);ctx.fill();
+    if(form===4){ctx.globalAlpha=.38;ctx.strokeStyle='#f4c7ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,11+Math.sin(t/8),0,TAU);ctx.stroke();}
+    ctx.restore();
+  }
   // A tiny compás halo only when the combo is alive.
   if (s.combo > 0 || s.finisherReady) {
     const r = 28 + Math.min(3, s.combo) * 5 + Math.sin(t / 8) * 2;
@@ -1000,5 +1040,42 @@ export function drawKiloAscensionHud(ctx, g, W, H) {
   ctx.fillText('◈ ' + prog.conches + '/' + KILO_CONCH_COUNT + ' conchas', x + 14, y + 60);
   ctx.fillStyle = '#ffcf6a';
   ctx.fillText('✦ ' + prog.scrolls + '/' + KILO_SCROLL_COUNT + ' partituras', x + 124, y + 60);
+  if(s.scrollCard){
+    const cardW=Math.min(390,W-36),cardX=(W-cardW)/2,cardY=H-188;
+    ctx.fillStyle='rgba(16,24,38,.92)';ctx.strokeStyle='#ffe08a';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect?.(cardX,cardY,cardW,68,12);if(!ctx.roundRect)ctx.rect(cardX,cardY,cardW,68);ctx.fill();ctx.stroke();
+    ctx.textAlign='center';ctx.fillStyle='#ffe08a';ctx.font='700 13px Fredoka, sans-serif';ctx.fillText(s.scrollCard.label,cardX+cardW/2,cardY+22);
+    ctx.fillStyle='#f3f5ed';ctx.font='500 11px Fredoka, sans-serif';ctx.fillText(s.scrollCard.text,cardX+cardW/2,cardY+45);
+  }
   ctx.restore();
+}
+
+
+// Camera-safe cinematic pass: restrained letterbox cards + the visible Calypso ring.
+export function drawKiloAscensionCinematic(ctx, g, W, H, t) {
+  if (!active(g)) return;
+  const s = state(g), e = miniboss(g), reduce = !!g.reduceMotion;
+  const banner = (title, subtitle, tint='#ffd36a', progress=1) => {
+    const alpha = Math.min(1, progress < 1 ? progress : 1);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(12,18,32,.82)';
+    ctx.fillRect(0, 0, W, Math.max(54,H*.105)); ctx.fillRect(0,H-Math.max(48,H*.085),W,Math.max(48,H*.085));
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=tint;
+    ctx.font=`800 ${Math.max(18,Math.min(28,W*.026))}px Fredoka, sans-serif`;
+    ctx.fillText(title,W/2,H*.045); ctx.fillStyle='#f4f5e9';
+    ctx.font=`600 ${Math.max(12,Math.min(16,W*.014))}px Fredoka, sans-serif`;
+    ctx.fillText(subtitle,W/2,H-Math.max(24,H*.043)); ctx.restore();
+  };
+  if(e?._kiloTambor?.phase==='intro') banner('EL VADO SE QUEDA EN SILENCIO','Un redoble despierta al Cangrejo Tamborilero','#ffe08a',Math.min(1,(66-e._kiloTambor.timer)/10));
+  else if(s.secondCine>0) banner('SEGUNDO COMPÁS','¡Se ha enfadado! Rompe la nueva coraza con L o I.','#ffbf6d',Math.min(1,s.secondCine/12));
+  else if(s.victoryCine>0) banner('¡EL VADO VUELVE A CANTAR!','El Tamborilero te deja una concha… y pide clases de ukulele.','#9be8ff',Math.min(1,s.victoryCine/12));
+  if(s.iCine>0&&s.iCenter){
+    const c=s.iCenter, p=g.player, x=p.x+p.w/2-g.cam.x, y=p.y+p.h*.42-g.cam.y;
+    const age=1-s.iCine/(c.big?42:30), ease=1-Math.pow(1-age,3), radius=(c.big?Math.max(W,H)*.56:Math.max(W,H)*.34)*ease;
+    ctx.save(); ctx.globalAlpha=reduce?.42:.82; ctx.translate(x,y);
+    for(let n=0;n<(c.big?3:2);n++){ctx.strokeStyle=n%2?'#9be8ff':'#ffe08a';ctx.lineWidth=n===0?4:2;ctx.beginPath();ctx.arc(0,0,radius*(.58+n*.2),t*.025+n*1.8,t*.025+n*1.8+Math.PI*1.45);ctx.stroke();}
+    ctx.globalAlpha=reduce?.18:.34;ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(0,0,Math.max(2,radius*.42),0,TAU);ctx.fill();
+    ctx.restore();
+    if(c.big) banner('¡GRAN CALIPSO!','Una nota, tres olas y cero cangrejos con ritmo.', '#ffe08a', Math.min(1,s.iCine/8));
+  }
 }

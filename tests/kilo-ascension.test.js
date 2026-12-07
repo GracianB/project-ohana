@@ -15,7 +15,8 @@ import {
   updateKiloAscension,
   updateKiloAscensionFoe,
   kiloAscensionPresentation,
-  interactKiloAscension
+  interactKiloAscension,
+  drawKiloAscensionCinematic
 } from '../systems/kilo-ascension-v803.js';
 
 function room() {
@@ -132,6 +133,21 @@ test('V803 L and I break the two shield arcs and expose the opening', () => {
   assert.equal(e._kiloTambor.shield, 0);
   assert.equal(e._kiloTambor.vulnerable, true);
   assert.equal(e.damageTakenScale, 1.35);
+});
+
+test('V804 cinematic cards announce the Tamborilero and the large Gran Calypso', () => {
+  const g = fakeGame();
+  const e = miniboss(g);
+  updateKiloAscensionFoe(e, g);
+  kiloAscensionAfterHit(g, e, {source: 'H', damage: 8});
+  g.t = 12;
+  kiloAscensionAfterHit(g, e, {source: 'H', damage: 8});
+  kiloAscensionPowerUsed(g, 4);
+  const labels = [];
+  const ctx = {save(){},restore(){},fillRect(){},fillText(text){labels.push(text);},beginPath(){},arc(){},stroke(){},fill(){},translate(){}};
+  drawKiloAscensionCinematic(ctx, g, 1280, 720, 30);
+  assert.ok(labels.includes('EL VADO SE QUEDA EN SILENCIO'));
+  assert.ok(labels.includes('¡GRAN CALIPSO!'));
 });
 
 test('V803 the crab cycles intro, step, warning and strike and launches percussion', () => {
