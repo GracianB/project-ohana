@@ -14,7 +14,7 @@ try{
  await page.evaluate(()=>document.body.innerHTML='<canvas id="duet-audit" width="1500" height="900"></canvas>');
  await fs.mkdir("test-results/u-duet-v315",{recursive:true});
  const heroes=["kilo","stitcho","chispin","cat","dragon","dino","frita","pizza","yomi","cuerno"];
- let checked=0;
+ let checked=0,expectedTotal=0;
  for(const hero of heroes){
   const count=await page.evaluate(async(hero)=>{
    const {ROSTER}=await import("/characters/roster.js");
@@ -24,10 +24,12 @@ try{
    const {guestPerformance,borrowedLFootprint,borrowedLContains}=await import("/systems/u-duet-direction-v315.js");
    const canvas=document.querySelector("#duet-audit"),ctx=canvas.getContext("2d");
    const allies=optionsForUPartner(hero);
-   if(allies.length!==9)throw Error("Missing a real U partner for "+hero);
+   const expectedPartners=ROSTER.filter(r=>r.id!==hero).length;
+   if(allies.length!==expectedPartners||allies.some(a=>!ROSTER.some(r=>r.id===a.id)))
+    throw Error("Incomplete real U partner roster for "+hero);
    ctx.fillStyle="#102b36";ctx.fillRect(0,0,1500,900);
    ctx.fillStyle="#f8ebd3";ctx.font="bold 21px sans-serif";ctx.textAlign="center";
-   ctx.fillText(hero.toUpperCase()+" · V315 · 9 compañeros, entradas y L reales",750,26);
+   ctx.fillText(hero.toUpperCase()+" · V315 · "+expectedPartners+" compañeros, entradas y L reales",750,26);
    const localDef=ROSTER.find(r=>r.id===hero),localForm=localDef.forms[4];
    const tally={draws:0,peers:new Set(),forms:new Set(),ranks:new Set(),warnings:0};
    function cameo(ctx,p,cam,t){drawCharacter(ctx,p,cam,t,{reduceMotion:true});}
@@ -57,7 +59,7 @@ try{
     ctx.font="12px sans-serif";ctx.fillText("LEYENDA · "+pose.style+" · "+pose.gesture,left+250,top+260);
     ctx.restore();
     tally.peers.add(ally.id);
-    // 9 partner choices × 5 evolution forms × 3 U bond ranks = 135 states
+    // Every real partner × 5 evolution forms × 3 U bond ranks is drawn below.
     // for each primary hero, each drawn as a real vector Canvas scene.
     const staging=document.createElement("canvas");staging.width=500;staging.height=250;
     const gx=staging.getContext("2d");
@@ -76,17 +78,19 @@ try{
      if(borrowedLContains(borrowedLFootprint(def.kind,s,0),{x:248,y:154,w:6,h:6}))tally.warnings++;
     }
    }
-   if(tally.peers.size!==9||tally.forms.size!==5||tally.ranks.size!==3||tally.draws!==135)
+   const expectedDraws=expectedPartners*5*3;
+   if(tally.peers.size!==expectedPartners||tally.forms.size!==5||tally.ranks.size!==3||tally.draws!==expectedDraws)
     throw Error("Incomplete U roster for "+hero);
-   return tally.draws;
+   return {draws:tally.draws,partners:expectedPartners};
   },hero);
-  assert.equal(count,135);
-  checked+=count;
+  assert.equal(count.draws,count.partners*5*3);
+  checked+=count.draws;
+  expectedTotal+=count.partners*5*3;
   await page.locator("#duet-audit").screenshot({path:`test-results/u-duet-v315/${hero}.png`});
  }
- assert.equal(checked,1350);
+ assert.equal(checked,expectedTotal);
  assert.deepEqual(errors,[]);
- console.log("PASS · V315: 1350 real vector duet scenes, ten arrival acting styles, exact borrowed-L warning geometry.");
+ console.log(`PASS · V315: ${checked} real vector duet scenes, ten arrival acting styles, exact borrowed-L warning geometry.`);
 }finally{
  await browser?.close();
  server.closeAllConnections();
