@@ -29,42 +29,58 @@ function layer(c,image,cam,w,h,floor,opacity){
  return true;
 }
 function ellipse(c,x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();}
-export function drawKiloLivingGrove(c,g,cam,t,w,h){
- const x=g.player?.x||0,zone=Math.max(0,PANELS.findLastIndex(panel=>x>=panel.past)),reduced=!!g.reduceMotion,time=reduced?0:t;
- const panel=PANELS[zone],pal=panel.fallback,nextPanel=PANELS[zone+1];
- c.save();const bg=cachedGradient(c,`grove639:${zone}:${w}:${h}`,()=>{const a=c.createLinearGradient(0,0,0,h);a.addColorStop(0,pal[0]);a.addColorStop(.65,pal[1]);a.addColorStop(1,pal[2]);return a;});c.fillStyle=bg;c.fillRect(0,0,w,h);
- const floor=1134-cam.y;
- const edge=nextPanel?Math.max(0,Math.min(1,(x-nextPanel.past+360)/360)):0;
- const scene=sceneArt(zone),next=edge>0?sceneArt(zone+1):null;
- const hasArt=layer(c,scene,cam,w,h,floor,1);
- if(hasArt){
-  if(edge>0&&!reduced)layer(c,next,cam,w,h,floor,edge*edge*(3-2*edge));
-  c.fillStyle='#15364624';c.fillRect(0,0,w,h);
+const smooth=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+export function kiloGrovePanelBlend(worldX){
+ const x=Number(worldX)||0;
+ for(let to=1;to<PANELS.length;to++){
+  const edge=PANELS[to].past;
+  if(x>=edge-360&&x<=edge+360)return {from:to-1,to,mix:smooth((x-edge+360)/720)};
  }
- if(!hasArt){
- ellipse(c,w*.74-cam.x*.025%150,h*.24,60,60,'#f5dfb580');
- // Four depth planes; foreground routes remain brighter than their scenery.
- for(let layer=0;layer<3;layer++){
-  const spacing=layer===0?420:layer===1?260:195,parallax=.1+layer*.11,shift=cam.x*parallax;
-  c.globalAlpha=.3+layer*.15;
-  for(let i=Math.floor(shift/spacing)-2;i<(shift+w)/spacing+2;i++){
-   const px=i*spacing-shift,base=floor+70+layer*10,height=280+((i*37+layer*53)%170+170)%170;
-   if(zone===0){ellipse(c,px,base,spacing*.8,height*.46,['#234e52','#2f625b','#3c7361'][layer]);}
-   else{
-    c.fillStyle=['#193e43','#285650','#3d6f5a'][layer];c.beginPath();c.moveTo(px-12,base);c.quadraticCurveTo(px-28,base-height*.65,px+4,base-height);c.lineTo(px+20,base-height);c.quadraticCurveTo(px-4,base-height*.5,px+28,base);c.closePath();c.fill();
-    if(zone===1)for(let k=0;k<5;k++){c.strokeStyle='#9ebd8b';c.lineWidth=2;c.beginPath();c.moveTo(px-10,base-k*55-30);c.lineTo(px+19,base-k*55-34);c.stroke();}
-    ellipse(c,px+8,base-height,70+layer*15,40+layer*15,['#244e4e','#467661','#679471'][layer]);
+ const panel=Math.max(0,PANELS.findLastIndex(item=>x>=item.past));
+ return {from:panel,to:panel,mix:0};
+}
+function paintPanel(c,index,cam,w,h,floor,opacity){
+ const panel=PANELS[index];c.save();c.globalAlpha=opacity;
+ const bg=cachedGradient(c,`grove641:${index}:${w}:${h}`,()=>{const a=c.createLinearGradient(0,0,0,h);a.addColorStop(0,panel.fallback[0]);a.addColorStop(.65,panel.fallback[1]);a.addColorStop(1,panel.fallback[2]);return a;});
+ c.fillStyle=bg;c.fillRect(0,0,w,h);
+ const hasArt=layer(c,sceneArt(index),cam,w,h,floor,opacity);
+ if(hasArt){c.globalAlpha=opacity;c.fillStyle='#15364624';c.fillRect(0,0,w,h);}
+ else{
+  ellipse(c,w*.74-cam.x*.025%150,h*.24,60,60,'#f5dfb580');
+  for(let depth=0;depth<3;depth++){
+   const spacing=depth===0?420:depth===1?260:195,parallax=.1+depth*.11,shift=cam.x*parallax;
+   c.globalAlpha=opacity*(.3+depth*.15);
+   for(let i=Math.floor(shift/spacing)-2;i<(shift+w)/spacing+2;i++){
+    const px=i*spacing-shift,base=floor+70+depth*10,height=280+((i*37+depth*53)%170+170)%170;
+    if(index===0)ellipse(c,px,base,spacing*.8,height*.46,['#234e52','#2f625b','#3c7361'][depth]);
+    else{
+     c.fillStyle=['#193e43','#285650','#3d6f5a'][depth];c.beginPath();c.moveTo(px-12,base);c.quadraticCurveTo(px-28,base-height*.65,px+4,base-height);c.lineTo(px+20,base-height);c.quadraticCurveTo(px-4,base-height*.5,px+28,base);c.closePath();c.fill();
+     if(index===1)for(let k=0;k<5;k++){c.strokeStyle='#9ebd8b';c.lineWidth=2;c.beginPath();c.moveTo(px-10,base-k*55-30);c.lineTo(px+19,base-k*55-34);c.stroke();}
+     ellipse(c,px+8,base-height,70+depth*15,40+depth*15,['#244e4e','#467661','#679471'][depth]);
+    }
    }
   }
+  c.globalAlpha=opacity;
+  if(index===0){c.fillStyle='#649c9d55';c.fillRect(0,floor+20,w,h);for(let i=0;i<6;i++){c.strokeStyle='#d2e4c44d';c.lineWidth=1;c.beginPath();const py=floor+40+i*17;c.moveTo(0,py);c.bezierCurveTo(w*.3,py-9,w*.7,py+8,w,py);c.stroke();}}
  }
- c.globalAlpha=1;
- if(zone===0){c.fillStyle='#649c9d55';c.fillRect(0,floor+20,w,h);for(let i=0;i<6;i++){c.strokeStyle='#d2e4c44d';c.lineWidth=1;c.beginPath();const py=floor+40+i*17;c.moveTo(0,py);c.bezierCurveTo(w*.3,py-9,w*.7,py+8,w,py);c.stroke();}}
- }
+ c.restore();return hasArt;
+}
+function blendColor(a,b,k){
+ const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
+ const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*k).toString(16).padStart(2,'0')).join('');
+}
+export function drawKiloLivingGrove(c,g,cam,t,w,h){
+ const x=g.player?.x||0,blend=kiloGrovePanelBlend(x),zone=blend.mix<.5?blend.from:blend.to,reduced=!!g.reduceMotion,time=reduced?0:t;
+ const panel=PANELS[zone];
+ c.save();
+ const floor=1134-cam.y;
+ if(blend.from===blend.to)paintPanel(c,blend.from,cam,w,h,floor,1);
+ else{paintPanel(c,blend.from,cam,w,h,floor,1-blend.mix);paintPanel(c,blend.to,cam,w,h,floor,blend.mix);}
  // Instruments restore living fireflies; their number follows earned progress.
  const voices=Math.min(4,g.world1?.stations?.filter(s=>s.done).length||0);
  // Let the distance soften as the four instruments return, keeping the route
  // and its actors in the foreground. Below the solid bank, show earth.
- if(hasArt&&voices){
+ if(voices){
   c.fillStyle=['#ffffff00','#ffdc7610','#ffdc7616','#ffce7e1d','#ffd18a25'][voices];
   c.fillRect(0,0,w,h);
  }
@@ -75,7 +91,8 @@ export function drawKiloLivingGrove(c,g,cam,t,w,h){
    c.beginPath();c.ellipse(px,floor+143,6,3,-.25,0,TAU);c.fill();
   }
  }
- for(let i=0;i<7+voices*4;i++){const px=((i*193-cam.x*.07)%(w+80)+w+80)%(w+80)-40,py=floor-90-((i*83)%320)+(reduced?0:Math.sin(time*.035+i)*8);ellipse(c,px,py,1.8,1.8,voices?panel.mote:'#c8dcc670');}
+ const mote=blend.from===blend.to?panel.mote:blendColor(PANELS[blend.from].mote,PANELS[blend.to].mote,blend.mix);
+ for(let i=0;i<7+voices*4;i++){const px=((i*193-cam.x*.07)%(w+80)+w+80)%(w+80)-40,py=floor-90-((i*83)%320)+(reduced?0:Math.sin(time*.035+i)*8);ellipse(c,px,py,1.8,1.8,voices?mote:'#c8dcc670');}
  drawKiloA1NatureEcho(c,g,cam,w,h);
  // Real wind columns and the earned upper bridge use their exact world boxes.
  for(const a of g.roomDef.windColumns||[]){const px=a.x-cam.x,py=a.y-cam.y;if(px+a.w<0||px>w)continue;c.globalAlpha=.14;c.fillStyle='#b7e5d7';c.fillRect(px,py,a.w,a.h);c.globalAlpha=.6;c.strokeStyle='#d5efdf';c.lineWidth=1.2;for(let i=0;i<4;i++){const dx=px+a.w*(i+1)/5,start=py+(reduced?a.h*.4:((time*2+i*70)%a.h));c.beginPath();c.moveTo(dx,start+30);c.quadraticCurveTo(dx-7,start,dx+3,start-30);c.stroke();}c.globalAlpha=1;}

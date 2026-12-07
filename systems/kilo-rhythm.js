@@ -26,8 +26,15 @@ export function drawKiloRhythm(ctx, game) {
   if (!count) return;
   ctx.save();
   const x = p.x + p.w / 2 - game.cam.x, y = p.y - game.cam.y - 18;
+  const age = Math.max(0, game.t - (p._kiloRhythm?.t || 0));
+  const pulse = age < 18 ? Math.sin((1 - age / 18) * Math.PI) : 0;
+  if (count === 3) {
+    ctx.beginPath(); ctx.ellipse(x, y, 23 + pulse * 4, 10 + pulse * 2, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffd36a'; ctx.globalAlpha = .35 + pulse * .4; ctx.lineWidth = 1.5; ctx.stroke();
+  }
   for (let i = 0; i < 3; i++) {
-    ctx.beginPath(); ctx.ellipse(x + (i - 1) * 10, y, 3.5, 5, (i - 1) * .3, 0, Math.PI * 2);
+    const active = i < count, size = active ? 1 + (i === count - 1 ? pulse * .45 : 0) : 1;
+    ctx.beginPath(); ctx.ellipse(x + (i - 1) * 10, y, 3.5 * size, 5 * size, (i - 1) * .3, 0, Math.PI * 2);
     ctx.fillStyle = i < count ? '#ffd36a' : '#463b52'; ctx.fill();
     ctx.strokeStyle = '#fff1ce'; ctx.lineWidth = 1; ctx.stroke();
   }

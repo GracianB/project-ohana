@@ -23,9 +23,28 @@ const ease=k=>{k=clamp01(k);return k*k*(3-2*k);};
 const out=k=>1-(1-clamp01(k))**3;
 const hash=n=>{const s=Math.sin(n*12.9898+78.233)*43758.5453;return s-Math.floor(s);};
 const clampForm=f=>Math.max(1,Math.min(5,Math.round(Number(f))||1));
+export function familyFormTransition(progress,reduced=false){
+ const reveal=reduced?1:out(progress);
+ return {oldAlpha:1-reveal,newAlpha:reveal,scale:.86+.14*reveal};
+}
 
 // ── shared drawing helpers ────────────────────────────────────────────────
-function bands(ctx,w,h,cols){const n=cols.length;for(let i=0;i<n;i++){ctx.fillStyle=cols[i];ctx.fillRect(0,Math.floor(h*i/n),w,Math.ceil(h/n)+1);}}
+export function drawContinuousBands(ctx,w,h,cols){
+ if(!(w>0&&h>0)||!cols?.length)return;
+ if(typeof ctx.createLinearGradient==='function'){
+  const gradient=ctx.createLinearGradient(0,0,0,h);
+  cols.forEach((color,i)=>gradient.addColorStop(i/(cols.length-1||1),color));
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);return;
+ }
+ // Fallback for minimal canvas contexts: pixel rows are color-interpolated,
+ // rather than separate hard-edged panels (including fractional heights).
+ const rgb=cols.map(c=>{const m=String(c).match(/^#([\da-f]{6})$/i);return m?[parseInt(m[1].slice(0,2),16),parseInt(m[1].slice(2,4),16),parseInt(m[1].slice(4,6),16)]:[0,0,0];});
+ for(let y=0;y<Math.ceil(h);y++){
+  const p=Math.min(cols.length-1,y/Math.max(1,h)*(cols.length-1)),i=Math.min(cols.length-2,Math.floor(p)),f=p-i;
+  ctx.fillStyle='#'+rgb[i].map((v,k)=>Math.round(v+(rgb[i+1][k]-v)*f).toString(16).padStart(2,'0')).join('');ctx.fillRect(0,y,w,1);
+ }
+}
+const bands=drawContinuousBands;
 function zig(ctx,x1,y1,x2,y2,seed,col,lw,jag=.18){
  const n=6,dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy)||1,px=-dy/d,py=dx/d;
  ctx.beginPath();ctx.moveTo(x1,y1);
@@ -382,7 +401,9 @@ function makeCine(theme){
     halo(ctx,cx,cy-jump,size*(.55+pop*.25),theme.accent,.55*(1-k4*.5));
     theme.burst(ctx,cx,cy-jump,u,reduced?.9:age,1,fin,gy);
     const land=reduced?0:Math.max(0,Math.sin(seg(t,3.75,4.0)*Math.PI))*.12*heavy;
-    actor(ctx,theme.id,to-1,cx,gy-jump,size*(.75+.25*pop),t,reduced?'idle':t<3.75?'jump':'victory',1,reduced,1+land,1-land);
+    const morph=familyFormTransition(pop,reduced);
+    if(!reduced&&morph.oldAlpha>0)actor(ctx,theme.id,from-1,cx,gy-jump,size*.86,t,'jump',morph.oldAlpha,false,1+land,1-land);
+    actor(ctx,theme.id,to-1,cx,gy-jump,size*morph.scale,t,reduced?'idle':t<3.75?'jump':'victory',morph.newAlpha,reduced,1+land,1-land);
     theme.confetti(ctx,w,h,u,reduced?3.9:t,reduced?1:ease(seg(t,3.2,3.6)));
    }
   }finally{ctx.restore();}
