@@ -36,7 +36,10 @@ try{
  const button=page.locator('#world1-cine-next');
  await button.waitFor({state:'visible'});
  await page.waitForFunction(()=>document.querySelector('#world1-cine-next')?.getAttribute('aria-disabled')==='false');
- assert.match(await page.locator('#world1-cine-controls p').innerText(),/braseros/);
+ // Preserve the authored lesson rather than the obsolete plural spelling.
+ const dragonLesson=await page.locator('#world1-cine-controls p').innerText();
+ assert.match(dragonLesson,/\bbraseros?\b/i);
+ assert.match(dragonLesson,/\b(?:brasa|cenizas|fuego)\b/i);
  const before=await page.evaluate(()=>window.__OHANA_E2E.state());
  await page.keyboard.press('j');await page.keyboard.down('d');
  await page.evaluate(()=>window.__OHANA_E2E.step(25));
