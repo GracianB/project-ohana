@@ -1378,7 +1378,7 @@ const stun = 200 + evo * 30;
 p.health = Math.min(p.maxHealth, p.health + heal);
 g.nums.add(cx(p), p.y - 10, "+" + heal, "#6f6");
 const slept = [];
-add({ kind: "purr", life: 72, max: 72, R, hit: new Set(), slept, dmg: 6 * pw(p), stun, evo });
+add({ kind: "purr", life: 72, max: 72, R, hit: new Set(), slept, dmg: 6 * pw(p), stun, evo, marine:p.id==="nacar" });
 boom(g, cx(p), cy(p), "#ffb6e4", 16, { star: true });
 },
 ninetails(g, p, evo) {
@@ -2113,6 +2113,19 @@ purr(g, f, p) {
 f.life--;
 const u = 1 - f.life / (f.max || 72);
 const rad = Math.min(f.R, 36 + u * f.R);
+// Ocean-only defensive wave: cap interception per cast; never mutate online shots.
+if(f.marine&&p.id==='nacar'&&g.roomDef?.nacarChapter&&!g.onlineAdventure&&!g.onlineVersus){
+ const limit=3+Math.floor((f.evo||0)/2);
+ f.foamBlocked||=0;
+ for(const shot of g.projectiles||[]){
+  if(f.foamBlocked>=limit)break;
+  if(shot.owner!=='enemy'||!(shot.life>0)||shot.intercepted)continue;
+  const x=shot.x+shot.w/2,y=shot.y+shot.h/2;
+  if(!Number.isFinite(x+y)||Math.hypot(x-cx(p),y-cy(p))>rad)continue;
+  shot.life=0;shot.intercepted=true;f.foamBlocked++;
+  g.fx?.emit?.(x,y,{color:'#b8f6e0',count:4,size:2,up:.4,life:14});
+ }
+}
 for (const e of g.enemies) {
   if (f.hit.has(e) || !canHit(e)) continue;
   if (Math.hypot(cx(e) - cx(p), cy(e) - cy(p)) > rad) continue;
