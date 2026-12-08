@@ -1,3 +1,4 @@
+import {drawAttackCrest} from './remate-art.js';
 import { addHeroImpact,combatTier } from './combat-fx.js';
 import {drawSanctuaryYarn,drawSanctuaryPurr} from './michi-sanctuary-spells.js';
 import {HERO_IDENTITY} from '../characters/identity-v2.js';
@@ -196,7 +197,7 @@ game.lastAbilityId = id;
 game.lastAbilitySlot = index;
 syncState(p);
 if(index===3)p._powerPerformance={index,start:Number(game.t)||0};
-p._cast = { slot: index, t: Number.isFinite(Number(game.t)) ? Number(game.t) : 0, id, form: evo };
+p._cast = { slot: index, t: Number.isFinite(Number(game.t)) ? Number(game.t) : 0, id, form: evo, x:cx(p), y:cy(p), face:p.facing||1 };
 sfx(id);
 game.fx?.emit(cx(p) + (p.facing || 1) * 16, cy(p), { color: def.color, count: index === 3 ? 28 : 10, size: index === 3 ? 4 : 3, star: true, speed: index === 3 ? 3.8 : 2.8, life: 14 });
 
@@ -957,12 +958,23 @@ if (p.id === "dino") {
 }
 if (S.gallop > 0 && p.id==="cuerno")drawCuernoGallopRibbons(ctx,p,cam,t,S.gallop);
 if (p.id==="cuerno")drawCuernoFantasyStatus(ctx,game.enemies,cam,game.t||t,!!game.reduceMotion);
-drawCastSignature(ctx, p, cam, t);
+drawCastSignature(ctx, p, cam, t, !!game.reduceMotion);
 drawEvolutionAttacks(ctx,game,cam,t,drawCharacter,ROSTER);
 }
 
-function drawCastSignature(ctx, p, cam, t) {
+function drawCastSignature(ctx, p, cam, t, reduced=false) {
 const cast = p._cast;
+if(!cast)return;
+if([0,1,2,4,5].includes(cast.slot)){
+ const face=cast.face||p.facing||1;
+ const follows=cast.slot===1||cast.slot===4;
+ const x=follows?cx(p):(cast.x??cx(p));
+ const y=follows?cy(p):(cast.y??cy(p));
+ const lead=cast.slot===1?8:Math.max(14,p.w*.32);
+ drawAttackCrest(ctx,p.id,cast.slot,{x:x+face*lead-cam.x,y:y+p.h*(cast.slot===1?.37:-.04)-cam.y,face,age:t-cast.t,reduced});
+ return;
+}
+// U retains the existing shared-companion effect.
 if (!cast || t - cast.t > 28) return;
 if(p.id==='kilo'&&cast.slot===1)return; // K is identified by petals and the foot trail, never a body-covering circle.
 const k = 1 - (t - cast.t) / 28;

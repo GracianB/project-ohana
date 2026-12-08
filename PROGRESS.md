@@ -1,3 +1,7 @@
+ohana-828 · Candidato HOME: recalibración óptica de Nácar tras detectar F1 y F2 de igual altura; matriz completa de 120 mediciones y 120 estados de acción. Sin cambio de hitboxes o estadísticas. Pendiente de verificación real.
+
+ohana-827 · Candidato HOME FUSION COMBAT: recupera 60 emblemas vectoriales y 6.000 ajustes de animación para J/K/L/I/P, anclados al lanzamiento o movimiento real. Conserva U, reglas de daño, alcance y progresión de la línea principal. Validación pendiente.
+
 ohana-826 · Candidato HOME FUSION ART: incorpora los tres diseños V823 (Nácar, Yomi e IA) y sus retratos; conserva las señales de ataque específicas del motor principal. Sin cambio de estadísticas ni desbloqueos. Validación de arte e integración pendiente.
 
 ohana-825 · Candidato HOME FUSION: integra rutas, fauna, corrientes, pecio, persistencia y Anémona del preview V824 sobre la línea principal de guardianes y las correcciones HOME. No publicado; pruebas de integración pendientes.
