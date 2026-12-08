@@ -1,4 +1,4 @@
-const VERSION = "ohana-826";
+const VERSION = "ohana-827";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -29,6 +29,7 @@ const PRECACHE = [
   "./assets/photobooth/yomi.webp",
   "./characters/art/ia.js?v=" + VERSION,
   "./systems/nacar-chapter.js?v=" + VERSION,
+  "./systems/remate-art.js?v=" + VERSION,
   "./systems/nacar-room.js?v=" + VERSION,
   "./worlds/nacar-seabed.js?v=" + VERSION,
 
@@ -552,6 +553,7 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "systems/remate-art.js": "496aad35ac84504bf5b2f12cc91dd93421f87af4",
   "assets/photobooth/yomi.webp": "0e440f6d8867eac6e81982a1685aa6ba0f5d25f1",
   "engine/foes/nacar-fauna.js": "c48d95ae255ee3a5ffa4c2419a0769b692296ec7",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
@@ -843,7 +845,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "4877ec2e75127384478a34840081cca875fcab52",
+  "index.html": "91b4355e61a9cfb39c98d3d0c011b368ec884a2b",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -934,7 +936,7 @@ const PRECACHE_REVISIONS = {
   "engine/music.js": "378371c4d659151a2abffbebe86b1cc3635933cc",
   "engine/particles.js": "f9846627187b481a8716480f388539b7257560e8",
   "systems/atrium-interact.js": "866c92d53da9dd65c4b4181552d5b5f556847ab1",
-  "systems/abilities.js": "dd941fdd78561e69e0551e0a231c9bc6ab780216",
+  "systems/abilities.js": "c6ce2a4b6b2b8b22d15bdd7dd2004624b57fa1a7",
   "systems/u-field-targeting.js": "9a90034059647cd7b8f9c4b0c08a500344513c9c",
   "systems/family-duets.js": "ecf3e92b4c34fceeecea315cb609da403128b0f8",
   "systems/u-partners.js": "c779247588981d47fa6f8c36c810fa75c8c3428a",
