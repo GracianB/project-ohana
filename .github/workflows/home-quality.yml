@@ -2,7 +2,7 @@ name: HOME · Independent acceptance lanes
 
 on:
   pull_request:
-    branches: [main, 'feat/operation-home-quality']
+    branches: [main, 'feat/operation-home-quality', 'feat/home-v824-complete']
     paths:
       - '**.js'
       - '**.mjs'
@@ -29,7 +29,7 @@ jobs:
   focused:
     name: HOME / ${{ matrix.lane }}
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: ${{ matrix.lane == 'campaign' && 125 || 55 }}
     strategy:
       fail-fast: false
       matrix:
@@ -70,6 +70,8 @@ jobs:
             test-results/home/attack-crests
             test-results/v800/*.png
             test-results/v804/*.json
+            test-results/v600/all-memories.json
+            test-results/v600/collection-progress.json
           if-no-files-found: ignore
           retention-days: 7
 
