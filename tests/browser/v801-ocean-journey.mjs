@@ -15,9 +15,15 @@ try{await fs.mkdir(out,{recursive:true});const p=await browser.newPage({viewport
  for(let i=0;i<550;i++){await film();const s=await state();assert.ok(s.hp>0,'native guardian fight death');const boss=(await p.evaluate(()=>window.__OHANA_E2E.roomCast())).find(e=>e.nacarBoss);if(!boss||boss.hp<=0)break;patterns.add(boss.nacarBoss.attack);if(i%20===0)console.log('ANEMONE',JSON.stringify({hp:boss.hp,playerHP:s.hp,phase:boss.nacarBoss.phase,clock:boss.nacarBoss.clock,active:boss.nacarBoss.active,budget:boss.damageWindowRemaining,player:s.player,paused:s.paused,film:s.world1Cine,faults:s.runtimeFaults,lastFault:s.lastRuntimeFault}));
   const dx=boss.x+boss.w/2-s.player.x-s.player.w/2,dy=boss.y+boss.h*.45-s.player.y-s.player.h/2;
   // Stay within authored combat range in both axes rather than swimming upward indefinitely.
-  const keys=[];if(Math.abs(dx)>95)keys.push(dx>0?'d':'a');if(Math.abs(dy)>65)keys.push(dy>0?'s':' ');
-  for(const k of keys)await p.keyboard.down(k);try{await step(12);}finally{for(const k of keys)await p.keyboard.up(k);}
-  if(Math.abs(dx)<340&&Math.abs(dy)<220){await key('j');await key('l');await key('k');if(boss.nacarBoss.phase==='rest'){await key('i');await key('h');}}
+  const keys=[];if(Math.abs(dx)>110)keys.push(dx>0?'d':'a');if(Math.abs(dy)>65)keys.push(dy>0?'s':' ');
+  // Shorter corrections near the stationary core avoid overshooting it and
+  // casting away from it. Face the actual target before the directional J.
+  for(const k of keys)await p.keyboard.down(k);try{await step(Math.abs(dx)<250?4:12);}finally{for(const k of keys)await p.keyboard.up(k);}
+  const now=await state(),cx=boss.x+boss.w/2-now.player.x-now.player.w/2,cy=boss.y+boss.h*.45-now.player.y-now.player.h/2;
+  if(Math.abs(cx)<340&&Math.abs(cy)<220){
+   await key(cx>=0?'d':'a',1);
+   await key('j');await key('l');await key('k');if(boss.nacarBoss.phase==='rest'){await key('i');await key('h');}
+  }
   const proof=await state();assert.equal(proof.runtimeFaults,0,'marine combat runtime fault: '+proof.lastRuntimeFault);}
  await film();assert.equal((await state()).world1.sealed,true,'native guardian defeat required: '+JSON.stringify({state:await state(),boss:(await p.evaluate(()=>window.__OHANA_E2E.roomCast())).find(e=>e.nacarBoss)}));assert.deepEqual(errors,[]);if(process.env.OHANA_TEST_DAWN==='1'){
  const route=await p.evaluate(async()=>(await import('/systems/nacar-room.js')).buildNacarRoom().swimRoutes.find(r=>r.id==='dawn'));

@@ -302,6 +302,9 @@ export function updateNacarBoss(e,g,hurt){
  const b=e._nacarBoss;
  if(!b)return false;
  e.vx=0;e.vy=0;e.stun=0;
+ // This native guardian returns before the generic enemy update. Own its
+ // hit-immunity clock here, exactly once per real update.
+ if(e.invuln>0)e.invuln--;
  if(e.hp<=0)return true;
  const p=g.player,a=ANEMONE_ARENA;
  if(!p||p.dead||!g.world1?.stations.every(s=>s.done)){

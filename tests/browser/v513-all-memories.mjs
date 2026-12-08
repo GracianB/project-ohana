@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {chromium} from 'playwright';import {startServer} from './server.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
 import {collectMichiOnPage} from './michi-collection-controls.mjs';
+import {planThermalMemory} from './thermal-memory-controls.mjs';
 const server=await startServer(0);let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/chromium'});
@@ -36,6 +37,7 @@ try{
   }
   const placements=await page.evaluate(async hero=>{const {WORLD1_ROOMS}=await import('/systems/world1-rooms.js'),{world1CollectPlacements}=await import('/systems/world1-collect.js');return world1CollectPlacements(WORLD1_ROOMS['w1-'+hero]);},hero);
   const terrain=await page.evaluate(()=>window.__OHANA_E2E.roomTraversal().terraces);
+  const roomGeometry=await page.evaluate(async hero=>{const r=(await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-'+hero];return {thermals:r.thermals||[],platforms:r.plats.map(([x,y,w,h])=>({x,y,w,h}))};},hero);
   let found=await read(hero),target=null,attempt=0,deaths=0,lastCount=found.length;
   for(let i=0;i<20000&&found.length<100;i++){
    assert.equal(s.roomId,'w1-'+hero,'collection must not accidentally leave the chapter');
@@ -47,9 +49,10 @@ try{
     options.sort((a,b)=>(Math.abs(a.x-cx)+Math.abs(a.y-cy)*1.4)-(Math.abs(b.x-cx)+Math.abs(b.y-cy)*1.4));
     target=options[attempt>300&&options.length>1?1:0];attempt=0;
    }attempt++;
-   let dx=target.x-cx,dy=target.y-cy;
+   const thermal=hero==='dragon'?planThermalMemory(p,target,roomGeometry.thermals,roomGeometry.platforms):null;
+   let dx=(thermal?.x??target.x)-cx,dy=(thermal?.y??target.y)-cy;
    const support=terrain.find(tr=>p.x+p.w>tr.x&&p.x<tr.x+tr.w&&Math.abs(p.y+p.h-tr.y)<12);
-   if(support&&dy>30){
+   if(!thermal&&support&&dy>30){
     if(target.x>support.x+support.w)dx=support.x+support.w+p.w/2+25-cx;
     else if(target.x<support.x)dx=support.x-p.w/2-25-cx;
    }
@@ -75,7 +78,7 @@ try{
    assert.equal(s.runtimeFaults,0);
   }
   for(const k of ['a','d','w','s'])await page.keyboard.up(k);
-  found=await read(hero);assert.equal(found.length,100,hero+' all real pickups must be reachable');
+  found=await read(hero);if(found.length!==100){await context.storageState({path:checkpoint});await fs.writeFile('test-results/v600/'+hero+'-missing-memories.json',JSON.stringify({hero,found,missing:placements.filter(m=>!found.includes(m.id)),player:s.player,roomGeometry,deaths},null,2));}assert.equal(found.length,100,hero+' all real pickups must be reachable');
   if(await page.evaluate(()=>document.body.classList.contains('relic-cinema'))){
    await page.evaluate(()=>window.__OHANA_E2E.step(280));await page.clock.runFor(16);
    await page.screenshot({path:`test-results/v600/${hero}-earned-celebration.png`});

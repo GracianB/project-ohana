@@ -572,6 +572,7 @@ class OnlineCoop {
          ack.frameNo===pending.frame.frameNo&&
          pending.roomId===game.roomId&&pending.scope===this.combatEpoch&&
          (ack.attemptEpoch??0)===(game.coopAttemptEpoch??0)&&
+         (pending.frame.attemptEpoch??0)===(game.coopAttemptEpoch??0)&&
          pending.link===this.direct)this.pendingVisualCombo=null;
     }else if(event.kind==="state"&&event.payload?.state==="protocol"){
       this.peerCombatProtocol=Number.isInteger(event.payload.version)?event.payload.version:0;
@@ -1132,7 +1133,8 @@ class OnlineCoop {
     // transient reliable-channel rejection. An old epoch, room, peer link
     // or 2.5-second-old sample is discarded without touching combat state.
     const stale=p=>now-p.createdAt>2500||p.roomId!==game.roomId||
-      p.scope!==this.combatEpoch||p.link!==this.direct;
+      p.scope!==this.combatEpoch||p.link!==this.direct||
+      (p.frame.attemptEpoch??0)!==(game.coopAttemptEpoch??0);
     if(this.pendingVisualCombo&&stale(this.pendingVisualCombo))this.pendingVisualCombo=null;
     const fullCombo=frame=>{
       const has=(list,kinds)=>kinds.every(kind=>list?.some(f=>f?.kind===kind));
