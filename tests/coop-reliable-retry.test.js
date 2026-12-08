@@ -75,3 +75,40 @@ test('forged and wrong-session visual receipts cannot clear the pending burst',(
   assert.equal(f.peer.pendingVisualCombo,stored);
  }
 });
+
+test('a pending J/K/L receipt never starves a newly cast U or replaces live pose frames',()=>{
+ const f=fixture();
+ f.send(true);
+ const saved=f.peer.pendingVisualCombo.frame;
+ assert.ok(saved);
+ f.game.michiAbilityFx=[];
+ f.game._familyDuet={hero:'kilo',ally:'cuerno',age:0,evo:4,x:240,y:350,originX:240,originY:350,facing:1,surprise:true};
+ f.wire.allowReliable=true;
+ f.calls.length=0;
+ assert.equal(f.send(true),true,'new U must reach the reliable channel immediately');
+ assert.deepEqual(f.calls.map(x=>x.lane),['reliable','quick']);
+ assert.equal(f.calls[0].frame.familyDuet.ally,'cuerno');
+ assert.equal(f.calls[0].frame.familyDuet.surprise,true);
+ assert.equal(f.calls[1].frame.familyDuet.originX,240);
+ assert.equal(f.peer.pendingVisualCombo.frame,saved,'original combo still awaits its own receipt');
+ f.game._familyDuet.age=35;
+ f.peer.lastEffectsSentAt=-Infinity;
+ f.calls.length=0;
+ assert.equal(f.send(false),true);
+ assert.equal(f.calls[0].frame,saved,'only the ordered retry carries the previous frame');
+ assert.equal(f.calls[1].frame.familyDuet.age,35,'latest lane must keep the actual live U');
+ assert.ok(f.calls[1].frame.frameNo>saved.frameNo);
+ assert.deepEqual(f.calls.map(x=>x.lane),['reliable','quick'],'one send per lane at most');
+});
+test('combo receipt is rejected after room, epoch or retry attempt changes',()=>{
+ for(const changed of ['room','epoch','attempt']){
+  const f=fixture();f.wire.allowReliable=true;f.send(true);
+  const pending=f.peer.pendingVisualCombo;
+  if(changed==='room')f.game.roomId='beach';
+  if(changed==='epoch')f.peer.combatEpoch='new-epoch';
+  if(changed==='attempt')f.game.coopAttemptEpoch=1;
+  onlineCoop.receiveDirectEvent.call(f.peer,f.game,{kind:'state',payload:{
+    state:'fx-ack',scope:pending.scope,frameNo:pending.frame.frameNo,attemptEpoch:0}});
+  assert.equal(f.peer.pendingVisualCombo,pending,changed);
+ }
+});

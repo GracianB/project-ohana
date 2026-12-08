@@ -570,6 +570,8 @@ class OnlineCoop {
       const ack=event.payload,pending=this.pendingVisualCombo;
       if(pending&&ack.scope===pending.scope&&
          ack.frameNo===pending.frame.frameNo&&
+         pending.roomId===game.roomId&&pending.scope===this.combatEpoch&&
+         (ack.attemptEpoch??0)===(game.coopAttemptEpoch??0)&&
          pending.link===this.direct)this.pendingVisualCombo=null;
     }else if(event.kind==="state"&&event.payload?.state==="protocol"){
       this.peerCombatProtocol=Number.isInteger(event.payload.version)?event.payload.version:0;
@@ -1156,23 +1158,26 @@ class OnlineCoop {
     // A full J/K/L trio must be accepted by ordered SCTP, not only
     // the disposable pose lane. Retry at the existing game update tick.
     const saved=this.pendingVisualCombo;
-    if(saved){
-      const accepted=sendPeerEffectsWithReliableDuet(this.direct,saved.frame,true);
-      // The existing 5 Hz budget applies to both successful and rejected
-      // attempts: temporary SCTP congestion must never create a retry storm.
-      this.lastEffectsSentAt=now;
-      if(!accepted)return false;
-      // Only the peer's explicit fx-ack clears the pending burst. A successful
-      // local send may still be lost when the remote data channel reconnects.
-      return true;
-    }
-    // Native U handshake and normal 5Hz FX retain their original behavior.
     const pendingDuet=!!duet&&(this._reliableDuetSource!==duet||this._reliableDuetLink!==this.direct);
+    if(saved&&!pendingDuet){
+      // A retry is an ordered event, not the current pose. Never overwrite
+      // the disposable latest slot with a stale snapshot while waiting for
+      // its receipt. Keep the existing one reliable + one latest budget.
+      const accepted=this.direct.sendEvent?.("effects",saved.frame)===true;
+      const latest=capturePeerEffects(game,++this.effectSequence,this.combatEpoch);
+      this.direct.sendLatest?.("effects",latest);
+      this.lastEffectsSentAt=now;
+      // Only the peer's explicit fx-ack clears the original burst.
+      return accepted;
+    }
+    // A freshly cast U gets the ordered lane before a queued cosmetic trio.
+    // Retry the original trio on a later tick; never lose its saved receipt.
+    // Native U handshake and normal 5Hz FX retain their original behavior.
     const frame=capturePeerEffects(game,++this.effectSequence,this.combatEpoch);
     const sent=sendPeerEffectsWithReliableDuet(this.direct,frame,force||pendingDuet,()=>{
       if(duet){this._reliableDuetSource=duet;this._reliableDuetLink=this.direct;}
     });
-    if(sent)this.lastEffectsSentAt=now;
+    if(sent||pendingDuet)this.lastEffectsSentAt=now;
     return sent;
   }
 

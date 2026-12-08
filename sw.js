@@ -1072,7 +1072,7 @@ const PRECACHE_REVISIONS = {
   "systems/title-fx.js": "f394d4642051f290c2964e8c919fea24e2020242",
   "systems/title.js": "0316439f5f7b735b55fe0297b651620173c4fc68",
   "systems/experience.js": "6b7873da5efd30fad389772837b53505d4a5cd29",
-  "systems/online-coop.js": "4b81353d9ab23873330d424a4326988dd672eaf2",
+  "systems/online-coop.js": "9751e43bf698c2477232dd34f2d6e5ba1883309a",
   "systems/duo-altar-art.js": "2563f6d83f5428ff00af011fff13a542ba6dfae4",
   "systems/xp.js": "359d44f457898f2f64b5e871e59b62f0d968e1ec",
   "worlds/index.js": "5e6b0b03d15a30822948aa372a0f8eaf577a4ebf",
