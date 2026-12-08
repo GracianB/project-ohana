@@ -3493,7 +3493,8 @@ for (const e of game.enemies) {
   else if(e._yomiBoss){}
   else if(e._cuernoBoss){}
   else if(e.gauntletBoss){}
-  else if(e.miniBoss)drawGroveGuardianSignals(ctx,e,game.cam);else drawCampaignEnemy(ctx,e,game.cam);
+  else if(e._nacarBoss){} // Anemone owns its own body, telegraph and status panel.
+  else if(e._drummer)drawGroveGuardianSignals(ctx,e,game.cam);else drawCampaignEnemy(ctx,e,game.cam);
   ctx.restore();
 }
 // Lighting belongs to Michi’s chapter only; real enemies and terrain remain unchanged.

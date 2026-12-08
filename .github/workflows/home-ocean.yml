@@ -7,6 +7,8 @@ on:
       - 'game.js'
       - 'systems/save.js'
       - 'systems/nacar-chapter.js'
+      - 'systems/grove-guardian.js'
+      - 'tests/browser/v801-ocean-journey.mjs'
       - 'worlds/nacar-seabed.js'
       - 'tests/nacar-discoveries.test.js'
       - 'tests/browser/v800-secrets.mjs'
@@ -68,6 +70,7 @@ jobs:
             test-results/v800/*.png
             test-results/v800/secret-interactions.json
             test-results/v801/*.png
+            test-results/v801/*.json
             test-results/v804/*.png
             test-results/v804/*.json
           if-no-files-found: warn

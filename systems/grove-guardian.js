@@ -242,7 +242,8 @@ function drawChapterGuardianSignals(c,e,cam){
  c.restore();
 }
 export function drawGroveGuardianSignals(ctx,e,cam){
- if(!e.miniBoss||e.hp<=0)return;if(e._kiloGuardianV606)return drawChapterGuardianSignals(ctx,e,cam);const a=e._drummer,x=e.x+e.w/2-cam.x,y=e.y-cam.y;
+ if(!e?.miniBoss||e.hp<=0||!e._drummer)return false;
+ if(e._kiloGuardianV606)return drawChapterGuardianSignals(ctx,e,cam);const a=e._drummer,x=e.x+e.w/2-cam.x,y=e.y-cam.y;
  ctx.save();if(a.phase==='waiting'&&a.notes!=null){ctx.fillStyle='#ffe3a0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('CUATRO NOTAS PARA DESPERTAR · '+a.notes+'/4',x,y-74);}ctx.fillStyle='#173b45';ctx.fillRect(x-100,y-51,200,31);ctx.fillStyle='#ffe3a0';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('TAMBOR DEL CLARO · '+a.round+'/2',x,y-36);
  ctx.fillStyle='#4d6670';ctx.fillRect(x-95,y-29,190,5);ctx.fillStyle='#e4b77d';ctx.fillRect(x-95,y-29,190*Math.max(0,e.hp/e.max),5);
  if(a.phase==='warn'){

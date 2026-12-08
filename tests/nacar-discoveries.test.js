@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {buildNacarRoom} from '../systems/nacar-room.js';
 import {nacarCoreOpen,interactNacar,nacarPrompt,nacarDiscovered,updateNacarChapter,activeNacarRoute,swimNacar,nacarBossPattern,anemonePressure,createNacarBoss,updateNacarBoss} from '../systems/nacar-chapter.js';
 import {packSave,unpackSave} from '../systems/save.js';
+import {drawGroveGuardianSignals} from '../systems/grove-guardian.js';
 
 function setup(){
  const roomDef=buildNacarRoom();
@@ -181,4 +182,13 @@ test('preview Anemone visual cue opens only during real damage acceptance',()=>{
  assert.equal(nacarCoreOpen({...e,damageTakenScale:0}),false);
  assert.equal(nacarCoreOpen({...e,_nacarBoss:{phase:'warn'}}),false);
  assert.equal(nacarCoreOpen(null),false);
+});
+
+// A miniBoss flag alone does not grant ownership of Kilo's HUD renderer.
+test('Anemone and unrelated mini bosses never enter the Grove guardian HUD',()=>{
+ const canvas=new Proxy({}, {get(){throw Error('foreign guardian touched the Grove canvas');}});
+ const anemone=createNacarBoss(()=>({}),()=>.5);
+ for(const e of [anemone,{miniBoss:true,hp:100},{miniBoss:true,hp:100,_kiloGuardianV606:true},null]){
+  assert.equal(drawGroveGuardianSignals(canvas,e,{x:0,y:0}),false);
+ }
 });
