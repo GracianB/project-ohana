@@ -85,7 +85,8 @@ try {
   const browser = await chromium.launch({ headless: true,...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}) });
   const page = await browser.newPage({ viewport: { width: 1680, height: 900 }, deviceScaleFactor: 1 });
 
-  await page.addInitScript(()=>localStorage.setItem('ohana-atlas-earned-v1',JSON.stringify(Object.fromEntries(['kilo','stitcho','chispin','cat','dragon','dino','frita','pizza','yomi','cuerno'].map(id=>[id,4])))));
+  // Explicit presentation fixture: every registered hero has all forms available.
+  await page.addInitScript(ids=>localStorage.setItem('ohana-atlas-earned-v1',JSON.stringify(Object.fromEntries(ids.map(id=>[id,4])))),FAMILY_IDS);
   await page.goto(base + '?visual=1&e2e=1', { waitUntil: 'networkidle' });
   await page.locator('[data-welcome="story"]').click();
   const opening = page.locator('#ohana-intro');

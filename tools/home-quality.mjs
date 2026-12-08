@@ -20,6 +20,7 @@ export const LANES={
  ],
  art:[
   task('atlas','tests/browser/v639-atlas.mjs'),
+  task('atlas-layout','tests/browser/home-atlas-layout.mjs',5),
   task('cast','tests/browser/home-cast.mjs'),
   task('touch','tests/browser/v655-touch-layout.mjs'),
   task('visual','tests/browser/visual-regression.mjs',12)

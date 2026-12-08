@@ -34,9 +34,10 @@ try{
    const e=makeFoe(60+i%5*190,70+Math.floor(i/5)*200+j*45,kinds[i],'beach',i);
    e.hp=j===1?e.max*.4:e.max;e.elite=j===2;e.telegraph=j===2?20:0;
    const before=JSON.stringify(e);drawEnemy(ec,e,{x:0,y:0},60,{reduceMotion:true});if(before!==JSON.stringify(e))throw Error('art changed enemy');unchanged++;
-  }document.body.append(enemies);return {frames,unchanged};
+  }document.body.append(enemies);return {frames,unchanged,heroCount:ROSTER.length};
  });
- assert.equal(audit.frames,400);assert.equal(audit.unchanged,30);
+ assert.equal(audit.heroCount,12,'complete playable roster');
+ assert.equal(audit.frames,12*4*2*5,'all heroes, four transitions, two viewports, five samples');assert.equal(audit.unchanged,30);
  await page.locator('#direction-board').screenshot({path:'test-results/direction/evolutions.png'});
  await page.locator('#direction-board canvas[data-hero="chispin"]').screenshot({path:'test-results/direction/chispa-evolution.png'});
  await page.evaluate(()=>{document.querySelector('#direction-board').remove();document.querySelector('#scenery-board').style.display='grid';});
@@ -55,5 +56,5 @@ try{
  assert.equal(await page.locator('#play-options summary').evaluate(el=>document.activeElement===el),true);
  await page.screenshot({path:'test-results/direction/gameplay.png'});
  assert.deepEqual(errors,[]);
- console.log('PASS 400 evolution frames, 80 static reduced-motion reveals, ten backdrops, 30 immutable enemy renders and real cinematic keyboard/focus lifecycle');
+ console.log('PASS 480 evolution frames, 96 static reduced-motion reveals, ten backdrops, 30 immutable enemy renders and real cinematic keyboard/focus lifecycle');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

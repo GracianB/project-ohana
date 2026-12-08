@@ -79,7 +79,19 @@ try{
   await skip.waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('#world1-cine-skip')?.getAttribute('aria-disabled')==='false');
   assert.match(await page.locator('#world1-cine-controls p').innerText(),opening);
-  await button.click();
+  // The first click can reveal the current sentence rather than advance.
+  const scene=page.locator('#world1-cine-controls');
+  const openingKey=await scene.getAttribute('data-scene');
+  for(let n=0;n<3&&(await scene.getAttribute('data-scene'))===openingKey;n++){
+   await page.waitForFunction(()=>document.querySelector('#world1-cine-next')?.getAttribute('aria-disabled')==='false');
+   const label=await button.innerText();
+   await button.click();
+   await page.waitForFunction(({key,label})=>{
+    const root=document.querySelector('#world1-cine-controls');
+    return root?.dataset.scene!==key||root.querySelector('#world1-cine-next')?.textContent!==label;
+   },{key:openingKey,label});
+  }
+  await page.waitForFunction(key=>document.querySelector('#world1-cine-controls')?.dataset.scene!==key,openingKey);
   await page.waitForFunction(()=>document.querySelector('#world1-cine-next')?.getAttribute('aria-disabled')==='false');
   assert.match(await page.locator('#world1-cine-controls p').innerText(),lesson);
   assert.ok((await skip.boundingBox()).height>=44);
