@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REHEARSAL_SCENARIOS,createRehearsal,advanceRehearsal,rehearsalSnapshot,REHEARSAL_LIMIT,rehearsalTape,openRehearsalTape,advanceRehearsalTape} from '../systems/quimera-observatory-v638.js';
+import {REHEARSAL_SCENARIOS,createRehearsal,advanceRehearsal,rehearsalSnapshot,REHEARSAL_LIMIT,rehearsalTape,openRehearsalTape,advanceRehearsalTape,createRehearsalScrubber} from '../systems/quimera-observatory-v638.js';
 import {FUSION_PHASE_ATTACKS,FUSION_SPECIALS} from '../systems/fusion-boss.js';
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from '../systems/world1-rooms.js';
 test('observatory covers every authored phase/attack pair and every special, without duplicate IDs',()=>{
@@ -36,6 +36,14 @@ for(const scenario of REHEARSAL_SCENARIOS)test('isolated production pattern · '
  while(!replay.finished)advanceRehearsalTape(replay,tape);
  assert.deepEqual(rehearsalSnapshot(replay),result,'actual replay reproduces every outcome');
  assert.deepEqual(replay.timeline,a.timeline,'identical warning and impact timeline');
+ assert.deepEqual(replay.path,a.path,'identical movement on every tick');
+ const scrub=createRehearsalScrubber(tape);
+ for(const tick of [result.ticks,1,Math.floor(result.ticks/2),2,result.ticks]){
+  const frame=scrub.seek(tick),pos=frame.game.player;
+  assert.equal(frame.ticks,tick);assert.deepEqual(frame.path.at(-1),a.path[tick-1]);
+  assert.equal(pos.x+pos.w/2,a.path[tick-1].x);
+ }
+ assert.throws(()=>scrub.seek(0),RangeError);assert.throws(()=>scrub.seek(result.ticks+1),RangeError);
  advanceRehearsal(a,{right:true});assert.deepEqual(rehearsalSnapshot(a),result);
 });
 test('real lightning punishes standing still; escaping the marked columns earns a clean rehearsal',()=>{
@@ -93,4 +101,22 @@ test('wrong seed, wrong scenario, incomplete tape and timeouts cannot advance a 
  run.timedOut=true;assert.equal(finishCircuitRound(c,run),false);
  run.timedOut=false;run.inputs.pop();assert.equal(finishCircuitRound(c,run),false);
  assert.equal(circuitSummary(c).completed,0);
+});
+
+import {movementSummary} from '../systems/quimera-observatory-analysis.js';
+test('movement statistics report actual distance, jumps, height and airtime',()=>{
+ const run=createRehearsal('1-rayos');
+ while(!run.finished)advanceRehearsal(run,{left:run.ticks<15,jump:run.ticks===4});
+ const m=movementSummary(run.path);
+ assert.equal(m.ticks,run.ticks);assert.equal(m.distance,98);assert.equal(m.jumps,1);assert.ok(m.maxHeight>100);assert.ok(m.airTicks>30);
+ assert.equal(m.movingTicks,14);
+ assert.deepEqual(movementSummary([]),{distance:0,movingTicks:0,airTicks:0,jumps:0,maxHeight:0,ticks:0});
+});
+test('scrubbing is independent of the actual run and rejects sparse input tapes',()=>{
+ const run=createRehearsal('1-rayos');while(!run.finished)advanceRehearsal(run);
+ const before=JSON.stringify(run),tape=rehearsalTape(run);
+ const scrub=createRehearsalScrubber(tape);scrub.seek(run.ticks);scrub.seek(1);scrub.seek(3);
+ assert.equal(JSON.stringify(run),before);
+ const sparse=Array(3);sparse[0]=0;sparse[2]=0;
+ assert.throws(()=>openRehearsalTape({id:'1-rayos',seed:638,masks:sparse}),RangeError);
 });
