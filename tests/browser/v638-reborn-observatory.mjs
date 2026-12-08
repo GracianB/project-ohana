@@ -36,6 +36,29 @@ try{
   const layout=await modal.evaluate(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:e.scrollWidth,client:e.clientWidth};});
   assert.ok(layout.left>=0&&layout.right<=width+1&&layout.top>=0&&layout.bottom<=height+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
   await page.screenshot({path:out+'/'+width+'x'+height+'.png'});
+  // Exercise circuit navigation via the actual UI; no save or fixture edits.
+  if(width===1440){
+   await page.locator('#observatory-mode').selectOption('phase-1');
+   assert.equal(await select.isDisabled(),true);
+   assert.match(await page.locator('#observatory-circuit-label').innerText(),/0\/3/);
+   assert.equal(await page.locator('#observatory-next').isDisabled(),true);
+   await page.locator('#observatory-start').click();
+   await page.waitForFunction(()=>document.querySelector('#observatory-circuit-progress').value===1,null,{timeout:15000});
+   assert.equal(await page.locator('#observatory-start').isDisabled(),true);
+   assert.equal(await page.locator('#observatory-replay').isDisabled(),true);
+   await page.locator('#observatory-next').click();
+   assert.equal(await select.inputValue(),'1-plasma');
+   await page.locator('#observatory-start').click();
+   await page.waitForFunction(()=>document.querySelector('#observatory-circuit-progress').value===2,null,{timeout:15000});
+   await page.locator('#observatory-next').click();
+   assert.equal(await select.inputValue(),'1-rayos');
+   await page.locator('#observatory-start').click();
+   await page.waitForFunction(()=>document.querySelector('#observatory-circuit-progress').value===3,null,{timeout:15000});
+   assert.match(await page.locator('#observatory-status').innerText(),/Circuito completado/);
+   assert.equal(await page.locator('#observatory-next').isDisabled(),true);
+   await page.screenshot({path:out+'/circuit-phase-one.png'});
+   await page.locator('#observatory-exit').click();assert.equal(await select.isDisabled(),false);
+  }
   await page.getByRole('button',{name:'Cerrar observatorio'}).click();assert.equal(await modal.isVisible(),false);
   assert.deepEqual(await saved(),before,'rehearsal must not write campaign or profile storage');
   await page.locator('.atlas-observatory').click();assert.match(await page.locator('#observatory-progress').innerText(),/^0 de 29/);

@@ -511,3 +511,11 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 #observatory-replay:disabled{opacity:.5}
 #observatory-review{background:#122b40;border-radius:8px;padding:8px 12px;color:#d6e8df}
 #observatory-timeline{padding-left:22px;max-height:140px;overflow:auto;line-height:1.55;font-size:12px}
+
+#observatory-mode{width:100%;min-width:0;min-height:44px;border:1px solid #6b9baf;border-radius:8px;background:#152f45;color:#fff4dc;padding:8px;font:inherit}
+#observatory-circuit{display:grid;gap:6px;padding:10px;border:1px solid #678c9e;border-radius:8px;background:#142b40}
+#observatory-circuit[hidden]{display:none}
+#observatory-circuit-progress{width:100%;accent-color:#80ceb9}
+#observatory-circuit-rounds{margin:0;padding:0 0 0 24px;max-height:92px;overflow:auto;line-height:1.55;font-size:12px}
+#observatory-circuit-rounds [aria-current=step]{color:#ffe8a6;font-weight:700}
+#observatory-exit{min-height:44px;border:1px solid #7898a4;border-radius:7px;background:#203d53;color:#f0e2c6;font:600 13px sans-serif}

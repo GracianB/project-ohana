@@ -54,3 +54,43 @@ test('replay refuses incomplete, malformed and cross-scenario input; never store
  assert.throws(()=>advanceRehearsalTape(r,tape),RangeError);
  assert.throws(()=>advanceRehearsalTape(createRehearsal('1-ola'),tape),RangeError);
 });
+
+import {QUIMERA_CIRCUITS,createCircuit,circuitRound,finishCircuitRound,circuitSummary} from '../systems/quimera-observatory-circuits.js';
+test('the six authored circuits cover all 29 distinct patterns in narrative order',()=>{
+ assert.equal(QUIMERA_CIRCUITS.length,6);
+ assert.deepEqual(QUIMERA_CIRCUITS.map(c=>c.route.length),[3,7,8,11,3,29]);
+ const marathon=QUIMERA_CIRCUITS.find(c=>c.id==='marathon');
+ assert.deepEqual([...marathon.route].sort(),REHEARSAL_SCENARIOS.map(s=>s.id).sort());
+ assert.equal(marathon.route[3],'special-2');
+ assert.equal(marathon.route[10],'special-3');
+ assert.equal(marathon.route[18],'special-4');
+ assert.throws(()=>createCircuit('unknown'),RangeError);
+});
+for(const def of QUIMERA_CIRCUITS)test('complete live circuit · '+def.id,()=>{
+ const c=createCircuit(def.id),seeds=new Set();
+ while(circuitRound(c)){
+  const next=circuitRound(c);
+  assert.ok(!seeds.has(next.seed));seeds.add(next.seed);
+  const run=createRehearsal(next.id,{seed:next.seed});
+  assert.equal(finishCircuitRound(c,run),false,'unfinished run cannot count');
+  while(!run.finished)advanceRehearsal(run,{left:run.ticks%120<40,jump:run.ticks%80===2});
+  assert.ok(finishCircuitRound(c,run));assert.equal(finishCircuitRound(c,run),false,'same run cannot count twice');
+ }
+ const score=circuitSummary(c);
+ assert.equal(score.completed,def.route.length);assert.equal(score.done,true);
+ assert.ok(score.medal);assert.ok(score.hits>=0);
+ assert.equal(score.ticks,c.rounds.reduce((n,r)=>n+r.ticks,0));
+ assert.equal(score.clean,c.rounds.filter(r=>r.hits===0).length);
+});
+test('wrong seed, wrong scenario, incomplete tape and timeouts cannot advance a circuit',()=>{
+ const c=createCircuit('phase-1'),round=circuitRound(c);
+ for(const run of [createRehearsal(round.id),createRehearsal('1-rayos',{seed:round.seed})]){
+  while(!run.finished)advanceRehearsal(run);
+  assert.equal(finishCircuitRound(c,run),false);
+ }
+ const run=createRehearsal(round.id,{seed:round.seed});
+ while(!run.finished)advanceRehearsal(run);
+ run.timedOut=true;assert.equal(finishCircuitRound(c,run),false);
+ run.timedOut=false;run.inputs.pop();assert.equal(finishCircuitRound(c,run),false);
+ assert.equal(circuitSummary(c).completed,0);
+});

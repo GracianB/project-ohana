@@ -4,6 +4,7 @@
 import {createFusionBoss,updateFusionBoss,updateFusionProjectilesOnly,drawFusionBoss,drawFusionAttackTelegraphs,FUSION_ATTACKS,FUSION_PHASE_ATTACKS,FUSION_SPECIALS} from './fusion-boss.js';
 import {ATTACK_CARDS,world1BossFilterDamage,createWorld1BossDirector,updateWorld1BossDirector} from './world1-boss.js';
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from './world1-rooms.js';
+import {QUIMERA_CIRCUITS,createCircuit,circuitRound,finishCircuitRound,circuitSummary} from './quimera-observatory-circuits.js';
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const ratios=[0,.95,.6,.35,.1];
@@ -113,6 +114,15 @@ export function mountQuimeraObservatory(root,dialog){
  const doc=root.ownerDocument,win=doc.defaultView;
  root.innerHTML=`
  <p class="observatory-intro">Aprende las señales de la Quimera sin arriesgar tu partida. Practicas con un avatar sencillo; los ataques, avisos y colisiones son los del jefe real. No se conceden recompensas ni desbloqueos.</p>
+ <label for="observatory-mode">Modalidad de entrenamiento</label>
+ <select id="observatory-mode"><option value="free">Ensayo libre · elige un ataque</option></select>
+ <section id="observatory-circuit" hidden aria-label="Circuito de entrenamiento">
+  <p id="observatory-circuit-label"></p>
+  <progress id="observatory-circuit-progress" value="0" max="1" aria-label="Progreso del circuito"></progress>
+  <p id="observatory-circuit-score"></p>
+  <ol id="observatory-circuit-rounds"></ol>
+  <button type="button" id="observatory-exit">Salir del circuito</button>
+ </section>
  <label for="observatory-scenario">Simulación · posibles detalles de la batalla final</label>
  <select id="observatory-scenario"></select>
  <p id="observatory-tip"></p>
@@ -133,6 +143,8 @@ export function mountQuimeraObservatory(root,dialog){
  const $=id=>root.querySelector('#observatory-'+id),select=$('scenario'),canvas=$('canvas'),ctx=canvas.getContext('2d');
  const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const results=new Map(),tapes=new Map(),held=new Set(),keys=new Set(),pointerInputs=new Map();
+ let circuit=null,settledRun=null;
+ for(const def of QUIMERA_CIRCUITS){const option=doc.createElement('option');option.value=def.id;option.textContent=def.name+' · '+def.route.length+' pruebas';$('mode').append(option);}
  let frame=0,last=0,acc=0,run=null,playback=null,running=false,disposed=false,lastStatus='';
  const on=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);return()=>target.removeEventListener(type,fn,opts);};
  const cleanup=[];
@@ -152,6 +164,18 @@ export function mountQuimeraObservatory(root,dialog){
   list.replaceChildren(...run.timeline.map(e=>{const li=doc.createElement('li');li.textContent=(e.tick/60).toFixed(2).replace('.',',')+' s · '+(e.kind==='impact'?e.label+' · impacto '+e.damage:names[e.label]||e.label);return li;}));
   $('review').hidden=false;
  };
+ const updateCircuit=()=>{
+  $('circuit').hidden=!circuit;
+  if(!circuit)return;
+  const summary=circuitSummary(circuit),next=circuitRound(circuit);
+  $('circuit-label').textContent=circuit.def.name+' · '+summary.completed+'/'+summary.total;
+  $('circuit-progress').max=summary.total;$('circuit-progress').value=summary.completed;
+  $('circuit-score').textContent=summary.clean+' sin impactos · '+summary.hits+' impactos totales'+(summary.done?' · '+({constellation:'Constelación perfecta',aurora:'Aurora',explorer:'Explorador'}[summary.medal]):'');
+  const list=$('circuit-rounds');
+  list.replaceChildren(...circuit.def.route.map((id,i)=>{const li=doc.createElement('li'),round=circuit.rounds[i],scenario=REHEARSAL_SCENARIOS.find(s=>s.id===id);li.textContent=(i+1)+'. '+scenario.name+' · '+(round?(round.clean?'Sin impactos':round.hits+' impactos'):i===circuit.index?'Siguiente':'Pendiente');if(i===circuit.index)li.setAttribute('aria-current','step');return li;}));
+  $('next').disabled=!next||!run?.finished||run.timedOut;
+  $('replay').disabled=true;
+ };
  const refresh=()=>{
   const snap=rehearsalSnapshot(run);
   $('score').textContent=snap.hits+' impactos · '+(snap.ticks/60).toFixed(1).replace('.',',')+' s';
@@ -162,27 +186,34 @@ export function mountQuimeraObservatory(root,dialog){
    if(!snap.timedOut&&!playback){
     results.set(snap.id,!!results.get(snap.id)||snap.clean);
     tapes.set(snap.id,rehearsalTape(run));
+    if(circuit&&settledRun!==run){
+     if(!finishCircuitRound(circuit,run))throw Error('Circuit round did not match the live rehearsal');
+     settledRun=run;updateCircuit();
+    }
    }
-   $('replay').disabled=!tapes.has(snap.id);
+   $('replay').disabled=!!circuit||!tapes.has(snap.id);
    review();
-   status(playback?'Repetición completada · '+snap.hits+' impactos.':snap.timedOut?'Ensayo interrumpido. Reinicia.':snap.clean?'¡Impecable! Has esquivado el patrón completo.':'Ensayo completado · '+snap.hits+' impactos. Puedes repetir.');
+   status(circuit&&circuitSummary(circuit).done?'Circuito completado · '+circuitSummary(circuit).clean+'/'+circuitSummary(circuit).total+' sin impactos.':playback?'Repetición completada · '+snap.hits+' impactos.':snap.timedOut?'Ensayo interrumpido. Reinicia.':snap.clean?'¡Impecable! Has esquivado el patrón completo.':'Ensayo completado · '+snap.hits+' impactos. '+(circuit?'Continúa con la siguiente prueba.':'Puedes repetir.'));
    $('progress').textContent=results.size+' de '+REHEARSAL_SCENARIOS.length+' practicados · '+[...results.values()].filter(Boolean).length+' sin impactos';
   }else if(running)status((playback?'Repetición · ':'')+(snap.mode==='warn'?'Aviso · '+run.scenario.tip:snap.mode==='special'?'Especial · '+run.scenario.tip:snap.mode==='rest'?'Últimos proyectiles · sigue atento.':'Ataque activo · esquiva.'));
  };
- const prepare=()=>{stop();playback=null;run=createRehearsal(select.value,{reduceMotion:reduced});$('tip').textContent=run.scenario.tip;$('start').textContent='Iniciar ensayo';$('replay').disabled=!tapes.has(select.value);$('review').hidden=true;$('review').open=false;refresh();status('Preparado · '+run.scenario.name);};
+ const fresh=()=>{const round=circuit&&circuitRound(circuit);if(round)select.value=round.id;return createRehearsal(select.value,{seed:round?.seed??638,reduceMotion:reduced});};
+ const prepare=()=>{stop();playback=null;settledRun=null;run=fresh();$('tip').textContent=run.scenario.tip;$('start').disabled=false;$('start').textContent='Iniciar ensayo';$('replay').disabled=!!circuit||!tapes.has(select.value);$('review').hidden=true;$('review').open=false;refresh();if(circuit)updateCircuit();else $('next').disabled=false;status('Preparado · '+run.scenario.name);};
+ const changeMode=()=>{stop();circuit=$('mode').value==='free'?null:createCircuit($('mode').value);select.disabled=!!circuit;$('next').textContent=circuit?'Siguiente prueba':'Siguiente ataque';$('circuit').hidden=!circuit;prepare();};
+ const next=()=>{if(circuit){if(!run.finished||run.timedOut||!circuitRound(circuit))return;prepare();}else{select.selectedIndex=(select.selectedIndex+1)%select.options.length;prepare();}};
  const loop=now=>{
   if(!running||disposed||!dialog.open)return;
   if(!last)last=now;
   acc+=Math.min(100,Math.max(0,now-last));last=now;
   let steps=0;while(acc>=1000/60&&steps++<6&&!run.finished){if(playback)advanceRehearsalTape(run,playback);else advanceRehearsal(run,inputs());acc-=1000/60;}
   refresh();
-  if(run.finished){stop();$('start').textContent='Repetir ensayo';return;}
+  if(run.finished){stop();if(circuit){const done=circuitSummary(circuit).done;$('start').textContent=done?'Reiniciar circuito':run.timedOut?'Reintentar prueba':'Prueba completada';$('start').disabled=!done&&!run.timedOut;}else $('start').textContent='Repetir ensayo';return;}
   frame=win.requestAnimationFrame(loop);
  };
- const begin=()=>{if(disposed)return;stop();playback=null;run=createRehearsal(select.value,{reduceMotion:reduced});running=true;$('start').textContent='Reiniciar';$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
- const replay=()=>{const tape=tapes.get(select.value);if(!tape||disposed)return;stop();playback=tape;run=openRehearsalTape(tape,{reduceMotion:reduced});running=true;$('start').textContent='Nuevo ensayo';$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
+ const begin=()=>{if(disposed)return;stop();if(circuit&&circuitSummary(circuit).done)circuit=createCircuit(circuit.def.id,{seed:circuit.seed});playback=null;settledRun=null;run=fresh();running=true;$('start').textContent='Reiniciar';$('start').disabled=false;$('next').disabled=!!circuit;$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();if(circuit)updateCircuit();frame=win.requestAnimationFrame(loop);};
+ const replay=()=>{const tape=tapes.get(select.value);if(!tape||disposed||circuit)return;stop();playback=tape;run=openRehearsalTape(tape,{reduceMotion:reduced});running=true;$('start').textContent='Nuevo ensayo';$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
  const pause=()=>{if(!run||run.finished)return;if(running){running=false;win.cancelAnimationFrame(frame);frame=0;clear();last=0;acc=0;$('pause').textContent='Continuar';status('Ensayo en pausa.');}else{running=true;last=0;acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});frame=win.requestAnimationFrame(loop);}};
- cleanup.push(on(select,'change',prepare),on($('start'),'click',begin),on($('pause'),'click',pause),on($('replay'),'click',replay),on($('next'),'click',()=>{select.selectedIndex=(select.selectedIndex+1)%select.options.length;prepare();}));
+ cleanup.push(on(select,'change',prepare),on($('mode'),'change',changeMode),on($('exit'),'click',()=>{$('mode').value='free';changeMode();}),on($('start'),'click',begin),on($('pause'),'click',pause),on($('replay'),'click',replay),on($('next'),'click',next));
  const keyMap={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump'};
  cleanup.push(on(canvas,'keydown',e=>{const k=keyMap[e.key];if(k){e.preventDefault();e.stopPropagation();keys.add(k);}}),on(canvas,'keyup',e=>{const k=keyMap[e.key];if(k){e.preventDefault();keys.delete(k);}}),on(canvas,'blur',()=>keys.clear()));
  for(const button of root.querySelectorAll('[data-move]')){

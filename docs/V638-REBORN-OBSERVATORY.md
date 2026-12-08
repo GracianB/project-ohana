@@ -11,3 +11,5 @@ An independent candidate based on HOME PR #517, not a downgrade of the cache ver
 Release gate: candidate runtime fingerprints must be updated atomically. No change to public release version. CI and screenshots must pass before integration. No publication or merge performed by this branch.
 
 Second pass: deterministic input-only replay and exact impact/phase timeline. A replay cannot increase mastery or alter the campaign. Browser acceptance found a global Escape-handler collision; the observatory now owns its own dismissal. The replay contract includes all 29 scenarios, including reduced-motion playback, and rejects malformed tapes.
+
+Third pass: six narrative circuits (four phase circuits, the three specials and a 29-stage marathon), deterministic per-round seeds, explicit next-round confirmation, live-only round accounting, no replay inflation, no speed pressure, and three session-only mastery grades. The full marathon is exercised in the unit suite, while browser acceptance covers an actual complete three-round phase circuit.
