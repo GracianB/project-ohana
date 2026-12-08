@@ -1,0 +1,65 @@
+name: V900 · Astral Odyssey
+on:
+  pull_request:
+    branches: ['feat/ohana-v638-reborn-observatory', 'feat/home-v836-acceptance', main]
+    paths:
+      - 'systems/astral-odyssey*.js'
+      - 'systems/quimera-observatory-*.js'
+      - 'systems/hoku-atlas.js'
+      - 'hoku-atlas.css'
+      - 'sw.js'
+      - 'tests/astral-odyssey.test.js'
+      - 'tests/browser/v900-astral-odyssey.mjs'
+      - '.github/workflows/v900-astral.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/astral-odyssey.test.js tests/quimera-observatory-battle.test.js tests/quimera-observatory-v638.test.js
+      - run: npm run release:check
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/v900-astral-odyssey.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v900-astral-odyssey
+          path: test-results/v900-astral/
+          if-no-files-found: warn
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/v638-battle-lab.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v900-original-battle-regression
+          path: test-results/v638-battle-lab/
+          if-no-files-found: warn

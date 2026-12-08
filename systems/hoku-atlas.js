@@ -1,6 +1,7 @@
 import {paintOceanJournal} from './ocean-journal.js';
 import {mountQuimeraObservatory} from './quimera-observatory-v638.js';
 import {mountBattleLab} from './quimera-observatory-battle-view.js';
+import {createAstralExpedition} from './astral-odyssey.js';
 import {ROSTER} from '../characters/roster.js';
 import {drawFamilyActor,drawFramedFamilyActor} from './family-actor.js';
 import {saveStore,canonId} from './save.js';
@@ -414,7 +415,7 @@ function animate(canvas,draw,allowed){
 
 function trap(dialog,event){
   if(event.key!=='Tab')return;
-  const items=[...dialog.querySelectorAll('button:not([disabled]),a[href],select')].filter(n=>n.getClientRects().length&&!n.closest('[hidden]'));
+  const items=[...dialog.querySelectorAll('button:not([disabled]),a[href],select:not([disabled]),input:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')].filter(n=>n.tabIndex>=0&&n.getClientRects().length&&!n.closest('[hidden],.hidden,[inert],[aria-hidden="true"]')&&n.getAttribute('aria-disabled')!=='true'&&(!n.closest('details:not([open])')||n.matches('summary')&&n.parentElement===n.closest('details:not([open])')));
   if(!items.length)return;
   const i=items.indexOf(document.activeElement);event.preventDefault();
   items[(i+(event.shiftKey?-1:1)+items.length)%items.length].focus();
@@ -519,6 +520,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
         <button type="button" class="atlas-setting atlas-ocean-journal" data-atlas-dialog="ocean-journal" hidden>Bitácora de mareas · descubrimientos y marcas</button>
         <button type="button" class="atlas-setting atlas-observatory" data-atlas-dialog="observatory">✦ Observatorio de Quimera · ensayos sin riesgo</button>
         <button type="button" class="atlas-setting atlas-battle-lab" data-atlas-dialog="battle-lab">⚔ Laboratorio del eclipse · batalla continua</button>
+        <button type="button" class="atlas-setting atlas-astral" data-atlas-dialog="battle-lab" data-astral>✦ V900 · Astral Odyssey · nueva expedición</button>
         <p id="atlas-feedback" role="status" aria-live="polite"></p>
       </section>
     </div>
@@ -613,7 +615,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   host.querySelector('.atlas-back').onclick=()=>step?move(step-1):onHome?.();host.querySelector('.atlas-home').onclick=()=>onHome?.();
   $('atlas-destinations').onclick=e=>{const button=e.target.closest('[data-atlas-room]');if(!button)return;if(button.getAttribute('aria-disabled')==='true'){$('atlas-feedback').textContent='El Corazón se abre al recuperar los diez sellos.';return;}room=button.dataset.atlasRoom;const owner=cards().find(c=>c.room===room)?.hero;if(owner&&owner!==hero&&!(hero==='ia'&&room==='w1-yomi')){hero=owner;form=0;select?.(hero);}update();};
   $('atlas-forms').onclick=e=>{const b=e.target.closest('[data-atlas-form]');if(!b||b.disabled)return;form=Number(b.dataset.atlasForm);update();};
-  let destroyObservatory=null,destroyBattleLab=null;
+  let destroyObservatory=null,destroyBattleLab=null;const expedition=createAstralExpedition();
   const openObservatory=(options={})=>{
     const dialog=$('atlas-observatory-dialog');if(dialog.open)return;
     destroyObservatory?.();destroyObservatory=mountQuimeraObservatory($('atlas-observatory-content'),dialog,options);dialog.showModal();
@@ -622,7 +624,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     const kind=b.dataset.atlasDialog,dialog=$('atlas-'+kind+'-dialog');
     if(kind==='observatory'){openObservatory();return;}
     if(kind==='ocean-journal')paintOceanJournal($('atlas-ocean-journal-content'),saveStore.read());
-    if(kind==='battle-lab'){destroyBattleLab?.();destroyBattleLab=mountBattleLab($('atlas-battle-lab-content'),dialog,{onPractice:openObservatory});}
+    if(kind==='battle-lab'){destroyBattleLab?.();destroyBattleLab=mountBattleLab($('atlas-battle-lab-content'),dialog,{onPractice:openObservatory,expedition,astralOpen:b.hasAttribute('data-astral')});}
     dialog.showModal();
   };
   for(const b of host.querySelectorAll('.atlas-dialog-close'))b.onclick=()=>b.closest('dialog').close();
