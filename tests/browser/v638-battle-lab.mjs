@@ -57,13 +57,21 @@ try{
    await page.keyboard.press('Escape');await drill.waitFor({state:'hidden',timeout:3000});
    assert.equal(await modal.isVisible(),true);assert.equal(await page.locator('#battle-result').innerText(),originalResult);assert.equal(await page.locator('#battle-player-value').innerText(),originalHealth);
    await page.locator('#battle-review summary').click();
+   // The final impact may be lethal. First inspect it, then select the
+   // first impact for the live branch so a subsequent abort is meaningful.
    await page.locator('#battle-prev-impact').click();
    await page.waitForFunction(()=>!document.querySelector('#battle-fork').disabled);
    assert.match(await page.locator('#battle-seek-label').innerText(),/Fase 1.*vida/);
+   await page.locator('#battle-seek').focus();await page.keyboard.press('Home');
+   await page.waitForFunction(()=>document.querySelector('#battle-seek-label').textContent.startsWith('0.00 s'));
+   await page.locator('#battle-next-impact').click();
+   await page.waitForFunction(()=>!document.querySelector('#battle-fork').disabled);
+   assert.match(await page.locator('#battle-seek-label').innerText(),/Fase 1.*140 vida/);
    await page.screenshot({path:out+'/temporal-review.png'});
    await page.locator('#battle-fork').click();
    assert.match(await page.locator('#battle-origin').innerText(),/Ensayo alternativo desde/);
    await page.keyboard.down('ArrowLeft');await page.keyboard.down('j');await page.waitForTimeout(300);await page.keyboard.up('j');await page.keyboard.up('ArrowLeft');
+   assert.equal(await modal.getAttribute('data-practice-active'),'true','first-impact fork is still a live attempt');
    await page.locator('#battle-finish').click();assert.equal(await page.locator('#battle-replay').isDisabled(),false,'original attempt remains available');
   }
   await page.keyboard.press('Escape');await modal.waitFor({state:'hidden',timeout:3000});assert.deepEqual(await storage(),before);
