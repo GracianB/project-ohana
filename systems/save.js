@@ -1,3 +1,4 @@
+import {cleanRaceSplits} from './nacar-race.js';
 import {selectedStartingForm,cleanStartingFormChoice} from './xp.js';
 import {cleanKeepsakes,mergeKeepsakes} from './keepsakes.js';
 import {cleanRoomAlbums} from './room-album.js';
@@ -88,6 +89,7 @@ export function packSave(game, MagicMod) {
     aquariumReturn,
     aquariumMichi: aquariumReturn,
     nacarTimes: cleanNacarTimes(game.nacarTimes),
+    nacarSplits: cleanRaceSplits(game.nacarSplits,WORLD1_ROOMS['w1-nacar'].swimRoutes,cleanNacarTimes(game.nacarTimes)),
     visited: game.visited || { hub: true },
     score: game.score || 0,
     kills: game.kills || 0,
@@ -167,6 +169,7 @@ export function unpackSave(raw, defId) {
     aquariumReturn,
     aquariumMichi: aquariumReturn,
     nacarTimes: cleanNacarTimes(raw.nacarTimes),
+    nacarSplits: cleanRaceSplits(raw.nacarSplits,WORLD1_ROOMS['w1-nacar'].swimRoutes,cleanNacarTimes(raw.nacarTimes)),
     visited: vis,
     score: Math.max(0, finiteNumber(raw.score)),
     kills: Math.max(0, finiteNumber(raw.kills)),
