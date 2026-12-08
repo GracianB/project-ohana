@@ -1,4 +1,4 @@
-const VERSION = "ohana-833";
+const VERSION = "ohana-834";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -626,8 +626,8 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "9f535c74f0a04c303efa81f9e341add5692dc289",
-  "systems/hoku-atlas-model.js": "43a9455fc619f88e4475e9dfc5710d4d804e748a",
+  "systems/hoku-atlas.js": "c80e7db4e50154bb1b7d5cf36fc931c70fad54f9",
+  "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
   "hoku-atlas.css": "3e9fa00f3a94cfd9790167e58bed6625a14c8f1a",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
@@ -847,7 +847,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "2ff865f668c3496b012d4720ad7c15ef360b2ec7",
+  "index.html": "2082ce5f7f4019e2547431c360cd37f2ee23b133",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",

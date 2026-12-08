@@ -1,3 +1,5 @@
+ohana-834 · Candidato HOME: navegación con mando aislada por pantalla, diálogo y dispositivo; requiere soltar botones tras conexión y cambio de contexto, evita activar dos acciones simultáneas y excluye destinos bloqueados. Validación pendiente.
+
 ohana-833 · Candidato HOME: bitácora de mareas en el Atlas, con cinco perlas, ecos, rutas, récords, corrientes y refugios de la partida guardada; lectura sin modificar progresión. Pendiente de CI.
 
 ohana-832 · Candidato HOME: recupera la porción de ida y vuelta de Pizza, tres campos de remate temporizados y la línea de marcas de IA, conservando el remate P de IA y la caída lunar de Michi de main. Pruebas de combate añadidas; pendiente de CI.

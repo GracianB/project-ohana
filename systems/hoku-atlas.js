@@ -7,7 +7,7 @@ import {WORLD1_ORDER} from './world1-rooms.js';
 import {world1SelectCards} from './world1-select.js';
 import {readKeepsakes} from './keepsakes.js';
 import {masteryOf} from './hero-mastery.js';
-import {atlasEarnedForm,atlasProgress,atlasSelection,atlasGamepadIntent,ATLAS_MODES} from './hoku-atlas-model.js';
+import {atlasEarnedForm,atlasProgress,atlasSelection,atlasControllerGate,ATLAS_MODES} from './hoku-atlas-model.js';
 import {menuPaintAllowedInDocument} from './menu-visibility.js';
 
 const TAU=Math.PI*2;
@@ -357,30 +357,36 @@ export function drawAtlasSky(c,w,h,t=0,hero='kilo',form=0,welcome=false){
   drawBiomeParticles(c,w,h,time,biome,cx,cy,r);
 }
 
-let padState={};
+let padState=null;
+function resetAtlasController(){padState=null;}
 function pollGamepad(root){
+  if(!root?.isConnected||!root.getClientRects().length||root.closest('[hidden],.hidden')||document.hidden){resetAtlasController();return;}
   let pad;
-  try{pad=[...navigator.getGamepads()].find(p=>p?.connected);}catch{return;}
-  if(!pad){padState={};return;}
-  if(!root)return;
-  const intent=atlasGamepadIntent(pad,padState);
-  padState=intent.state;
+  try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{resetAtlasController();return;}
   const dialog=root.querySelector('dialog[open]'),scope=dialog||root;
-  const controls=[...scope.querySelectorAll('button:not([disabled]),a[href],summary')].filter(n=>n.getClientRects().length&&!n.closest('[hidden]')&&(!n.closest('dialog')||n.closest('dialog').open));
+  const intent=atlasControllerGate(pad,scope,padState);
+  padState=intent.state;
+  if(!pad)return;
+  const controls=[...scope.querySelectorAll('button:not([disabled]),a[href],summary')].filter(n=>n.getClientRects().length&&!n.closest('[hidden],.hidden,[aria-hidden="true"]')&&n.getAttribute('aria-disabled')!=='true'&&(!n.closest('dialog')||n.closest('dialog').open));
+  if(intent.back){
+    if(dialog)dialog.close();
+    else root.querySelector('.atlas-back')?.click();
+    return;
+  }
   if(intent.move&&controls.length){
     const i=controls.indexOf(document.activeElement);
     const next=i<0?(intent.move>0?0:controls.length-1):(i+intent.move+controls.length)%controls.length;
     controls[next].focus();
+    return;
   }
   if(intent.confirm&&controls.includes(document.activeElement))document.activeElement.click();
-  if(intent.back){if(dialog)dialog.close();else root.querySelector('.atlas-back')?.click();}
 }
 
 function animate(canvas,draw,allowed){
   let raf=0,last=-Infinity,start=performance.now();
   const tick=now=>{
     raf=0;
-    if(document.hidden||!allowed())return;
+    if(document.hidden||!allowed()){resetAtlasController();return;}
     if(now-last>48){
       last=now;
       const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5);
@@ -396,8 +402,9 @@ function animate(canvas,draw,allowed){
   };
   const wake=()=>{if(!raf&&allowed()&&!document.hidden)raf=requestAnimationFrame(tick);};
   const observer=new MutationObserver(wake);observer.observe(document.body,{attributes:true,attributeFilter:['class']});
-  document.addEventListener('visibilitychange',wake);wake();
-  return()=>{observer.disconnect();document.removeEventListener('visibilitychange',wake);cancelAnimationFrame(raf);};
+  const visibility=()=>{resetAtlasController();wake();};
+  document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',resetAtlasController);wake();
+  return()=>{observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('blur',resetAtlasController);resetAtlasController();cancelAnimationFrame(raf);};
 }
 
 function trap(dialog,event){

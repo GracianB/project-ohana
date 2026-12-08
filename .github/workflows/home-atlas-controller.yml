@@ -1,0 +1,34 @@
+name: HOME · Atlas controller safety
+on:
+  pull_request:
+    branches: [main, 'feat/home-ocean-journal']
+    paths:
+      - 'systems/hoku-atlas*.js'
+      - 'tests/atlas-controller-gate.test.js'
+      - 'tests/browser/home-atlas-controller.mjs'
+      - '.github/workflows/home-atlas-controller.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/atlas-controller-gate.test.js
+      - run: npm run release:check
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/home-atlas-controller.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-controller
+          path: test-results/home/controller
+          if-no-files-found: warn
+          retention-days: 7
