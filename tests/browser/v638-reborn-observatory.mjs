@@ -12,6 +12,7 @@ try{
   await page.locator('.atlas-welcome .oi-enter').click();
   const saved=()=>page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])));
   const before=await saved();
+  if(width===1440)await page.evaluate(()=>{window.__practicePad={connected:false,index:0,id:'V638 synthetic gamepad',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.__practicePad]});});
   await page.locator('.atlas-observatory').click();
   const modal=page.locator('#atlas-observatory-dialog'),select=page.locator('#observatory-scenario');
   assert.equal(await modal.isVisible(),true);assert.equal(await select.locator('option').count(),29);
@@ -72,6 +73,24 @@ try{
    assert.equal(await page.locator('#observatory-next').isDisabled(),true);
    await page.screenshot({path:out+'/circuit-phase-one.png'});
    await page.locator('#observatory-exit').click();assert.equal(await select.isDisabled(),false);
+   // Synthetic Gamepad API, real simulation and menu ownership; not a claim
+   // of a physical controller being connected to the CI runner.
+   const sample=async(buttons,axis=0,connected=true)=>{await page.evaluate(({buttons,axis,connected})=>{const p=window.__practicePad;p.connected=connected;p.axes=[axis,0];p.buttons=Array.from({length:16},(_,i)=>({pressed:buttons.includes(i)}));},{buttons,axis,connected});};
+   await select.selectOption('1-rayos');await sample([0,15]);await page.locator('#observatory-start').click();
+   await page.waitForTimeout(300);await sample([]);await page.waitForTimeout(100);
+   await sample([14]);await page.waitForTimeout(300);await sample([1]);
+   await page.waitForFunction(()=>document.querySelector('#observatory-status').textContent.includes('pausa'));
+   assert.equal(await modal.isVisible(),true);assert.equal(await modal.getAttribute('data-practice-active'),'false');
+   await sample([]);await page.waitForTimeout(150);await sample([0]);
+   await page.waitForFunction(()=>document.querySelector('#atlas-observatory-dialog').dataset.practiceActive==='true');
+   await sample([]);await page.waitForTimeout(100);await sample([14]);await page.waitForTimeout(300);await sample([]);
+   await page.waitForFunction(()=>/Impecable|Ensayo completado/.test(document.querySelector('#observatory-status').textContent),null,{timeout:10000});
+   await page.locator('#observatory-review summary').click();
+   assert.match(await page.locator('#observatory-motion').innerText(),/0 saltos · [1-9][0-9]* u de recorrido/);
+   await page.locator('#observatory-seek').focus();await page.keyboard.press('Home');const initial=await page.locator('#observatory-seek-label').innerText();
+   await page.keyboard.press('End');const final=await page.locator('#observatory-seek-label').innerText();
+   assert.notEqual(initial.match(/x (\d+)/)?.[1],final.match(/x (\d+)/)?.[1],'real gamepad changed the recorded position');
+   await sample([],0,false);await page.locator('#observatory-review summary').click();
   }
   await page.getByRole('button',{name:'Cerrar observatorio'}).click();assert.equal(await modal.isVisible(),false);
   assert.deepEqual(await saved(),before,'rehearsal must not write campaign or profile storage');

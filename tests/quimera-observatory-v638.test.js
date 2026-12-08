@@ -120,3 +120,23 @@ test('scrubbing is independent of the actual run and rejects sparse input tapes'
  const sparse=Array(3);sparse[0]=0;sparse[2]=0;
  assert.throws(()=>openRehearsalTape({id:'1-rayos',seed:638,masks:sparse}),RangeError);
 });
+
+import {practicePadIntent} from '../systems/quimera-observatory-pad.js';
+const pad=(buttons=[],axis=0,index=0)=>({connected:true,index,id:'fixture',axes:[axis,0],buttons:Array.from({length:16},(_,i)=>({pressed:buttons.includes(i)}))});
+test('controller requires neutral on connection, resume, and changed device identity',()=>{
+ let a=practicePadIntent(pad([0,15]));
+ assert.equal(a.jump,false);assert.equal(a.right,false);assert.equal(a.state.armed,false);
+ a=practicePadIntent(pad([0,15]),a.state);assert.equal(a.right,false);
+ a=practicePadIntent(pad(),a.state);assert.equal(a.state.armed,true);
+ a=practicePadIntent(pad([0],.9),a.state);assert.equal(a.jump,true);assert.equal(a.right,true);
+ a=practicePadIntent(pad([0],.9,1),a.state);assert.equal(a.jump,false);assert.equal(a.right,false);
+ assert.equal(practicePadIntent(null,a.state).state,null);
+});
+test('practice controller applies dead zone, opposing direction cancellation and one pause edge',()=>{
+ let a=practicePadIntent(pad());assert.ok(a.state.armed);
+ a=practicePadIntent(pad([14,15],.1),a.state);assert.equal(a.left,false);assert.equal(a.right,false);
+ a=practicePadIntent(pad([], .34),a.state);assert.equal(a.right,false);
+ a=practicePadIntent(pad([1],-.8),a.state);assert.equal(a.left,true);assert.equal(a.pause,true);
+ a=practicePadIntent(pad([1]),a.state);assert.equal(a.pause,false);
+ a=practicePadIntent(pad(),a.state);a=practicePadIntent(pad([9]),a.state);assert.equal(a.pause,true);
+});

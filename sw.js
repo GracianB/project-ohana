@@ -1,6 +1,7 @@
 const VERSION = "ohana-835";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
+  "./systems/quimera-observatory-pad.js?v=" + VERSION,
   "./systems/quimera-observatory-analysis.js?v=" + VERSION,
   "./systems/quimera-observatory-circuits.js?v=" + VERSION,
   "./systems/quimera-observatory-v638.js?v=" + VERSION,
@@ -558,9 +559,10 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "systems/quimera-observatory-pad.js": "cd31aa5502ede7e74bbac510a827c509acb30ab7",
   "systems/quimera-observatory-analysis.js": "25f8c9b7cc107a598592c0fe747e54ce62c59594",
   "systems/quimera-observatory-circuits.js": "f628fdc4bac7548fa7cabc95ff27fe3aa0d124f4",
-  "systems/quimera-observatory-v638.js": "f20eca8d128f06685a6f5b00de323a5ca3d04f8a",
+  "systems/quimera-observatory-v638.js": "75f9cc66db929ef57586c1150b2a4de07800e358",
   "systems/nacar-race.js": "acb478d99ea1e876035813aab0e4b10a32a2bbea",
   "systems/ocean-journal.js": "ebbd22db1537a58a28edb07863e8d2b1e6d581c6",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
@@ -634,7 +636,7 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "538950ec93f5260a02453ad3e6afd2644bc49f14",
+  "systems/hoku-atlas.js": "abb46d65f40530d779cf0fc065ea755601c55ff4",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
   "hoku-atlas.css": "351e96a485696ed41ff880425406dd3517be4d32",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",

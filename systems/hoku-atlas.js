@@ -365,6 +365,9 @@ function pollGamepad(root){
   let pad;
   try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{resetAtlasController();return;}
   const dialog=root.querySelector('dialog[open]'),scope=dialog||root;
+  // Active rehearsal owns its movement and pause. Menu controls must not
+  // consume the same A/B/directional samples or activate a hidden action.
+  if(dialog?.dataset.practiceActive==='true'){resetAtlasController();return;}
   const intent=atlasControllerGate(pad,scope,padState);
   padState=intent.state;
   if(!pad)return;

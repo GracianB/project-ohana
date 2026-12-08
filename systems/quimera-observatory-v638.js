@@ -6,6 +6,7 @@ import {ATTACK_CARDS,world1BossFilterDamage,createWorld1BossDirector,updateWorld
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from './world1-rooms.js';
 import {QUIMERA_CIRCUITS,createCircuit,circuitRound,finishCircuitRound,circuitSummary} from './quimera-observatory-circuits.js';
 import {movementSummary,paintMovementReview} from './quimera-observatory-analysis.js';
+import {practicePadIntent} from './quimera-observatory-pad.js';
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const ratios=[0,.95,.6,.35,.1];
@@ -163,7 +164,7 @@ export function mountQuimeraObservatory(root,dialog){
   <div class="observatory-seek-controls"><button type="button" id="observatory-prev-tick">−1 fotograma</button><button type="button" id="observatory-next-tick">+1 fotograma</button><button type="button" id="observatory-impact">Siguiente impacto</button></div>
   <ol id="observatory-timeline"></ol>
  </details>
- <p class="observatory-help">Teclado: A/D o flechas; W, ↑ o espacio para saltar. Mantén pulsados los controles táctiles para desplazarte. Las marcas de esta sesión desaparecen al cerrar.</p>`;
+ <p class="observatory-help">Teclado: A/D o flechas; W, ↑ o espacio para saltar. Mantén pulsados los controles táctiles para desplazarte. Mando: cruceta o palanca, A para saltar, B o Start para pausar. Suelta los controles al conectar o reanudar. Las marcas de esta sesión desaparecen al cerrar.</p>`;
  const $=id=>root.querySelector('#observatory-'+id),select=$('scenario'),canvas=$('canvas'),ctx=canvas.getContext('2d');
  const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const compact=!!win.matchMedia?.('(max-width: 480px)').matches;
@@ -173,7 +174,7 @@ export function mountQuimeraObservatory(root,dialog){
  const results=new Map(),tapes=new Map(),held=new Set(),keys=new Set(),pointerInputs=new Map();
  let circuit=null,settledRun=null;
  for(const def of QUIMERA_CIRCUITS){const option=doc.createElement('option');option.value=def.id;option.textContent=def.name+' · '+def.route.length+' pruebas';$('mode').append(option);}
- let frame=0,last=0,acc=0,run=null,playback=null,running=false,disposed=false,lastStatus='',scrubber=null;
+ let frame=0,last=0,acc=0,run=null,playback=null,running=false,disposed=false,lastStatus='',scrubber=null,padState=null,padInput={};
  const on=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);return()=>target.removeEventListener(type,fn,opts);};
  const cleanup=[];
  for(const phase of [1,2,3,4,'special']){
@@ -183,15 +184,17 @@ export function mountQuimeraObservatory(root,dialog){
   }select.append(group);
  }
  const status=text=>{if(lastStatus!==text){$('status').textContent=text;lastStatus=text;}};
- const clear=()=>{held.clear();keys.clear();pointerInputs.clear();};
- const stop=()=>{running=false;win.cancelAnimationFrame(frame);frame=0;last=0;acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';};
- const inputs=()=>({left:held.has('left')||keys.has('left'),right:held.has('right')||keys.has('right'),jump:held.has('jump')||keys.has('jump')});
+ const clear=()=>{held.clear();keys.clear();pointerInputs.clear();padState=null;padInput={};};
+ const active=value=>{running=value;dialog.dataset.practiceActive=String(value);};
+ const readPad=()=>{let pad;try{pad=Array.from(win.navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{}const intent=practicePadIntent(pad,padState);padState=intent.state;padInput=intent;return intent;};
+ const stop=()=>{active(false);win.cancelAnimationFrame(frame);frame=0;last=0;acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';};
+ const inputs=()=>({left:held.has('left')||keys.has('left')||padInput.left,right:held.has('right')||keys.has('right')||padInput.right,jump:held.has('jump')||keys.has('jump')||padInput.jump});
  const names={warn:'Aviso',attack:'Ataque',charge:'Carga',leap:'Salto',special:'Movimiento especial',rest:'Recuperación'};
  const seek=tick=>{
   if(!scrubber||running||!run.finished)return;
   const scene=scrubber.seek(tick),p=scene.game.player;
   $('seek').value=String(tick);
-  $('seek-label').textContent=(tick/60).toFixed(2).replace('.',',')+' s · '+(names[scene.game.boss._fusion.mode]||scene.game.boss._fusion.mode)+' · '+scene.hits+' impactos hasta aquí';
+  $('seek-label').textContent=(tick/60).toFixed(2).replace('.',',')+' s · '+(names[scene.game.boss._fusion.mode]||scene.game.boss._fusion.mode)+' · '+scene.hits+' impactos hasta aquí · x '+Math.round(p.x+p.w/2)+' · altura '+Math.round(F-p.y-p.h);
   $('prev-tick').disabled=tick<=1;$('next-tick').disabled=tick>=run.ticks;
   $('impact').disabled=!run.timeline.some(e=>e.kind==='impact'&&e.tick>tick);
   paint(scene);paintMovementReview(pathCtx,run.path,run.timeline,tick,pathCanvas.width,pathCanvas.height);
@@ -249,6 +252,7 @@ export function mountQuimeraObservatory(root,dialog){
  const next=()=>{if(circuit){if(!run.finished||run.timedOut||!circuitRound(circuit))return;prepare();}else{select.selectedIndex=(select.selectedIndex+1)%select.options.length;prepare();}};
  const loop=now=>{
   if(!running||disposed||!dialog.open)return;
+  if(readPad().pause){pause();$('pause').focus({preventScroll:true});return;}
   if(!last)last=now;
   acc+=Math.min(100,Math.max(0,now-last));last=now;
   let steps=0;while(acc>=1000/60&&steps++<6&&!run.finished){if(playback)advanceRehearsalTape(run,playback);else advanceRehearsal(run,inputs());acc-=1000/60;}
@@ -256,9 +260,9 @@ export function mountQuimeraObservatory(root,dialog){
   if(run.finished){stop();if(circuit){const done=circuitSummary(circuit).done;$('start').textContent=done?'Reiniciar circuito':run.timedOut?'Reintentar prueba':'Prueba completada';$('start').disabled=!done&&!run.timedOut;}else $('start').textContent='Repetir ensayo';return;}
   frame=win.requestAnimationFrame(loop);
  };
- const begin=()=>{if(disposed)return;stop();scrubber=null;if(circuit&&circuitSummary(circuit).done)circuit=createCircuit(circuit.def.id,{seed:circuit.seed});playback=null;settledRun=null;run=fresh();running=true;$('start').textContent='Reiniciar';$('start').disabled=false;$('next').disabled=!!circuit;$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();if(circuit)updateCircuit();frame=win.requestAnimationFrame(loop);};
- const replay=()=>{const tape=tapes.get(select.value);if(!tape||disposed||circuit)return;stop();scrubber=null;playback=tape;run=openRehearsalTape(tape,{reduceMotion:reduced});running=true;$('start').textContent='Nuevo ensayo';$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
- const pause=()=>{if(!run||run.finished)return;if(running){running=false;win.cancelAnimationFrame(frame);frame=0;clear();last=0;acc=0;$('pause').textContent='Continuar';status('Ensayo en pausa.');}else{running=true;last=0;acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});frame=win.requestAnimationFrame(loop);}};
+ const begin=()=>{if(disposed)return;stop();scrubber=null;if(circuit&&circuitSummary(circuit).done)circuit=createCircuit(circuit.def.id,{seed:circuit.seed});playback=null;settledRun=null;run=fresh();active(true);$('start').textContent='Reiniciar';$('start').disabled=false;$('next').disabled=!!circuit;$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();if(circuit)updateCircuit();frame=win.requestAnimationFrame(loop);};
+ const replay=()=>{const tape=tapes.get(select.value);if(!tape||disposed||circuit)return;stop();scrubber=null;playback=tape;run=openRehearsalTape(tape,{reduceMotion:reduced});active(true);$('start').textContent='Nuevo ensayo';$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
+ const pause=()=>{if(!run||run.finished)return;if(running){active(false);win.cancelAnimationFrame(frame);frame=0;clear();last=0;acc=0;$('pause').textContent='Continuar';status('Ensayo en pausa.');}else{active(true);padState=null;padInput={};last=0;acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});frame=win.requestAnimationFrame(loop);}};
  cleanup.push(on(select,'change',prepare),on($('mode'),'change',changeMode),on($('exit'),'click',()=>{$('mode').value='free';changeMode();}),on($('start'),'click',begin),on($('pause'),'click',pause),on($('replay'),'click',replay),on($('next'),'click',next));
  cleanup.push(on($('seek'),'input',()=>seek(Number($('seek').value))),on($('prev-tick'),'click',()=>seek(Math.max(1,Number($('seek').value)-1))),on($('next-tick'),'click',()=>seek(Math.min(run.ticks,Number($('seek').value)+1))),on($('impact'),'click',()=>{const event=run.timeline.find(e=>e.kind==='impact'&&e.tick>Number($('seek').value));if(event)seek(event.tick);}));
  const keyMap={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump'};

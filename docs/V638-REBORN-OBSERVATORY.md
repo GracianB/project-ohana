@@ -15,3 +15,5 @@ Second pass: deterministic input-only replay and exact impact/phase timeline. A 
 Third pass: six narrative circuits (four phase circuits, the three specials and a 29-stage marathon), deterministic per-round seeds, explicit next-round confirmation, live-only round accounting, no replay inflation, no speed pressure, and three session-only mastery grades. The full marathon is exercised in the unit suite, while browser acceptance covers an actual complete three-round phase circuit.
 
 Fourth pass: tick-exact spatial path, event timeline, frame seek (including backwards reconstruction), impact navigation and movement metrics. Review is isolated from live scoring. Compact screens now use a closer camera and retain a boss direction cue when it is off-screen. Replay validation rejects sparse tapes.
+
+Fifth pass: gamepad movement, jump and pause with a neutral rearm on connection/resume, suppression of Atlas menu navigation during active simulation, and a synthetic Gamepad API browser contract proving actual movement and pause/resume. Physical hardware remains untested.
