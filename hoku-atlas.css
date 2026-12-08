@@ -590,3 +590,40 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 #battle-lessons article{display:grid;gap:4px;padding:8px;border-radius:6px;background:#203d53;font-size:12px}
 #battle-lessons button{min-height:44px;background:#30675e;color:#fff4dc;border:1px solid #8fc0b6;border-radius:6px;font-weight:600}
 .observatory-lesson{padding:9px;background:#28474f;color:#f5e1ba;border:1px solid #709c9c;border-radius:8px}
+
+/* V900 Astral Odyssey · a navigable constellation, not a decorative badge list. */
+#hoku-atlas .atlas-astral{width:100%;margin:8px 0 0;text-align:left;min-height:44px;background:linear-gradient(115deg,#26394f,#493e65);border:1px solid #baabeb;color:#fff0d6}
+.astral-expedition{border:1px solid #8e87b4;border-radius:12px;background:#101b35;padding:9px}
+.astral-expedition summary{cursor:pointer;min-height:30px;font-weight:700;color:#f5dcad}
+#battle-astral-map{display:grid;gap:12px;margin-top:8px}
+.astral-mast{display:grid;gap:6px;padding:14px;border:1px solid #7d749d;border-radius:10px;background:radial-gradient(ellipse at 70% 0%,#634b8277,transparent 65%),#15243d}
+.astral-mast>span{font-size:11px;letter-spacing:.13em;color:#e8cda7}
+.astral-mast>strong{font-size:clamp(20px,4vw,32px);line-height:1.15;color:#fff1d2}
+.astral-mast p,.astral-selection p{color:#c6d9e1;font-size:12px}
+.astral-mast progress,.astral-goal progress{width:100%;accent-color:#e4c990}
+.astral-mast output{font-size:12px;color:#e8dcb9}
+.astral-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.astral-lane{display:grid;gap:6px;min-width:0;padding:8px;border:1px solid #52677e;background:#14243b;border-radius:9px}
+.astral-lane h3{margin:0;color:var(--astral-color);font-size:16px}
+.astral-lane>p{font-size:11px;color:#bbced9;min-height:2.8em}
+.astral-node{position:relative;display:grid;justify-items:center;gap:4px;width:100%;min-width:0;min-height:84px;padding:8px 4px;color:#e8e9f4;background:#20354e;border:1px solid #6983a3;border-radius:8px;font:inherit;overflow-wrap:anywhere}
+.astral-node strong{font-size:12px;line-height:1.2}
+.astral-node small{font-size:10px;color:#bfd0de}
+.astral-glyph{font-size:22px;line-height:1;color:var(--astral-color,#f0d7a4)}
+.astral-node[aria-pressed=true]{border:2px solid #f5d69c;background:#374458}
+.astral-node[data-complete=true]{border-color:#a6e2cb;background:#244b4b}
+.astral-node:disabled{opacity:.55}
+.astral-final{display:grid;justify-items:center;gap:5px;border-top:1px solid #857db2;padding-top:8px}
+.astral-final .astral-node{max-width:330px;background:#3c355a}
+.astral-convergence{color:#d7c9f3;font-size:11px;letter-spacing:.09em;text-transform:uppercase}
+.astral-selection{padding:10px;background:#20354e;border-radius:8px;display:grid;gap:5px}
+.astral-selection ul{margin:0;padding-left:18px;font-size:12px}
+.astral-selection small,.astral-note{font-size:12px;color:#ebd5a5}
+.astral-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.astral-actions button{min-height:44px;min-width:0;padding:7px;color:#f2e7d2;border:1px solid #9a8dbb;background:#34334c;border-radius:8px;font:600 12px sans-serif}
+.astral-actions button:disabled{opacity:.5}
+.astral-goals{display:grid;gap:6px;padding:10px;background:#23384e;border:1px solid #8b87b4;border-radius:9px;color:#f5dfb1;font-size:12px}
+.astral-goals[hidden]{display:none}
+.astral-goal{display:grid;gap:3px}
+.astral-goal progress{height:9px}
+@media(max-width:480px){.astral-paths{gap:4px}.astral-lane{padding:4px;gap:4px}.astral-lane h3{font-size:13px}.astral-lane>p{font-size:10px}.astral-node{min-height:83px}.astral-node strong{font-size:11px}.astral-actions{grid-template-columns:1fr}.astral-mast{padding:10px}}

@@ -1,6 +1,8 @@
 const VERSION = "ohana-835";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
+  "./systems/astral-odyssey.js?v=" + VERSION,
+  "./systems/astral-odyssey-view.js?v=" + VERSION,
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
   "./systems/quimera-observatory-battle.js?v=" + VERSION,
   "./systems/quimera-observatory-records.js?v=" + VERSION,
@@ -563,7 +565,9 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/quimera-observatory-battle-view.js": "ed89106e249533a49f28d8e9806f2676fd58840b",
+  "systems/astral-odyssey.js": "8ad3f1bf1a08c63707281b4389723c79aab0d1b8",
+  "systems/astral-odyssey-view.js": "dc92cbd8dca9380c79f407c8d7fd9906576e0989",
+  "systems/quimera-observatory-battle-view.js": "e240dc24acfc296dab4b80d8727b23ee7568ea60",
   "systems/quimera-observatory-battle.js": "fb1e8953dd6276ae615374e1f412baec3298704c",
   "systems/quimera-observatory-records.js": "dac0f1183efb42b70ca17a47d5b8e09e8590840d",
   "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
@@ -644,9 +648,9 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "a98767cb5c1943c44ce56d676e6edca3ea3e1d04",
+  "systems/hoku-atlas.js": "a2fb0713dc6446c6904f78bc0917bfe23760adec",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
-  "hoku-atlas.css": "e58ee0fbf659ed0de3d8eb4ec3e708972f5d187c",
+  "hoku-atlas.css": "6c8cb12c4a856678dfa269f2dedeb459ff0cd107",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",

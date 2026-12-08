@@ -9,6 +9,8 @@ import {drawQuimeraMinion,drawQuimeraStars} from './quimera-pressure.js';
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from './world1-rooms.js';
 import {PRACTICE_VARIANTS} from './quimera-observatory-records.js';
 import {battlePadIntent} from './quimera-observatory-pad.js';
+import {createAstralExpedition,astralMission,createAstralGuide,astralInput} from './astral-odyssey.js';
+import {mountAstralMap,renderAstralGoals} from './astral-odyssey-view.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const modeNames={rest:'Núcleo abierto',warn:'Aviso',attack:'Ataque activo',leap:'Salto',charge:'Embestida',special:'Movimiento especial'};
 export const BATTLE_PROJECTIONS=Object.freeze(ROSTER.flatMap(hero=>hero.forms.map((f,form)=>Object.freeze({hero:hero.id,form,name:f.name}))));
@@ -70,10 +72,12 @@ export function paintBattleLab(c,run,W,H,{projection=null,compact=false}={}){
  }
  c.restore();paintTacticalMap(c,run,W);
 }
-export function mountBattleLab(root,dialog,{onPractice}={}){
+export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralExpedition(),astralOpen=false}={}){
  const doc=root.ownerDocument,win=doc.defaultView;
  root.innerHTML=`
  <p class="lab-intro">Cuatro fases consecutivas, refuerzos, estrellas y los tres prismas originales. Tu avatar de laboratorio usa un pulso direccional de entrenamiento, no el repertorio de un héroe. Nada de lo que ocurra aquí modifica tu campaña.</p>
+ <details id="battle-astral" class="astral-expedition"><summary>✦ ASTRAL ODYSSEY · expedición de diez misiones</summary><div id="battle-astral-map"></div></details>
+ <div id="battle-astral-goals" class="astral-goals" hidden></div>
  <div class="lab-options"><label>Dificultad del laboratorio<select id="battle-difficulty"></select></label><label>Semilla<select id="battle-seed"></select></label></div>
  <details id="battle-projections"><summary>Proyección de la familia · 60 apariencias</summary>
   <div class="lab-options"><label>Héroe<select id="battle-hero"></select></label><label>Forma<select id="battle-form"></select></label></div>
@@ -118,12 +122,17 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
  for(const v of PRACTICE_VARIANTS){const o=doc.createElement('option');o.value=String(v.seed);o.textContent=v.name;$('seed').append(o);}
  $('seed').value='638';
  const keys=new Set(),held=new Map(),buttonKeys=new Set(),cleanup=[];
- let run=null,tape=null,playback=null,raf=0,last=0,acc=0,running=false,disposed=false,pad=null,status='',review=null,reviewFrame=0,reviewReady=false,branchTick=null,originalTape=null,originalSnapshot=null;
+ let run=null,tape=null,playback=null,raf=0,last=0,acc=0,running=false,disposed=false,pad=null,status='',review=null,reviewFrame=0,reviewReady=false,branchTick=null,originalTape=null,originalSnapshot=null,mode='free',guide=null,guideFrame=0,demoMasks=null,reviewScene=null;
+ const astral=mountAstralMap($('astral-map'),expedition,{onSelect:id=>{
+  const m=astralMission(id);if(m){$('difficulty').value=m.difficulty;$('seed').value=String(m.seed);}prepare();
+ },onGuide:prepareGuide});
  const on=(t,e,f,opts)=>{t.addEventListener(e,f,opts);cleanup.push(()=>t.removeEventListener(e,f,opts));};
  const clear=()=>{keys.clear();held.clear();buttonKeys.clear();pad=null;};
  const active=v=>{running=v;dialog.dataset.practiceActive=String(v);};
- const cancelReview=()=>{win.cancelAnimationFrame(reviewFrame);reviewFrame=0;review=null;reviewReady=false;};
- const halt=()=>{active(false);win.cancelAnimationFrame(raf);raf=0;last=acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';$('difficulty').disabled=false;$('seed').disabled=false;$('finish').disabled=true;};
+ const cancelReview=()=>{win.cancelAnimationFrame(reviewFrame);reviewFrame=0;review=null;reviewReady=false;reviewScene=null;};
+ const cancelGuide=()=>{guide?.cancel();guide=null;win.cancelAnimationFrame(guideFrame);guideFrame=0;demoMasks=null;};
+ const lockSettings=busy=>{$('difficulty').disabled=busy||!!astral.selected();$('seed').disabled=busy||!!astral.selected();};
+ const halt=()=>{active(false);win.cancelAnimationFrame(raf);raf=0;last=acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';lockSettings(false);astral.busy(false);$('finish').disabled=true;$('start').disabled=false;};
  const setOrigin=()=>{$('origin').hidden=branchTick===null;$('origin').textContent=branchTick===null?'':'Ensayo alternativo desde '+(branchTick/60).toFixed(2)+' s · el intento original se conserva.';};
  const selected=()=>({difficulty:$('difficulty').value,seed:Number($('seed').value),reduceMotion:reduced});
  const message=text=>{if(text!==status){$('intent').textContent=text;status=text;}};
@@ -134,10 +143,11 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
   $('boss').value=s.bossHP;$('boss-value').textContent=s.bossHP+'/'+s.bossMax;
   const phases=$('phases');if(phases.dataset.current!==String(s.phase)){phases.dataset.current=String(s.phase);phases.replaceChildren(...[1,2,3,4].map(i=>{const el=text('span','Fase '+i);if(i===s.phase)el.setAttribute('aria-current','step');if(i<s.phase)el.dataset.done='true';return el;}));}
   const name=b.mode==='warn'?FUSION_ATTACKS[b.attack]?.name:b.mode==='special'?b.special?.name:modeNames[b.mode];
-  if(running)message((playback?'Repetición · ':'')+(name||'Combate')+(b.mode==='rest'?' · ¡Contraataca!':''));
+  if(running)message((mode==='demo'?'Demostración · ':playback?'Repetición · ':mode==='mission'?'Expedición · ':'')+(name||'Combate')+(b.mode==='rest'?' · ¡Contraataca!':''));
   const guide=quimeraArenaNavigation(g);
   $('prism').textContent=quimeraArenaPrompt(g)||(guide?guide.label+' · '+(guide.direction==='near'?'Cerca':(guide.direction==='left'?'← ':'→ ')+guide.distance+' u')+(guide.ready?'':' · recarga '+guide.cooldown+' s'):'Acércate a un prisma para usar E.');
   $('stats').textContent=(s.ticks/60).toFixed(1)+' s · '+s.hits+' impactos · '+s.accuracy+'% de precisión · '+s.echoes+' ecos · '+s.stars+' estrellas · '+s.prisms+' prismas';
+  renderAstralGoals($('astral-goals'),astralMission(astral.selected()),run,mode);
   paint(run);
  }
  function reviewAt(tick){
@@ -155,7 +165,7 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
    $('prev-impact').disabled=!run.events.some(e=>e.kind==='impact'&&e.tick-1<tick);
    $('next-impact').disabled=!run.events.some(e=>e.kind==='impact'&&e.tick-1>tick);
    $('fork').disabled=tick>=run.ticks||!!s.outcome;
-   paint(result.scene);
+   reviewScene=result.scene;paint(result.scene);
   };
   reviewFrame=win.requestAnimationFrame(batch);
  }
@@ -198,30 +208,69 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
   if(!running||disposed||!dialog.open)return;
   const i=readPad();if(i.pause){pause();$('pause').focus({preventScroll:true});return;}
   if(!last)last=now;acc+=Math.min(100,Math.max(0,now-last));last=now;
-  let n=0;while(acc>=1000/60&&n++<6&&!run.outcome){if(playback)advanceBattleTape(run,playback);else advanceBattleLab(run,input(i));acc-=1000/60;}
+  let n=0,receipt=null;
+  while(acc>=1000/60&&n++<6&&!run.outcome){
+   if(mode==='demo'){if(run.ticks>=demoMasks.length)break;advanceBattleLab(run,astralInput(demoMasks[run.ticks]));}
+   else if(playback)advanceBattleTape(run,playback);
+   else advanceBattleLab(run,input(i));
+   acc-=1000/60;
+   if(mode==='mission'&&(receipt=expedition.observe(run)))break;
+  }
   render();
-  if(run.outcome){if(!playback){tape=battleTape(run);if(branchTick===null){originalTape=tape;originalSnapshot=battleSnapshot(run);}}halt();debrief();$('start').textContent='Nueva batalla';$('replay').disabled=!originalTape;return;}
+  if(receipt){
+   halt();if(run.outcome)debrief();
+   astral.refresh();astral.note(receipt.new?'Estrella ganada · '+astralMission(receipt.id).name:'Misión repetida · recibo original conservado');
+   message('Contrato cumplido · '+astralMission(receipt.id).name);$('start').textContent='Repetir misión';$('replay').disabled=!originalTape;return;
+  }
+  if(mode==='demo'&&run.ticks>=demoMasks.length){
+   halt();message('Demostración completada · no otorga estrellas');astral.note('Ruta demostrada mediante entradas reales. Ahora juega tu misión.');$('start').textContent='Jugar misión';$('replay').disabled=!originalTape;return;
+  }
+  if(run.outcome){
+   if(mode==='free'&&!playback){tape=battleTape(run);if(branchTick===null){originalTape=tape;originalSnapshot=battleSnapshot(run);}}
+   halt();debrief();if(mode==='mission')astral.note('Objetivos pendientes · puedes volver a intentarlo.');
+   $('start').textContent='Nueva batalla';$('replay').disabled=!originalTape;return;
+  }
   raf=win.requestAnimationFrame(loop);
  }
- function prepare(){halt();cancelReview();playback=null;branchTick=null;setOrigin();run=createBattleLab(selected());$('debrief').hidden=true;$('comparison').hidden=true;$('replay').disabled=!originalTape;$('start').textContent='Iniciar batalla';render();message('Preparado · Núcleo abierto al iniciar.');}
+ function prepare(){
+  halt();cancelReview();cancelGuide();expedition.abandon();playback=null;branchTick=null;mode=astral.selected()?'mission':'free';setOrigin();run=createBattleLab(selected());
+  $('debrief').hidden=true;$('comparison').hidden=true;$('replay').disabled=!originalTape;$('start').textContent=astral.selected()?'Jugar misión':'Iniciar batalla';render();message('Preparado · Núcleo abierto al iniciar.');
+ }
  function launch(){
-  active(true);$('difficulty').disabled=true;$('seed').disabled=true;$('debrief').hidden=true;$('comparison').hidden=true;$('pause').disabled=false;$('finish').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});render();raf=win.requestAnimationFrame(loop);
+  active(true);lockSettings(true);astral.busy(true);$('debrief').hidden=true;$('comparison').hidden=true;$('pause').disabled=false;$('finish').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});render();raf=win.requestAnimationFrame(loop);
  }
  function start(recording=null){
-  halt();cancelReview();branchTick=null;setOrigin();playback=recording;run=recording?openBattleTape(recording,{reduceMotion:reduced}):createBattleLab(selected());
-  if(recording){$('difficulty').value=recording.difficulty;$('seed').value=String(recording.seed);}
+  halt();cancelReview();cancelGuide();expedition.abandon();branchTick=null;setOrigin();playback=recording;
+  if(recording){astral.choose(null,false);mode='replay';$('difficulty').value=recording.difficulty;$('seed').value=String(recording.seed);run=openBattleTape(recording,{reduceMotion:reduced});}
+  else if(astral.selected()){mode='mission';run=expedition.begin(astral.selected(),{reduceMotion:reduced});astral.note('');}
+  else{mode='free';run=createBattleLab(selected());}
   launch();
+ }
+ function prepareGuide(id){
+  if(!id||running)return;
+  halt();cancelReview();cancelGuide();expedition.abandon();mode='demo';playback=null;branchTick=null;setOrigin();
+  guide=createAstralGuide(id,{reduceMotion:reduced});astral.busy(true);lockSettings(true);$('start').disabled=true;$('finish').disabled=false;
+  message('Buscando una ruta táctica verificable…');
+  const batch=()=>{
+   guideFrame=0;if(disposed||!dialog.open||!guide)return;
+   const result=guide.step(360);
+   if(!result.done){message('Analizando ruta '+result.candidate+'/'+result.total+' · '+result.ticks+' fotogramas');guideFrame=win.requestAnimationFrame(batch);return;}
+   guide=null;$('start').disabled=false;
+   if(!result.found){halt();message('No se encontró una ruta en el presupuesto de demostración.');return;}
+   demoMasks=result.masks;run=createBattleLab({...astralMission(id),reduceMotion:reduced});launch();
+  };
+  guideFrame=win.requestAnimationFrame(batch);
  }
  function fork(){
   if(!review||!reviewReady||running)return;
-  const scene=review.fork();halt();cancelReview();run=scene;branchTick=scene.ticks;playback=null;setOrigin();launch();
+  const scene=review.fork();halt();cancelReview();cancelGuide();expedition.abandon();astral.choose(null,false);mode='fork';run=scene;branchTick=scene.ticks;playback=null;setOrigin();launch();
  }
  function pause(){
   if(!run||run.outcome||$('pause').disabled)return;
   if(running){active(false);win.cancelAnimationFrame(raf);raf=0;clear();last=acc=0;$('pause').textContent='Continuar';message('Batalla en pausa.');}
   else{active(true);clear();last=acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});raf=win.requestAnimationFrame(loop);}
  }
- on(hero,'change',()=>{fillForms();if(run)paint(run);});on(form,'change',()=>{if(run)paint(run);});
+ on(hero,'change',()=>{fillForms();if(run)paint(reviewScene||run);});on(form,'change',()=>{if(run)paint(reviewScene||run);});
  on($('difficulty'),'change',prepare);on($('seed'),'change',prepare);on($('start'),'click',()=>start());on($('pause'),'click',pause);on($('replay'),'click',()=>{if(originalTape)start(originalTape);});
  on($('finish'),'click',()=>{prepare();message('Ensayo interrumpido · no se ha registrado ningún resultado.');});
  on($('seek'),'input',()=>reviewAt(Number($('seek').value)));
@@ -243,6 +292,6 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
   on(b,'blur',()=>buttonKeys.delete(k));
  }
  on(win,'blur',()=>{clear();if(running)pause();});on(doc,'visibilitychange',()=>{if(doc.hidden&&running)pause();});
- const destroy=()=>{if(disposed)return;halt();cancelReview();disposed=true;for(const f of cleanup)f();};
- on(dialog,'close',destroy,{once:true});prepare();return destroy;
+ const destroy=()=>{if(disposed)return;halt();cancelReview();cancelGuide();expedition.abandon();astral.destroy();disposed=true;for(const f of cleanup)f();};
+ on(dialog,'close',destroy,{once:true});if(astralOpen){$('astral').open=true;astral.choose('aurora-1');}else prepare();return destroy;
 }
