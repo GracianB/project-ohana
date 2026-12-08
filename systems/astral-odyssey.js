@@ -1,0 +1,116 @@
+// V900 · ASTRAL ODYSSEY. Independent session expedition over the original
+// four-phase battle simulation. No writes to campaign, profile or localStorage.
+import {createBattleLab,advanceBattleLab,battleSnapshot} from './quimera-observatory-battle.js';
+import {QUIMERA_ANCHORS} from './quimera-arena.js';
+import {WORLD1_FLOOR as F} from './world1-rooms.js';
+const goal=(metric,target,label)=>Object.freeze({metric,target,label});
+const define=(id,path,name,subtitle,requires,difficulty,seed,goals)=>Object.freeze({id,path,name,subtitle,requires:Object.freeze(requires),difficulty,seed,goals:Object.freeze(goals)});
+export const ASTRAL_PATHS=Object.freeze([
+ Object.freeze({id:'aurora',name:'Aurora',subtitle:'El corazón del combate',glyph:'✧',color:'#f5c99c'}),
+ Object.freeze({id:'tide',name:'Marea',subtitle:'La arquitectura de la arena',glyph:'◇',color:'#9de5d9'}),
+ Object.freeze({id:'ember',name:'Ascua',subtitle:'La precisión del pulso',glyph:'✶',color:'#c7b9ff'})
+]);
+export const ASTRAL_MISSIONS=Object.freeze([
+ define('aurora-1','aurora','Primer amanecer','Abre una grieta en la coraza.',[],'apprentice',638,[goal('damage',330,'Daño al núcleo')]),
+ define('aurora-2','aurora','Umbral del vacío','Descubre el tercer rostro de Quimera.',['aurora-1'],'apprentice',0,[goal('phase',3,'Fase alcanzada')]),
+ define('aurora-3','aurora','Sol de medianoche','Vence las cuatro fases originales.',['aurora-2'],'apprentice',638,[goal('victory',1,'Victoria real')]),
+ define('tide-1','tide','La primera luz','Despierta un prisma de la arena.',[],'apprentice',638,[goal('uniquePrisms',1,'Prismas distintos')]),
+ define('tide-2','tide','El eco que regresa','Activa un prisma y recoge una estrella aliada.',['tide-1'],'apprentice',638,[goal('uniquePrisms',1,'Prismas distintos'),goal('stars',1,'Estrellas recogidas')]),
+ define('tide-3','tide','Triángulo del cielo','Despierta los tres prismas originales sin caer.',['tide-2'],'apprentice',638,[goal('uniquePrisms',3,'Prismas distintos')]),
+ define('ember-1','ember','Chispa de obsidiana','Tres pulsos que conectan con sus objetivos.',[],'normal',638,[goal('landed',3,'Pulsos acertados')]),
+ define('ember-2','ember','Geometría del fuego','Haz daño al núcleo sin desperdiciar la mayoría de tus pulsos.',['ember-1'],'apprentice',20261208,[goal('damage',660,'Daño al núcleo'),goal('accuracy',60,'Precisión (%)')]),
+ define('ember-3','ember','Corona de cenizas','Vence a Quimera con precisión superior al ensayo básico.',['ember-2'],'apprentice',638,[goal('victory',1,'Victoria real'),goal('accuracy',45,'Precisión (%)')]),
+ define('zenith','final','Cénit de los tres cielos','Los tres caminos se reúnen. Vence a Quimera con vida de Explorador.',['aurora-3','tide-3','ember-3'],'normal',638,[goal('victory',1,'Victoria real')])
+]);
+const missions=new Map(ASTRAL_MISSIONS.map(m=>[m.id,m]));
+export const astralMission=id=>missions.get(id)||null;
+export function astralMetrics(run){
+ const s=battleSnapshot(run);
+ return {damage:s.bossMax-s.bossHP,phase:s.phase,victory:Number(s.outcome==='victory'),uniquePrisms:new Set(run.events.filter(e=>e.kind==='prism').map(e=>e.label)).size,stars:s.stars,landed:s.landed,accuracy:s.accuracy};
+}
+export function astralProgress(mission,run){
+ const metrics=astralMetrics(run);
+ return mission.goals.map(g=>Object.freeze({...g,value:metrics[g.metric],done:metrics[g.metric]>=g.target}));
+}
+export function astralSatisfied(mission,run){
+ return !!mission&&run.difficulty===mission.difficulty&&run.seed===mission.seed&&run.game.player.health>0&&astralProgress(mission,run).every(g=>g.done);
+}
+export function createAstralExpedition(){
+ const receipts=new Map(),attempts=new Map();let active=null;
+ const available=id=>{const m=missions.get(id);return !!m&&m.requires.every(key=>receipts.has(key));};
+ return {
+  available,
+  begin(id,options={}){
+   if(!available(id))throw Error('Misión todavía cerrada');
+   const m=missions.get(id);const run=createBattleLab({difficulty:m.difficulty,seed:m.seed,reduceMotion:!!options.reduceMotion});
+   active={id,run};attempts.set(id,(attempts.get(id)||0)+1);return run;
+  },
+  abandon(){active=null;},
+  observe(run){
+   if(!active||active.run!==run)return null;
+   const m=missions.get(active.id);
+   if(!astralSatisfied(m,run)){if(run.outcome)active=null;return null;}
+   active=null;
+   const s=battleSnapshot(run),old=receipts.get(m.id);
+   if(old)return Object.freeze({id:m.id,new:false,receipt:old});
+   const receipt=Object.freeze({id:m.id,ticks:s.ticks,health:s.health,damage:s.bossMax-s.bossHP,hits:s.hits,accuracy:s.accuracy,metrics:Object.freeze(astralMetrics(run))});
+   receipts.set(m.id,receipt);return Object.freeze({id:m.id,new:true,receipt});
+  },
+  status(id){return Object.freeze({id,available:available(id),completed:receipts.has(id),attempts:attempts.get(id)||0,receipt:receipts.get(id)||null});},
+  summary(){return Object.freeze({completed:receipts.size,total:ASTRAL_MISSIONS.length,zenith:receipts.has('zenith'),paths:Object.freeze(ASTRAL_PATHS.map(p=>Object.freeze({id:p.id,completed:ASTRAL_MISSIONS.filter(m=>m.path===p.id&&receipts.has(m.id)).length,total:3}))) });}
+ };
+}
+const center=p=>p.x+p.w/2;
+// Actual authored policy, not an optimality claim. It returns only the six
+// ordinary input flags. It is also used to verify every contract in CI.
+export function astralPilot(mission,run,{precision=true,spacing=230}={}){
+ const {player:p,boss:e}=run.game,b=e._fusion,dx=center(e)-center(p),t=b.special?.t;
+ if(mission.path==='tide'){
+  const awake=new Set(run.events.filter(v=>v.kind==='prism').map(v=>v.label));
+  if(mission.id==='tide-2'&&awake.size){
+   const star=b.pressure?.stars?.find(s=>!run.game._quimeraStarPocket?.taken?.has(s.id));
+   if(star){const d=star.x-center(p);return {left:d<-8,right:d>8,drop:p.grounded&&p.y+p.h<F-1};}
+  }
+  const q=QUIMERA_ANCHORS.filter(q=>!awake.has(q.label)).sort((a,b)=>Math.abs(a.x-center(p))-Math.abs(b.x-center(p)))[0];
+  if(q){const d=q.x-center(p);return {left:d<-25,right:d>25,interact:Math.abs(d)<45&&!run.interactHeld,drop:p.grounded&&p.y+p.h<F-1};}
+ }
+ const dir=Math.abs(dx)<spacing?0:Math.sign(dx);
+ let jump=b.mode==='warn'&&b.clock===12||run.ticks%60===5;
+ if(b.special?.id==='erupcion')jump=t===124;
+ if(b.special?.id==='rota')jump=t===182||t===272||t===362;
+ if(!precision)return {left:dir<0,right:dir>0,jump,attack:true};
+ const face=Math.sign(dx)||p.facing;
+ const vertical=Math.abs(p.y+p.h/2-(e.y+e.h/2))<(184+e.h)/2-15;
+ const canStrike=b.mode==='rest'&&b.rest>1&&e.vulnerable&&e.invuln<=1&&Math.abs(dx)<390&&vertical;
+ const move=dir||(canStrike&&p.facing!==face?face:0);
+ return {left:move<0,right:move>0,jump,attack:canStrike&&(!move||move===face)};
+}
+// Sliced guide search, never given the expedition's live run or its receipts.
+export function createAstralGuide(id,{reduceMotion=false}={}){
+ const mission=missions.get(id);if(!mission)throw RangeError('Unknown astral mission');
+ const policies=[{precision:true,spacing:230},{precision:true,spacing:180},{precision:true,spacing:290},{precision:false,spacing:230}];
+ let index=0,run=createBattleLab({...mission,reduceMotion}),result=null,cancelled=false;
+ return {
+  cancel(){cancelled=true;},
+  step(budget=240){
+   if(!Number.isInteger(budget)||budget<1||budget>600)throw RangeError('Guide budget');
+   if(cancelled)return {done:true,cancelled:true};
+   if(result)return result;
+   for(let i=0;i<budget;i++){
+    advanceBattleLab(run,astralPilot(mission,run,policies[index]));
+    if(astralSatisfied(mission,run)){
+     result=Object.freeze({done:true,found:true,policy:Object.freeze({...policies[index]}),snapshot:battleSnapshot(run),masks:Object.freeze([...run.inputs])});return result;
+    }
+    if(run.outcome){
+     index++;if(index===policies.length){result=Object.freeze({done:true,found:false});return result;}
+     run=createBattleLab({...mission,reduceMotion});
+    }
+   }
+   return {done:false,candidate:index+1,total:policies.length,ticks:run.ticks};
+  }
+ };
+}
+export function astralInput(mask){
+ if(!Number.isInteger(mask)||mask<0||mask>63)throw RangeError('Invalid astral input');
+ return {left:!!(mask&1),right:!!(mask&2),jump:!!(mask&4),attack:!!(mask&8),interact:!!(mask&16),drop:!!(mask&32)};
+}
