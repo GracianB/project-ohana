@@ -1,4 +1,4 @@
-const VERSION = "ohana-832";
+const VERSION = "ohana-833";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -29,6 +29,7 @@ const PRECACHE = [
   "./assets/photobooth/yomi.webp",
   "./characters/art/ia.js?v=" + VERSION,
   "./systems/nacar-chapter.js?v=" + VERSION,
+  "./systems/ocean-journal.js?v=" + VERSION,
   "./systems/remate-art.js?v=" + VERSION,
   "./systems/nacar-room.js?v=" + VERSION,
   "./worlds/nacar-seabed.js?v=" + VERSION,
@@ -553,6 +554,7 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "systems/ocean-journal.js": "1884f003170d6ec1796aa50bf41ea48f544296e5",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
   "assets/worlds/kilo-a1/corteza.webp": "0bd93fb68bc2e7ba6a2bd3719bc5aaffd22bc9de",
   "assets/worlds/kilo-a1/dosel.webp": "5f629a66bc5bbb4c07bb6eae887ff253e7712e20",
@@ -624,9 +626,9 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "a0a0b1203883dd6316e09ab3d7c6a70730c8dbb0",
+  "systems/hoku-atlas.js": "9f535c74f0a04c303efa81f9e341add5692dc289",
   "systems/hoku-atlas-model.js": "43a9455fc619f88e4475e9dfc5710d4d804e748a",
-  "hoku-atlas.css": "c0d23831f4aaf0db29050faa0d4a76bb546399ed",
+  "hoku-atlas.css": "3e9fa00f3a94cfd9790167e58bed6625a14c8f1a",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -845,7 +847,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "1ad33f7194155ee5e891dafbe901d303740922cd",
+  "index.html": "2ff865f668c3496b012d4720ad7c15ef360b2ec7",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
