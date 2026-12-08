@@ -1,0 +1,74 @@
+name: HOME · Ocean compatibility acceptance
+
+on:
+  pull_request:
+    branches: ['codex/nacar-pecio']
+    paths:
+      - 'game.js'
+      - 'systems/save.js'
+      - 'systems/nacar-chapter.js'
+      - 'worlds/nacar-seabed.js'
+      - 'tests/nacar-discoveries.test.js'
+      - 'tests/browser/v800-secrets.mjs'
+      - 'tests/browser/v804-nacar-routes.mjs'
+      - '.github/workflows/home-ocean.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-ocean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Ocean save and vulnerability contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/nacar-discoveries.test.js
+      - run: npm run release:check
+  journeys:
+    name: Ocean native journeys / ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [aquarium, ocean]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node --input-type=module -e 'import fs from "node:fs"; import {chromium} from "playwright"; fs.appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_BIN="+chromium.executablePath()+"\n")'
+      - name: Aquarium save, discoveries and return (explicit placement fixtures)
+        if: matrix.case == 'aquarium'
+        run: node tests/browser/v800-secrets.mjs
+      - name: Native ocean progression and routes
+        if: matrix.case == 'ocean'
+        run: |
+          node tests/browser/v801-ocean-journey.mjs
+          node tests/browser/v804-nacar-routes.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-ocean-${{ matrix.case }}
+          path: |
+            test-results/v800/*.png
+            test-results/v800/secret-interactions.json
+            test-results/v801/*.png
+            test-results/v804/*.png
+            test-results/v804/*.json
+          if-no-files-found: warn
+          retention-days: 7
