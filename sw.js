@@ -1,4 +1,4 @@
-const VERSION = "ohana-827";
+const VERSION = "ohana-828";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -844,8 +844,8 @@ const PRECACHE_REVISIONS = {
   "systems/evo-cine/real-actor.js": "83631db7ee750595a45ca35200b8331198a7742d",
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
-  "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "91b4355e61a9cfb39c98d3d0c011b368ec884a2b",
+  "characters/visual-size.js": "443faba9cd474a1e6157ff4ba7b3662f9d98a811",
+  "index.html": "0e4b7ee7712c018f084eedd488fd5599babce8ca",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
