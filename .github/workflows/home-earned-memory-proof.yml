@@ -1,0 +1,121 @@
+name: HOME · Earned memory replay evidence
+on:
+  pull_request:
+    branches: ['feat/home-v836-acceptance']
+    paths: ['.github/workflows/home-earned-memory-proof.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recovered-albums:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: home-campaign-48069176760
+          run-id: 48069176760
+          github-token: ${{ github.token }}
+          path: recovered
+      - name: Validate unchanged physical collection backup
+        run: |
+          mkdir -p test-results/v600
+          file=$(find recovered -name memory-checkpoint-storage.json -type f -print -quit)
+          test -n "$file"
+          cp "$file" test-results/v600/all-memory-storage.json
+          node --input-type=module -e '
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const backup=JSON.parse(fs.readFileSync("test-results/v600/all-memory-storage.json","utf8"));
+          const entries=backup.origins.flatMap(o=>o.localStorage).filter(e=>e.name==="ohana-w1-collect-v1");
+          assert.equal(entries.length,1);const rooms=JSON.parse(entries[0].value).rooms;
+          for(const hero of ["kilo","stitcho","chispin","cat","cuerno","dragon","dino","frita","pizza","yomi"]){
+           assert.deepEqual(rooms[hero].found,Array.from({length:100},(_,i)=>i));assert.equal(rooms[hero].relic,true);
+          }
+          console.log("READ-ONLY PROOF: 1000 physically earned memories in run 48069176760");
+          '
+          sha256sum "$file" test-results/v600/all-memory-storage.json
+      - name: Replay all ten actually earned rewards
+        run: CHROMIUM_BIN="$(node --input-type=module -e "import {chromium} from 'playwright';console.log(chromium.executablePath())")" node tests/browser/v600-reward-replays.mjs
+      - name: Reload and verify all ten albums and optional progress
+        if: always()
+        run: CHROMIUM_BIN="$(node --input-type=module -e "import {chromium} from 'playwright';console.log(chromium.executablePath())")" node tests/browser/v513-memory-save.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earned-replay-evidence
+          path: |
+            test-results/v600/*-reward-final.png
+            test-results/v600/reward-mobile.png
+            test-results/v600/reward-replays.json
+            test-results/v600/memory-save.json
+          if-no-files-found: warn
+  dragon-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: home-campaign-48077450542
+          run-id: 48077450542
+          github-token: ${{ github.token }}
+          path: recovered
+      - name: Verify the original 99-of-100 Dragon checkpoint
+        run: |
+          mkdir -p test-results/v600
+          file=$(find recovered -name memory-checkpoint-storage.json -type f -print -quit)
+          test -n "$file"
+          cp "$file" test-results/v600/memory-checkpoint-storage.json
+          node --input-type=module -e '
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const backup=JSON.parse(fs.readFileSync("test-results/v600/memory-checkpoint-storage.json","utf8"));
+          const entries=backup.origins.flatMap(o=>o.localStorage).filter(e=>e.name==="ohana-w1-collect-v1");
+          assert.equal(entries.length,1);const album=JSON.parse(entries[0].value).rooms.dragon;
+          assert.equal(album.found.length,99);assert.equal(album.found.includes(44),false);assert.equal(album.relic,false);
+          console.log("READ-ONLY PROOF: original stalled Dragon memory 44, no reward granted");
+          '
+      - name: Recover missing memory via real keyboard inputs
+        run: CHROMIUM_BIN="$(node --input-type=module -e "import {chromium} from 'playwright';console.log(chromium.executablePath())")" OHANA_COLLECTION_RESUME=1 OHANA_COLLECT_HERO=dragon node tests/browser/v513-all-memories.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dragon-memory-44-recovery
+          path: |
+            test-results/v600/dragon-*.png
+            test-results/v600/dragon-missing-memories.json
+            test-results/v600/all-memories.json
+            test-results/v600/collection-progress.json
+          if-no-files-found: warn
+  icons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/thermal-memory-controls.test.js tests/nacar-memory-reward.test.js
+      - run: node tests/browser/v622-memories-art.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eleven-memory-icons
+          path: test-results/v622/
+          if-no-files-found: warn
