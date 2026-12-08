@@ -193,7 +193,13 @@ export function world1AlbumView(g) {
 export function syncWorld1Album(g, doc = globalThis.document) {
   const root = doc?.getElementById("world1-album");if(!root)return;
   const open = !!(g.running && g.world1CollectHero && g.world1CollectUI?.open);
-  if(root.classList.contains("open") !== open)root.classList.toggle("open",open);
+  const wasOpen=root.classList.contains("open");
+  if(wasOpen!==open){
+    root.classList.toggle("open",open);
+    root.setAttribute("aria-hidden",String(!open));
+    if(open)root.querySelector("#world1-album-close")?.focus({preventScroll:true});
+    else if(root.contains(doc.activeElement))doc.getElementById("game")?.focus({preventScroll:true});
+  }
   if(!open)return;
   const view = world1AlbumView(g), regions=view.hero==='cat'?michiMemoryRegions(g):[];
   const canGuide=michiGuideAvailable(g), guiding=!!g.world1CollectUI?.michiGuide;

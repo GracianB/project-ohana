@@ -770,7 +770,7 @@ const PRECACHE_REVISIONS = {
   "systems/world1-select.js": "4ad3724a62405e216ea48d918eaf5380d3efbc07",
   "systems/theatre-stage.js": "7b40f52e5515069f19fe5af803c0724077da5319",
   "systems/world1-progress.js": "1daf43b8ca37353632f09080055c6f11093d8c5e",
-  "systems/world1-collect.js": "8f797d501f457c7ec13a5d19272f8aacdfcbc90d",
+  "systems/world1-collect.js": "6fc0050d12481a26fad2d8df2cc2477a60be1d4b",
   "systems/world1-boss.js": "4c1908d3c57a4b0820f714adf4a4680763d70243",
   "systems/fusion-boss.js": "132f9ca1869c60b2fb9d7dea8fba4b9bf0ebd89e",
   "systems/quimera-art.js": "7b2792362cdce1710d33f49756ee29108cd04991",
