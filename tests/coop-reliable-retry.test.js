@@ -112,3 +112,13 @@ test('combo receipt is rejected after room, epoch or retry attempt changes',()=>
   assert.equal(f.peer.pendingVisualCombo,pending,changed);
  }
 });
+
+test('old attempt cannot retry a visual combo or accept a receipt carrying the new attempt',()=>{
+ const f=fixture();f.send(true);const old=f.peer.pendingVisualCombo;
+ f.game.coopAttemptEpoch=1;
+ onlineCoop.receiveDirectEvent.call(f.peer,f.game,{kind:'state',payload:{state:'fx-ack',scope:old.scope,frameNo:old.frame.frameNo,attemptEpoch:1}});
+ assert.equal(f.peer.pendingVisualCombo,old);
+ f.calls.length=0;f.peer.lastEffectsSentAt=-Infinity;f.wire.allowReliable=true;f.send(false);
+ assert.equal(f.peer.pendingVisualCombo,null);
+ assert.ok(f.calls.every(c=>c.frame!==old.frame));
+});

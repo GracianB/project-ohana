@@ -72,6 +72,11 @@ jobs:
             test-results/v804/*.json
             test-results/v600/all-memories.json
             test-results/v600/collection-progress.json
+            test-results/v600/*-missing-memories.json
+            test-results/v600/*-collection-debug.png
+            test-results/v600/memory-checkpoint-storage.json
+            test-results/v801/*.json
+            test-results/v801/*.png
           if-no-files-found: ignore
           retention-days: 7
 

@@ -192,3 +192,22 @@ test('Anemone and unrelated mini bosses never enter the Grove guardian HUD',()=>
   assert.equal(drawGroveGuardianSignals(canvas,e,{x:0,y:0}),false);
  }
 });
+
+test('Anemone owns temporary hit immunity and accepts another real hit in a later opening',async()=>{
+ const {damageEnemy}=await import('../systems/mutations.js');
+ const {g}=setup();g.world1.stations.forEach(s=>s.done=true);g.projectiles=[];
+ const e=createNacarBoss(()=>({}),()=>.5);
+ Object.assign(g.player,{x:9300,y:1450});
+ Object.assign(e._nacarBoss,{active:true,phase:'rest',clock:80});
+ e.damageTakenScale=1;e.damageWindowRemaining=180;
+ assert.ok(damageEnemy(e,68));e.invuln=8;
+ assert.equal(e.hp,452);
+ for(let i=0;i<7;i++)updateNacarBoss(e,g);
+ assert.equal(e.invuln,1);
+ updateNacarBoss(e,g);assert.equal(e.invuln,0);
+ assert.ok(nacarCoreOpen(e));assert.ok(damageEnemy(e,68));assert.equal(e.hp,384);
+ // Leaving the opening still closes the actual damage boundary.
+ for(let i=0;i<72;i++)updateNacarBoss(e,g);
+ assert.equal(e._nacarBoss.phase,'warn');assert.equal(damageEnemy(e,68),false);
+ assert.equal(e.hp,384);assert.equal(g.world1.sealed,undefined);
+});
