@@ -401,24 +401,63 @@ try {
     assert.equal(await hostPage.evaluate(async id=>{const {onlineCoop}=await import('/systems/online-coop.js');const g=onlineCoop._combatGame,e=g.enemies.find(e=>e._coopSyncId===id),hp=e?.hp;g.enemies=g.enemies.filter(e=>e._coopSyncId!==id);return hp;},id),488,'guest damage must be applied once on the host');
   }
   console.log("multiplayer: enemy replication and authoritative guest impact verified");
-  // V301: the teammate receives Kilo's real in-world U, without a fullscreen overlay.
+  // V301: arm a read-only witness BEFORE the real cast. Short-lived FX can
+  // expire while Playwright waits for a busy browser's next RPC. Observe
+  // accepted direct frames inside the receiver, not the sender or HTTP relay.
+  async function armDuetWitness(page){
+    await page.evaluate(async()=>{
+      const {onlineCoop:o}=await import('/systems/online-coop.js');
+      const {familyDuetDefinition}=await import('/systems/family-duets.js');
+      const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');
+      const original=o.receiveDirectEvent,proof=[];
+      window.__ohanaDuetProof=proof;
+      window.__ohanaRestoreDuetWitness=()=>{o.receiveDirectEvent=original;};
+      o.receiveDirectEvent=function(game,event){
+        const previous=game.coopPeerEffects;
+        const result=original.call(this,game,event);
+        const fx=game.coopPeerEffects;
+        if(event.kind!=='effects'||!fx||fx===previous||
+           fx.scope!==event.payload?.scope||fx.frameNo!==event.payload?.frameNo)return result;
+        const hero=this.remote?.characterId;
+        for(const key of ['familyDuet','michiDuet','chispinDuet','stitchoDuet','kiloDuet']){
+          const s=fx[key];
+          if(!s||s.age<0||s.age>=120||s.surprise!==true||
+             !Number.isFinite(s.originX)||(key==='familyDuet'&&s.hero!==hero))continue;
+          proof.push({key,hero,partner:key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[hero],
+            originX:s.originX,scope:fx.scope,frameNo:fx.frameNo,age:s.age,receivedAt:Date.now()});
+          if(proof.length>128)proof.shift();
+        }
+        return result;
+      };
+    });
+  }
+  async function duetWitness(page,expected){
+    // Strict sender-to-receiver elapsed time, not the duration of a slow RPC.
+    const options={timeout:3000,polling:50};
+    try{
+      await page.waitForFunction(e=>window.__ohanaDuetProof?.some(p=>
+        p.key===e.key&&p.hero===e.hero&&p.partner===e.partner&&p.originX===e.originX&&p.scope===e.scope&&
+        p.receivedAt>=e.castAt&&p.receivedAt-e.castAt<=3000),expected,options);
+    }catch(error){if(error.name!=='TimeoutError')throw error;}
+    return page.evaluate(e=>window.__ohanaDuetProof?.find(p=>
+      p.key===e.key&&p.hero===e.hero&&p.partner===e.partner&&p.originX===e.originX&&p.scope===e.scope&&
+      p.receivedAt>=e.castAt&&p.receivedAt-e.castAt<=3000)||null,expected);
+  }
+  async function disarmDuetWitness(page){
+    await page.evaluate(()=>{window.__ohanaRestoreDuetWitness?.();delete window.__ohanaRestoreDuetWitness;delete window.__ohanaDuetProof;});
+  }
+  await armDuetWitness(guestPage);
   const hostU=await hostPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');
     const {useAbility,supremeOf}=await import('/systems/abilities.js');const game=onlineCoop._combatGame;
-    game.player.uSurprise=true;game.player.cds[supremeOf(game.player.id).id]=0;if(!useAbility(game,3))throw Error("Actual U cast failed");onlineCoop.lastEffectsSentAt=0;const sent=onlineCoop.sendPeerEffects(game,true);
+    game.player.uSurprise=true;game.player.cds[supremeOf(game.player.id).id]=0;const castAt=Date.now();if(!useAbility(game,3))throw Error("Actual U cast failed");onlineCoop.lastEffectsSentAt=0;const sent=onlineCoop.sendPeerEffects(game,true);
     if(document.querySelector('#supreme-cinema.show'))throw Error('U opened fullscreen cinema');
     const key=game._familyDuet?'familyDuet':game.player.id==='cat'?'michiDuet':game.player.id+'Duet';const state=game['_'+key];
     if(!state||state.surprise!==true||!Number.isFinite(state.originX))throw Error('Host surprise U fixture did not produce its real visual state');
-    return {hero:game.player.id,key,partner:game.player.uPartner,originX:state.originX,sent,age:state.age,scope:onlineCoop.combatEpoch,pendingCombo:!!onlineCoop.pendingVisualCombo,eventChannel:onlineCoop.direct?.eventChannel?.readyState};
+    return {hero:game.player.id,key,partner:game.player.uPartner,originX:state.originX,castAt,sent,age:state.age,scope:onlineCoop.combatEpoch,pendingCombo:!!onlineCoop.pendingVisualCombo,eventChannel:onlineCoop.direct?.eventChannel?.readyState};
   });
-  let duetDelivered=false;
-  for(let i=0;i<30;i++){
-    duetDelivered=await guestPage.evaluate(async expected=>{
-      const {onlineCoop}=await import('/systems/online-coop.js');const key=expected.key;const s=onlineCoop._combatGame.coopPeerEffects?.[key];const {familyDuetDefinition}=await import('/systems/family-duets.js');const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');const ally=key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[expected.hero];
-      return !!s&&s.age>=0&&s.age<120&&(key!=='familyDuet'||s.hero===expected.hero)&&ally===expected.partner&&s.surprise===true&&s.originX===expected.originX&&onlineCoop.remote?.characterId===expected.hero;
-    },hostU);
-    if(duetDelivered)break;await guestPage.waitForTimeout(50);
-  }
+  const hostProof=await duetWitness(guestPage,hostU);
+  const duetDelivered=!!hostProof;
   if(!duetDelivered){
     const debug=await guestPage.evaluate(async expected=>{
       const {onlineCoop:o}=await import('/systems/online-coop.js');const fx=o._combatGame.coopPeerEffects;
@@ -426,38 +465,29 @@ try {
       const d=fx?.[expected.key];return {remoteHero:o.remote?.characterId,room:o._combatGame.roomId,remoteWorld:o.remoteWorld,active:o.direct?.active,frame:fx?.frameNo,duet:d?{hero:d.hero,ally:familyDuetDefinition(d)?.ally,age:d.age,surprise:d.surprise,originX:d.originX}:null};
     },hostU);
     const sender=await hostPage.evaluate(async()=>{const {onlineCoop:o}=await import('/systems/online-coop.js');const g=o._combatGame;return {scope:o.combatEpoch,sequence:o.effectSequence,pendingCombo:!!o.pendingVisualCombo,reliableDuet:!!o._reliableDuetSource,age:g._familyDuet?.age??null,partner:g.player.uPartner,room:g.roomId,remoteWorld:o.remoteWorld,eventChannel:o.direct?.eventChannel?.readyState,eventBuffered:o.direct?.eventChannel?.bufferedAmount};});
-    console.error('HOST U VISUAL PROOF',JSON.stringify({expected:hostU,received:debug,sender}));
+    const witnessed=await guestPage.evaluate(()=>window.__ohanaDuetProof);
+    console.error('HOST U VISUAL PROOF',JSON.stringify({expected:hostU,received:debug,sender,witnessed}));
   }
   assert.ok(duetDelivered,'Host surprise U never arrived over the live WebRTC channel');
+  console.log('HOST U DIRECT RECEIPT',JSON.stringify({...hostProof,latencyMs:hostProof.receivedAt-hostU.castAt}));
+  await disarmDuetWitness(guestPage);
   // Verify a real guest U travelling back to the host too.
+  await armDuetWitness(hostPage);
   const guestInitialSend=await guestPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');const {useAbility,supremeOf}=await import('/systems/abilities.js');
     const g=onlineCoop._combatGame;g.player.uSurprise=true;g.player.cds[supremeOf(g.player.id).id]=0;
+    const castAt=Date.now();
     if(!useAbility(g,3))throw Error('Guest U failed');
     const key=g._familyDuet?'familyDuet':g.player.id==='cat'?'michiDuet':g.player.id+'Duet';
-    return {hero:g.player.id,key,partner:g.player.uPartner,originX:g['_'+key]?.originX,sent:onlineCoop.sendPeerEffects(g,true),duet:g._familyDuet?.hero||null,
+    return {hero:g.player.id,key,partner:g.player.uPartner,originX:g['_'+key]?.originX,castAt,scope:onlineCoop.combatEpoch,sent:onlineCoop.sendPeerEffects(g,true),duet:g._familyDuet?.hero||null,
       room:g.roomId,remoteWorld:onlineCoop.remoteWorld,active:onlineCoop.direct?.active,
       ally:g._familyDuet?.ally||null,duetAge:g._familyDuet?.age??null};
   });
   // Capture exact state on failure; timing limits remain strict.
   try{
-    // E2E must sample the real game state, not launch overlapping async
-    // import promises on requestAnimationFrame (which can be throttled in CI).
-    // This is the same explicit polling used for host -> guest, with the
-    // original 3-second delivery deadline preserved.
-    const deadline=Date.now()+3000;
-    let guestDuetDelivered=false;
-    do {
-      guestDuetDelivered=await hostPage.evaluate(async expected=>{
-        const {onlineCoop}=await import('/systems/online-coop.js');
-        const key=expected.key;
-        const s=onlineCoop._combatGame.coopPeerEffects?.[key];const {familyDuetDefinition}=await import('/systems/family-duets.js');const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');const ally=key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[expected.hero];
-        return !!s&&s.age>=0&&s.age<120&&(key!=='familyDuet'||s.hero===expected.hero)&&ally===expected.partner&&s.surprise===true&&s.originX===expected.originX&&onlineCoop.remote?.characterId===expected.hero;
-      },guestInitialSend);
-      if(guestDuetDelivered)break;
-      if(Date.now()<deadline)await hostPage.waitForTimeout(50);
-    }while(Date.now()<deadline);
-    if(!guestDuetDelivered)throw new Error('Guest U echo not observed on host within 3000ms');
+    const proof=await duetWitness(hostPage,guestInitialSend);
+    if(!proof)throw new Error('Guest U echo not observed on host within 3000ms');
+    console.log('GUEST U DIRECT RECEIPT',JSON.stringify({...proof,latencyMs:proof.receivedAt-guestInitialSend.castAt}));
   }catch(error){
     const inspect=async page=>page.evaluate(async()=>{
       const {onlineCoop:o}=await import('/systems/online-coop.js'),g=o._combatGame,fx=g.coopPeerEffects;
@@ -475,10 +505,10 @@ try {
     });
     const details=await Promise.allSettled([inspect(hostPage),inspect(guestPage)]);
     console.error('OHANA U GUEST TO HOST DIAGNOSTICS',JSON.stringify({
-      guestInitialSend,host:details[0].status==='fulfilled'?details[0].value:String(details[0].reason),
+      guestInitialSend,witnessed:await hostPage.evaluate(()=>window.__ohanaDuetProof),host:details[0].status==='fulfilled'?details[0].value:String(details[0].reason),
       guest:details[1].status==='fulfilled'?details[1].value:String(details[1].reason)}));
     throw error;
-  }
+  }finally{await disarmDuetWitness(hostPage);}
   console.log("multiplayer: bidirectional U echoes verified");
   // V304: three real Michi casts preserve the same visual effects on the peer.
   if(hostCharacter==='cat'){
