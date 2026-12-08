@@ -1,3 +1,5 @@
+ohana-829 · Candidato HOME COMPLETE (V824–V828): calibración basada en las 120 mediciones del navegador; regeneración completa de huellas desde el árbol Git, no sólo de los recursos editados. Pendiente de validación.
+
 ohana-828 · Candidato HOME: recalibración óptica de Nácar tras detectar F1 y F2 de igual altura; matriz completa de 120 mediciones y 120 estados de acción. Sin cambio de hitboxes o estadísticas. Pendiente de verificación real.
 
 ohana-827 · Candidato HOME FUSION COMBAT: recupera 60 emblemas vectoriales y 6.000 ajustes de animación para J/K/L/I/P, anclados al lanzamiento o movimiento real. Conserva U, reglas de daño, alcance y progresión de la línea principal. Validación pendiente.

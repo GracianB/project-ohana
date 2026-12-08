@@ -1,4 +1,4 @@
-const VERSION = "ohana-828";
+const VERSION = "ohana-829";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -553,9 +553,6 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/remate-art.js": "496aad35ac84504bf5b2f12cc91dd93421f87af4",
-  "assets/photobooth/yomi.webp": "0e440f6d8867eac6e81982a1685aa6ba0f5d25f1",
-  "engine/foes/nacar-fauna.js": "c48d95ae255ee3a5ffa4c2419a0769b692296ec7",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
   "assets/worlds/kilo-a1/corteza.webp": "0bd93fb68bc2e7ba6a2bd3719bc5aaffd22bc9de",
   "assets/worlds/kilo-a1/dosel.webp": "5f629a66bc5bbb4c07bb6eae887ff253e7712e20",
@@ -581,13 +578,16 @@ const PRECACHE_REVISIONS = {
   "systems/intro-nacar-stage.js": "1cb520e61ba13b8fe8edc48e92b6df54d24d4872",
   "assets/photobooth/nacar.webp": "29f941a7b8fa9920f981bc7a651e11a29fe1e690",
   "assets/photobooth/ia.webp": "7b89dab352d2547ded31d1d57af1efce0b3d5093",
+  "assets/photobooth/yomi.webp": "0e440f6d8867eac6e81982a1685aa6ba0f5d25f1",
   "characters/art/ia.js": "8bb3eca84e2336edbdc7d4e14cf077fb119bdf9c",
   "systems/nacar-chapter.js": "6c12746f97b6a9bd00ed97df9d91f473d105e8cf",
+  "systems/remate-art.js": "496aad35ac84504bf5b2f12cc91dd93421f87af4",
   "systems/nacar-room.js": "8324409a7576e1fe98df59ee03678f89a4bf8086",
   "worlds/nacar-seabed.js": "95ce17da1599b7f1d339d14d194e635f90010d5a",
   "systems/michi-adventure.js": "1a78a910a2336e49990192260d48c149caf9159a",
   "worlds/michi-adventure-art.js": "1636aabb4493316763af546204ad067449d27e2f",
   "engine/foes/michi-sanctuary-fauna.js": "29f7d4f1e736410ca703e9198a242e1b46a86812",
+  "engine/foes/nacar-fauna.js": "c48d95ae255ee3a5ffa4c2419a0769b692296ec7",
   "characters/art/nacar.js": "eafa5c2808f90b1dd3aba57227206b6e9d046f14",
   "characters/art/yomi-lantern.js": "2807d3d3002aaebb75b798738de031bd645302d5",
   "systems/quimera-pressure.js": "d2f92470f86f55dedb289b76d6130128894b6cdc",
@@ -844,8 +844,8 @@ const PRECACHE_REVISIONS = {
   "systems/evo-cine/real-actor.js": "83631db7ee750595a45ca35200b8331198a7742d",
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
-  "characters/visual-size.js": "443faba9cd474a1e6157ff4ba7b3662f9d98a811",
-  "index.html": "0e4b7ee7712c018f084eedd488fd5599babce8ca",
+  "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
+  "index.html": "8daaebe9581be022bfba9abfa652922590aef086",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -875,7 +875,7 @@ const PRECACHE_REVISIONS = {
   "characters/art/_template.js": "3b988ab8c3f7b71c3b6cc83358acea551572e58f",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",
-  "previews/animation-lab.html": "d12d4213dc7952102701c8ea5741f41523de105e",
+  "previews/animation-lab.html": "2ff2f09ddb5c7b30db5345524a0d127670f7561d",
   "previews/michi-design.html": "ba6f32aef28b06966e4871c981eb9f4e4bab77ac",
   "previews/michicornio-cinema.html": "55639b9b914e45ba33ad2fb1abe38eca803639fa",
   "characters/art/chispin.js": "f3d39aa3235904fe07727c0d93c986075355bbe0",
