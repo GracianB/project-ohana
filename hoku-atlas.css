@@ -568,3 +568,11 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 #battle-advice{padding-left:20px;font-size:13px}
 #atlas-battle-lab-content :focus-visible{outline:2px solid #fff0b0;outline-offset:2px}
 @media(max-width:480px){#hoku-atlas .battle-lab-dialog{padding:14px}#hoku-atlas .battle-lab-dialog h2{font-size:23px;margin-bottom:12px}#atlas-battle-lab-content{gap:6px;font-size:12px}.lab-intro,.lab-small{font-size:11px}.lab-controls button,.lab-actions button{font-size:12px}}
+
+#battle-finish{min-height:44px;background:#203d53;border:1px solid #6f9cab;color:#e9f4f3;border-radius:6px;font-size:12px}
+#battle-finish:disabled{opacity:.5}
+#battle-origin{padding:7px;background:#283849;color:#f7d8a1;border-radius:6px}
+#battle-review{padding:8px;background:#102239;border-radius:6px;margin:6px 0}
+#battle-review summary{font-weight:600;color:#f7d8a1}
+#battle-seek{width:100%;accent-color:#e6c88a;margin:8px 0}
+#battle-seek-label{display:block;color:#e8d9ae;font-variant-numeric:tabular-nums;margin:4px 0}

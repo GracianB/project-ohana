@@ -28,6 +28,8 @@ try{
   const layout=await modal.evaluate(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:e.scrollWidth,client:e.clientWidth};});
   assert.ok(layout.left>=0&&layout.right<=width+1&&layout.top>=0&&layout.bottom<=height+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
   await page.screenshot({path:out+'/battle-'+width+'x'+height+'.png'});
+  await page.locator('#battle-finish').click();assert.match(await page.locator('#battle-intent').innerText(),/interrumpido/);
+  assert.equal(await page.locator('#battle-boss').getAttribute('value'),'2800');
   await page.keyboard.press('Escape');await modal.waitFor({state:'hidden',timeout:3000});assert.deepEqual(await storage(),before);
   await page.locator('.atlas-battle-lab').click();assert.equal(await page.locator('#battle-boss').getAttribute('value'),'2800');
   await page.getByRole('button',{name:'Cerrar laboratorio'}).click();assert.equal(await modal.isVisible(),false);

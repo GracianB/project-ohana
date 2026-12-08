@@ -82,7 +82,6 @@ export function advanceBattleLab(run,input={}){
  move(run,input);
  updateQuimeraArena(g);
  if(input.interact&&!run.interactHeld){
-  const before=Object.values(g.quimeraArena.cooldowns).filter(v=>v===600).length;
   const anchor=QUIMERA_ANCHORS.find(q=>Math.abs(px(p)-q.x)<84&&Math.abs(p.y+p.h-F)<90);
   const ready=anchor&&!(g.quimeraArena.cooldowns[anchor.id]>0);
   if(interactQuimeraArena(g)&&ready&&g.quimeraArena.cooldowns[anchor.id]===600){run.prisms++;record(run,'prism',anchor.label);}
@@ -132,6 +131,22 @@ export function advanceBattleTape(run,tape){
  advanceBattleLab(run,inputOf(tape.masks[run.ticks]));
  if(!!run.outcome!==(run.ticks===tape.masks.length))throw new RangeError('Battle tape length mismatch');
  return run;
+}
+// Read-only review reconstructs exclusively from a private copy of input
+// masks. Callers can ask for earlier/later ticks in bounded slices, then
+// explicitly fork the reconstructed state into a new training attempt.
+export function createBattleReview(tape,options={}){
+ let cursor=openBattleTape(tape,options),target=0,consumed=false;
+ const safe=Object.freeze({v:1,difficulty:tape.difficulty,seed:tape.seed,masks:Object.freeze([...tape.masks])});
+ function requireOpen(){if(consumed)throw new Error('Review has been forked');}
+ return {
+  request(tick){requireOpen();if(!Number.isInteger(tick)||tick<0||tick>safe.masks.length)throw new RangeError('Battle review tick out of range');target=tick;if(target<cursor.ticks)cursor=openBattleTape(safe,options);return target;},
+  step(budget=180){requireOpen();if(!Number.isInteger(budget)||budget<1||budget>600)throw new RangeError('Invalid review budget');
+   for(let i=0;i<budget&&cursor.ticks<target;i++)advanceBattleTape(cursor,safe);
+   return {ready:cursor.ticks===target,tick:cursor.ticks,target,snapshot:battleSnapshot(cursor),scene:cursor};
+  },
+  fork(){requireOpen();if(cursor.ticks!==target||cursor.outcome||target>=safe.masks.length)throw new Error('Select an unfinished review frame');consumed=true;return cursor;}
+ };
 }
 export function battleAdvice(run){
  const s=battleSnapshot(run),notes=[];

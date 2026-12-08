@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battlePulseZone,battleAdvice,BATTLE_RULES,BATTLE_LIMIT} from '../systems/quimera-observatory-battle.js';
+import {createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battlePulseZone,battleAdvice,BATTLE_RULES,BATTLE_LIMIT,createBattleReview} from '../systems/quimera-observatory-battle.js';
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from '../systems/world1-rooms.js';
 import {QUIMERA_ANCHORS} from '../systems/quimera-arena.js';
 import {battlePadIntent} from '../systems/quimera-observatory-pad.js';
@@ -27,7 +27,9 @@ test('battle rules validate input settings and preserve full production HP and a
 test('attack has front-facing bounded geometry and cannot hurt a distant or protected boss',()=>{
  const r=createBattleLab(),p=r.game.player,e=r.game.boss;
  const zone=battlePulseZone(p);assert.equal(zone.x,p.x+p.w/2);assert.equal(zone.w,420);
- advanceBattleLab(r,{attack:true});assert.equal(e.hp,2800);assert.equal(r.swings,1);
+ // Move outside the actual pulse range, then face back toward the boss.
+ for(let i=0;i<16;i++)advanceBattleLab(r,{left:true});
+ advanceBattleLab(r,{right:true,attack:true});assert.equal(e.hp,2800);assert.equal(r.swings,1);
  for(let i=0;i<32;i++)advanceBattleLab(r,{right:true});
  // At this point the actual boss is warning, not vulnerable.
  for(let i=0;i<25;i++)advanceBattleLab(r,{attack:true});
@@ -74,4 +76,35 @@ test('battle controller re-arms every action after reconnect and pause has a sin
  i=battlePadIntent(pad(),i.state);assert.equal(i.state.armed,true);
  i=battlePadIntent(pad([0,2,3,13,9],.8),i.state);assert.ok(i.jump&&i.attack&&i.interact&&i.drop&&i.right&&i.pause);
  i=battlePadIntent(pad([9]),i.state);assert.equal(i.pause,false);
+});
+
+test('input-only route activates the heart prism and collects a real phase gift',()=>{
+ const r=createBattleLab({difficulty:'apprentice'}),p=r.game.player,q=QUIMERA_ANCHORS[1];
+ for(let i=0;i<100&&Math.abs(p.x+p.w/2-q.x)>30;i++)advanceBattleLab(r,{left:p.x+p.w/2>q.x,right:p.x+p.w/2<q.x});
+ advanceBattleLab(r,{interact:true});
+ assert.equal(r.prisms,1);assert.ok(r.game.platforms.some(v=>v.quimeraStep));
+ for(let i=0;i<100&&!r.stars;i++){
+  const star=r.game.boss._fusion.pressure.stars.find(s=>!r.game._quimeraStarPocket?.taken?.has(s.id));
+  const dx=star?star.x-(p.x+p.w/2):0;
+  advanceBattleLab(r,{left:dx<-8,right:dx>8});
+ }
+ assert.ok(r.stars>0,'the real pressure star was collected, not granted');
+ assert.equal(r.game.world1Won,undefined);
+});
+test('input-only battle review reconstructs exact pre-impact state and forks without touching original',()=>{
+ const original=play(createBattleLab({difficulty:'apprentice'}),pilot),tape=battleTape(original),snap=battleSnapshot(original);
+ const impact=original.events.find(e=>e.kind==='impact');assert.ok(impact);
+ const review=createBattleReview(tape,{reduceMotion:true});
+ review.request(impact.tick-1);let result;
+ do{result=review.step(17);}while(!result.ready);
+ assert.equal(result.tick,impact.tick-1);
+ const expected=openBattleTape(tape);while(expected.ticks<result.tick)advanceBattleTape(expected,tape);
+ assert.deepEqual(result.snapshot,battleSnapshot(expected));
+ review.request(original.ticks);do{result=review.step(180);}while(!result.ready);
+ assert.deepEqual(result.snapshot,snap);assert.throws(()=>review.fork(),/unfinished/);
+ review.request(impact.tick-1);do{result=review.step(180);}while(!result.ready);
+ const fork=review.fork();assert.throws(()=>review.step(),/forked/);
+ assert.equal(fork.outcome,null);assert.deepEqual(fork.inputs,tape.masks.slice(0,fork.ticks));
+ advanceBattleLab(fork,{left:true,jump:true});assert.equal(fork.ticks,impact.tick);
+ assert.deepEqual(battleSnapshot(original),snap);assert.deepEqual(battleTape(original),tape);
 });

@@ -563,8 +563,8 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/quimera-observatory-battle-view.js": "b7fb3ac88647b07721e8e35cc47feb39c0d0a5d2",
-  "systems/quimera-observatory-battle.js": "560ad2c33f7062e9f8d52cb498994714f488e25a",
+  "systems/quimera-observatory-battle-view.js": "feef23e519f9f9aeff27c1ac45f84ec5ae79bc2f",
+  "systems/quimera-observatory-battle.js": "8ff9e67f22d6fb174793d80dad0cdc5de353a6a7",
   "systems/quimera-observatory-records.js": "dac0f1183efb42b70ca17a47d5b8e09e8590840d",
   "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
   "systems/quimera-observatory-pad.js": "f591fa31dd92f14e784ffe8d572bd9a531b36f9f",
@@ -646,7 +646,7 @@ const PRECACHE_REVISIONS = {
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "832cdaf71fedfa6ef30105bceaa8deb9d6be2a0b",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
-  "hoku-atlas.css": "f60f66049f168c1cfff6117da039f4336d7246ac",
+  "hoku-atlas.css": "815c0448773988a458e924f4412d5d74d04babd7",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",

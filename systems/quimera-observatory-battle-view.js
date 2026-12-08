@@ -1,5 +1,5 @@
 // Battle lab presentation; all game state is owned by the independent model.
-import {BATTLE_RULES,BATTLE_PULSE,createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battleAdvice} from './quimera-observatory-battle.js';
+import {BATTLE_RULES,BATTLE_PULSE,createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battleAdvice,createBattleReview} from './quimera-observatory-battle.js';
 import {drawFusionBoss,drawFusionAttackTelegraphs,FUSION_ATTACKS} from './fusion-boss.js';
 import {drawQuimeraSanctum} from './quimera-regalia.js';
 import {drawQuimeraArena,quimeraArenaPrompt} from './quimera-arena.js';
@@ -53,8 +53,17 @@ export function mountBattleLab(root,dialog){
  <button type="button" data-battle="drop">↓ Bajar</button><button type="button" data-battle="attack">J · Pulso</button><button type="button" data-battle="interact">E · Prisma</button>
  </div>
  <div class="lab-actions"><button type="button" id="battle-start">Iniciar batalla</button><button type="button" id="battle-pause" disabled>Pausa</button><button type="button" id="battle-replay" disabled>Repetir actuación</button></div>
+ <button type="button" id="battle-finish" disabled>Terminar ensayo sin registrar un resultado</button>
+ <p id="battle-origin" class="lab-small" hidden></p>
  <p id="battle-stats" class="lab-small"></p>
- <section id="battle-debrief" hidden aria-labelledby="battle-result"><h3 id="battle-result"></h3><div id="battle-phase-report"></div><ul id="battle-advice"></ul><details><summary>Registro de combate</summary><ol id="battle-events"></ol></details></section>
+ <section id="battle-debrief" hidden aria-labelledby="battle-result"><h3 id="battle-result"></h3><div id="battle-phase-report"></div><ul id="battle-advice"></ul>
+ <details id="battle-review"><summary>Laboratorio temporal · revisa y cambia una decisión</summary>
+  <p class="lab-small">Reconstruye un instante con tus entradas reales. Puedes repetir desde antes de recibir un impacto. El ensayo original se conserva.</p>
+  <label for="battle-seek">Fotograma</label><input id="battle-seek" type="range" min="0" max="0" value="0" step="1">
+  <output id="battle-seek-label" for="battle-seek"></output>
+  <div class="lab-actions"><button type="button" id="battle-prev-impact">Impacto anterior</button><button type="button" id="battle-next-impact">Impacto siguiente</button><button type="button" id="battle-fork" disabled>Ensayar desde aquí</button></div>
+ </details>
+ <details><summary>Registro de combate</summary><ol id="battle-events"></ol></details></section>
  <p class="lab-small">Teclado: A/D o flechas · W/espacio salto · S/↓ bajar · J pulso · E prisma. Mando: cruceta/palanca, A salto, X pulso, Y prisma, abajo bajar, B/Start pausa. Mantén J o X para repetir el pulso cada 24 fotogramas.</p>`;
  const $=id=>root.querySelector('#battle-'+id),canvas=$('canvas'),ctx=canvas.getContext('2d');
  const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -64,11 +73,13 @@ export function mountBattleLab(root,dialog){
  for(const v of PRACTICE_VARIANTS){const o=doc.createElement('option');o.value=String(v.seed);o.textContent=v.name;$('seed').append(o);}
  $('seed').value='638';
  const keys=new Set(),held=new Map(),buttonKeys=new Set(),cleanup=[];
- let run=null,tape=null,playback=null,raf=0,last=0,acc=0,running=false,disposed=false,pad=null,status='';
+ let run=null,tape=null,playback=null,raf=0,last=0,acc=0,running=false,disposed=false,pad=null,status='',review=null,reviewFrame=0,reviewReady=false,branchTick=null,originalTape=null;
  const on=(t,e,f,opts)=>{t.addEventListener(e,f,opts);cleanup.push(()=>t.removeEventListener(e,f,opts));};
  const clear=()=>{keys.clear();held.clear();buttonKeys.clear();pad=null;};
  const active=v=>{running=v;dialog.dataset.practiceActive=String(v);};
- const halt=()=>{active(false);win.cancelAnimationFrame(raf);raf=0;last=acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';$('difficulty').disabled=false;$('seed').disabled=false;};
+ const cancelReview=()=>{win.cancelAnimationFrame(reviewFrame);reviewFrame=0;review=null;reviewReady=false;};
+ const halt=()=>{active(false);win.cancelAnimationFrame(raf);raf=0;last=acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';$('difficulty').disabled=false;$('seed').disabled=false;$('finish').disabled=true;};
+ const setOrigin=()=>{$('origin').hidden=branchTick===null;$('origin').textContent=branchTick===null?'':'Ensayo alternativo desde '+(branchTick/60).toFixed(2)+' s · el intento original se conserva.';};
  const selected=()=>({difficulty:$('difficulty').value,seed:Number($('seed').value),reduceMotion:reduced});
  const message=text=>{if(text!==status){$('intent').textContent=text;status=text;}};
  const text=(tag,value)=>{const el=doc.createElement(tag);el.textContent=value;return el;};
@@ -83,6 +94,25 @@ export function mountBattleLab(root,dialog){
   $('stats').textContent=(s.ticks/60).toFixed(1)+' s · '+s.hits+' impactos · '+s.accuracy+'% de precisión · '+s.echoes+' ecos · '+s.stars+' estrellas · '+s.prisms+' prismas';
   paintBattleLab(ctx,run,canvas.width,canvas.height);
  }
+ function reviewAt(tick){
+  if(!review||running||!run.outcome)return;
+  review.request(tick);reviewReady=false;$('fork').disabled=true;
+  $('seek').value=String(tick);$('seek-label').textContent='Reconstruyendo fotograma '+tick+'…';
+  win.cancelAnimationFrame(reviewFrame);
+  const batch=()=>{
+   reviewFrame=0;if(disposed||!dialog.open||!review)return;
+   const result=review.step(180);
+   if(!result.ready){reviewFrame=win.requestAnimationFrame(batch);return;}
+   reviewReady=true;
+   const s=result.snapshot;
+   $('seek-label').textContent=(result.tick/60).toFixed(2)+' s · Fase '+s.phase+' · '+s.health+' vida · '+s.bossHP+' Quimera';
+   $('prev-impact').disabled=!run.events.some(e=>e.kind==='impact'&&e.tick-1<tick);
+   $('next-impact').disabled=!run.events.some(e=>e.kind==='impact'&&e.tick-1>tick);
+   $('fork').disabled=tick>=run.ticks||!!s.outcome;
+   paintBattleLab(ctx,result.scene,canvas.width,canvas.height);
+  };
+  reviewFrame=win.requestAnimationFrame(batch);
+ }
  function debrief(){
   const s=battleSnapshot(run);$('debrief').hidden=false;
   $('result').textContent=s.outcome==='victory'?'¡Quimera vencida en el laboratorio!':s.outcome==='defeat'?'Fin del ensayo · avatar derrotado':'Fin del ensayo · límite de cinco minutos';
@@ -91,6 +121,9 @@ export function mountBattleLab(root,dialog){
   $('advice').replaceChildren(...battleAdvice(run).map(v=>text('li',v)));
   $('events').replaceChildren(...run.events.filter(e=>e.kind!=='strike').map(e=>text('li',(e.tick/60).toFixed(2)+' s · F'+e.phase+' · '+e.label+(e.damage?' · '+e.damage+' de daño':''))));
   message($('result').textContent);
+  cancelReview();review=createBattleReview(battleTape(run),{reduceMotion:reduced});
+  $('review').open=false;$('seek').max=String(run.ticks);$('seek').value=String(run.ticks);$('seek-label').textContent=(run.ticks/60).toFixed(2)+' s · resultado final';
+  $('fork').disabled=true;$('prev-impact').disabled=!run.events.some(e=>e.kind==='impact');$('next-impact').disabled=true;
  }
  function readPad(){
   let current;try{current=Array.from(win.navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{}
@@ -106,20 +139,34 @@ export function mountBattleLab(root,dialog){
   if(!last)last=now;acc+=Math.min(100,Math.max(0,now-last));last=now;
   let n=0;while(acc>=1000/60&&n++<6&&!run.outcome){if(playback)advanceBattleTape(run,playback);else advanceBattleLab(run,input(i));acc-=1000/60;}
   render();
-  if(run.outcome){if(!playback)tape=battleTape(run);halt();debrief();$('start').textContent='Nueva batalla';$('replay').disabled=!tape;return;}
+  if(run.outcome){if(!playback){tape=battleTape(run);if(branchTick===null)originalTape=tape;}halt();debrief();$('start').textContent='Nueva batalla';$('replay').disabled=!originalTape;return;}
   raf=win.requestAnimationFrame(loop);
  }
- function prepare(){halt();playback=null;run=createBattleLab(selected());$('debrief').hidden=true;$('replay').disabled=!tape;$('start').textContent='Iniciar batalla';render();message('Preparado · Núcleo abierto al iniciar.');}
+ function prepare(){halt();cancelReview();playback=null;branchTick=null;setOrigin();run=createBattleLab(selected());$('debrief').hidden=true;$('replay').disabled=!originalTape;$('start').textContent='Iniciar batalla';render();message('Preparado · Núcleo abierto al iniciar.');}
+ function launch(){
+  active(true);$('difficulty').disabled=true;$('seed').disabled=true;$('debrief').hidden=true;$('pause').disabled=false;$('finish').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});render();raf=win.requestAnimationFrame(loop);
+ }
  function start(recording=null){
-  halt();playback=recording;run=recording?openBattleTape(recording,{reduceMotion:reduced}):createBattleLab(selected());
-  active(true);$('difficulty').disabled=true;$('seed').disabled=true;$('debrief').hidden=true;$('pause').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});render();raf=win.requestAnimationFrame(loop);
+  halt();cancelReview();branchTick=null;setOrigin();playback=recording;run=recording?openBattleTape(recording,{reduceMotion:reduced}):createBattleLab(selected());
+  if(recording){$('difficulty').value=recording.difficulty;$('seed').value=String(recording.seed);}
+  launch();
+ }
+ function fork(){
+  if(!review||!reviewReady||running)return;
+  const scene=review.fork();halt();cancelReview();run=scene;branchTick=scene.ticks;playback=null;setOrigin();launch();
  }
  function pause(){
   if(!run||run.outcome||$('pause').disabled)return;
   if(running){active(false);win.cancelAnimationFrame(raf);raf=0;clear();last=acc=0;$('pause').textContent='Continuar';message('Batalla en pausa.');}
   else{active(true);clear();last=acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});raf=win.requestAnimationFrame(loop);}
  }
- on($('difficulty'),'change',prepare);on($('seed'),'change',prepare);on($('start'),'click',()=>start());on($('pause'),'click',pause);on($('replay'),'click',()=>{if(tape)start(tape);});
+ on($('difficulty'),'change',prepare);on($('seed'),'change',prepare);on($('start'),'click',()=>start());on($('pause'),'click',pause);on($('replay'),'click',()=>{if(originalTape)start(originalTape);});
+ on($('finish'),'click',()=>{prepare();message('Ensayo interrumpido · no se ha registrado ningún resultado.');});
+ on($('seek'),'input',()=>reviewAt(Number($('seek').value)));
+ on($('review'),'toggle',()=>{if($('review').open&&run.outcome&&review)reviewAt(Number($('seek').value));});
+ on($('prev-impact'),'click',()=>{const t=Number($('seek').value),event=run.events.filter(e=>e.kind==='impact'&&e.tick-1<t).at(-1);if(event)reviewAt(event.tick-1);});
+ on($('next-impact'),'click',()=>{const t=Number($('seek').value),event=run.events.find(e=>e.kind==='impact'&&e.tick-1>t);if(event)reviewAt(event.tick-1);});
+ on($('fork'),'click',fork);
  const keyMap={a:'left',d:'right',w:'jump',' ':'jump',j:'attack',e:'interact',s:'drop',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'drop'};
  on(canvas,'keydown',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();e.stopPropagation();keys.add(k);}});
  on(canvas,'keyup',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();keys.delete(k);}});
@@ -133,6 +180,6 @@ export function mountBattleLab(root,dialog){
   on(b,'blur',()=>buttonKeys.delete(k));
  }
  on(win,'blur',()=>{clear();if(running)pause();});on(doc,'visibilitychange',()=>{if(doc.hidden&&running)pause();});
- const destroy=()=>{if(disposed)return;halt();disposed=true;for(const f of cleanup)f();};
+ const destroy=()=>{if(disposed)return;halt();cancelReview();disposed=true;for(const f of cleanup)f();};
  on(dialog,'close',destroy,{once:true});prepare();return destroy;
 }
