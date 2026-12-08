@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battlePulseZone,battleAdvice,BATTLE_RULES,BATTLE_LIMIT,createBattleReview} from '../systems/quimera-observatory-battle.js';
+import {createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battlePulseZone,battleAdvice,BATTLE_RULES,BATTLE_LIMIT,createBattleReview,battleRecommendations} from '../systems/quimera-observatory-battle.js';
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from '../systems/world1-rooms.js';
 import {QUIMERA_ANCHORS} from '../systems/quimera-arena.js';
 import {battlePadIntent} from '../systems/quimera-observatory-pad.js';
@@ -118,4 +118,21 @@ test('all 60 canonical projections are presentation-only and no appearance chang
  for(const p of BATTLE_PROJECTIONS)assert.equal(battleProjection(p.hero,p.form),p);
  assert.equal(battleProjection('invalid',999),BATTLE_PROJECTIONS[0]);
  assert.deepEqual(battleSnapshot(r),before);
+});
+
+test('study plan ranks only real accepted impacts and maps authored attacks to exact phase drills',()=>{
+ const r=play(createBattleLab({difficulty:'apprentice'}),pilot),before=JSON.stringify(r.events),plan=battleRecommendations(r);
+ assert.ok(plan.length>0);assert.ok(plan.some(p=>p.scenario));
+ assert.equal(plan.reduce((n,p)=>n+p.damage,0),battleSnapshot(r).damageTaken);
+ assert.equal(plan.reduce((n,p)=>n+p.hits,0),battleSnapshot(r).hits);
+ assert.ok(plan.every((p,i)=>!i||plan[i-1].damage>=p.damage));
+ assert.ok(plan.every(p=>p.seed===r.seed&&p.firstTick>0));
+ assert.equal(JSON.stringify(r.events),before);assert.deepEqual(battleRecommendations(createBattleLab()),[]);
+});
+test('unknown reinforcement sources are explicitly retained as arena coaching, never fabricated as an attack pattern',()=>{
+ const r=createBattleLab();
+ r.events.push({kind:'impact',label:'Vigía del eclipse',phase:3,tick:20,damage:8});
+ r.events.push({kind:'impact',label:'Vigía del eclipse',phase:3,tick:25,damage:4});
+ r.events.push({kind:'stage',label:'Vigía del eclipse',phase:3,tick:26,damage:999});
+ const plan=battleRecommendations(r);assert.equal(plan.length,1);assert.equal(plan[0].scenario,null);assert.equal(plan[0].damage,12);assert.equal(plan[0].hits,2);
 });

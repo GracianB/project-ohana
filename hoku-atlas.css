@@ -583,3 +583,10 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 #battle-projections summary{font-weight:600;color:#f7d8a1;min-height:32px;cursor:pointer}
 #battle-projections .lab-options{margin:8px 0}
 #battle-comparison{color:#c4e6d8;background:#16384a;padding:8px;border-radius:6px}
+
+#battle-study{margin:8px 0;padding:10px;background:#102239;border-radius:8px;border:1px solid #536f83}
+#battle-study h4{margin:0 0 6px;color:#f7d8a1}
+#battle-lessons{display:grid;gap:6px;margin-top:8px}
+#battle-lessons article{display:grid;gap:4px;padding:8px;border-radius:6px;background:#203d53;font-size:12px}
+#battle-lessons button{min-height:44px;background:#30675e;color:#fff4dc;border:1px solid #8fc0b6;border-radius:6px;font-weight:600}
+.observatory-lesson{padding:9px;background:#28474f;color:#f5e1ba;border:1px solid #709c9c;border-radius:8px}

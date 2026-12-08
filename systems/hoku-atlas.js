@@ -614,7 +614,17 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   $('atlas-destinations').onclick=e=>{const button=e.target.closest('[data-atlas-room]');if(!button)return;if(button.getAttribute('aria-disabled')==='true'){$('atlas-feedback').textContent='El Corazón se abre al recuperar los diez sellos.';return;}room=button.dataset.atlasRoom;const owner=cards().find(c=>c.room===room)?.hero;if(owner&&owner!==hero&&!(hero==='ia'&&room==='w1-yomi')){hero=owner;form=0;select?.(hero);}update();};
   $('atlas-forms').onclick=e=>{const b=e.target.closest('[data-atlas-form]');if(!b||b.disabled)return;form=Number(b.dataset.atlasForm);update();};
   let destroyObservatory=null,destroyBattleLab=null;
-  for(const b of host.querySelectorAll('[data-atlas-dialog]'))b.onclick=()=>{const dialog=$('atlas-'+b.dataset.atlasDialog+'-dialog');if(b.dataset.atlasDialog==='ocean-journal')paintOceanJournal($('atlas-ocean-journal-content'),saveStore.read());if(b.dataset.atlasDialog==='observatory'){destroyObservatory?.();destroyObservatory=mountQuimeraObservatory($('atlas-observatory-content'),dialog);}if(b.dataset.atlasDialog==='battle-lab'){destroyBattleLab?.();destroyBattleLab=mountBattleLab($('atlas-battle-lab-content'),dialog);}dialog.showModal();};
+  const openObservatory=(options={})=>{
+    const dialog=$('atlas-observatory-dialog');if(dialog.open)return;
+    destroyObservatory?.();destroyObservatory=mountQuimeraObservatory($('atlas-observatory-content'),dialog,options);dialog.showModal();
+  };
+  for(const b of host.querySelectorAll('[data-atlas-dialog]'))b.onclick=()=>{
+    const kind=b.dataset.atlasDialog,dialog=$('atlas-'+kind+'-dialog');
+    if(kind==='observatory'){openObservatory();return;}
+    if(kind==='ocean-journal')paintOceanJournal($('atlas-ocean-journal-content'),saveStore.read());
+    if(kind==='battle-lab'){destroyBattleLab?.();destroyBattleLab=mountBattleLab($('atlas-battle-lab-content'),dialog,{onPractice:openObservatory});}
+    dialog.showModal();
+  };
   for(const b of host.querySelectorAll('.atlas-dialog-close'))b.onclick=()=>b.closest('dialog').close();
   host.querySelector('[data-atlas-action="album"]').onclick=()=>doc.getElementById('btn-festival-title')?.click();
   $('atlas-memory').onclick=()=>{$('atlas-settings-dialog').close();doc.getElementById('btn-family-memory')?.click();};

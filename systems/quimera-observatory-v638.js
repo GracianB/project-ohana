@@ -128,9 +128,10 @@ export function paintRehearsal(ctx,run,width,height,{compact=false}={}){
  if(ex<cam.x||ex>cam.x+worldW){ctx.save();ctx.fillStyle='#fff0c8';ctx.font='bold 14px sans-serif';ctx.textAlign=ex<cam.x?'left':'right';ctx.fillText(ex<cam.x?'← Quimera':'Quimera →',ex<cam.x?12:width-12,22);ctx.restore();}
 }
 
-export function mountQuimeraObservatory(root,dialog){
+export function mountQuimeraObservatory(root,dialog,{scenario:initialScenario,seed:initialSeed,fromBattle=false}={}){
  const doc=root.ownerDocument,win=doc.defaultView;
  root.innerHTML=`
+ ${fromBattle?'<p class="observatory-lesson">✦ Práctica recomendada por tu batalla. Cierra el observatorio para volver al informe original.</p>':''}
  <p class="observatory-intro">Aprende las señales de la Quimera sin arriesgar tu partida. Practicas con un avatar sencillo; los ataques, avisos y colisiones son los del jefe real. No se conceden recompensas ni desbloqueos.</p>
  <label for="observatory-mode">Modalidad de entrenamiento</label>
  <select id="observatory-mode"><option value="free">Ensayo libre · elige un ataque</option></select>
@@ -183,7 +184,7 @@ export function mountQuimeraObservatory(root,dialog){
  const paint=scene=>paintRehearsal(ctx,scene,canvas.width,canvas.height,{compact});
  const records=createPracticeRecords(),held=new Set(),keys=new Set(),pointerInputs=new Map();
  const variant=$('variant');for(const v of PRACTICE_VARIANTS){const option=doc.createElement('option');option.value=String(v.seed);option.textContent=v.name;variant.append(option);}
- variant.value='638';const seed=()=>Number(variant.value),personal=()=>records.read(select.value,seed());
+ variant.value=String(PRACTICE_VARIANTS.some(v=>v.seed===initialSeed)?initialSeed:638);const seed=()=>Number(variant.value),personal=()=>records.read(select.value,seed());
  let circuit=null,settledRun=null;
  for(const def of QUIMERA_CIRCUITS){const option=doc.createElement('option');option.value=def.id;option.textContent=def.name+' · '+def.route.length+' pruebas';$('mode').append(option);}
  let frame=0,last=0,acc=0,run=null,playback=null,running=false,disposed=false,lastStatus='',scrubber=null,padState=null,padInput={},guideFrame=0,guideMode=false;
@@ -314,6 +315,6 @@ export function mountQuimeraObservatory(root,dialog){
  cleanup.push(on(win,'blur',()=>{clear();if(running)pause();}),on(doc,'visibilitychange',()=>{if(doc.hidden&&running)pause();}));
  const destroy=()=>{if(disposed)return;stop();disposed=true;for(const fn of cleanup)fn();};
  cleanup.push(on(dialog,'close',destroy,{once:true}));
- select.value=REHEARSAL_SCENARIOS[0].id;prepare();
+ select.value=REHEARSAL_SCENARIOS.some(s=>s.id===initialScenario)?initialScenario:REHEARSAL_SCENARIOS[0].id;prepare();
  return destroy;
 }

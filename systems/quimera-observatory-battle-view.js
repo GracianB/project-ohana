@@ -1,5 +1,5 @@
 // Battle lab presentation; all game state is owned by the independent model.
-import {BATTLE_RULES,BATTLE_PULSE,createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battleAdvice,createBattleReview} from './quimera-observatory-battle.js';
+import {BATTLE_RULES,BATTLE_PULSE,createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battleAdvice,createBattleReview,battleRecommendations} from './quimera-observatory-battle.js';
 import {drawFusionBoss,drawFusionAttackTelegraphs,FUSION_ATTACKS} from './fusion-boss.js';
 import {drawQuimeraSanctum} from './quimera-regalia.js';
 import {drawQuimeraArena,quimeraArenaPrompt,quimeraArenaNavigation,QUIMERA_ANCHORS} from './quimera-arena.js';
@@ -70,7 +70,7 @@ export function paintBattleLab(c,run,W,H,{projection=null,compact=false}={}){
  }
  c.restore();paintTacticalMap(c,run,W);
 }
-export function mountBattleLab(root,dialog){
+export function mountBattleLab(root,dialog,{onPractice}={}){
  const doc=root.ownerDocument,win=doc.defaultView;
  root.innerHTML=`
  <p class="lab-intro">Cuatro fases consecutivas, refuerzos, estrellas y los tres prismas originales. Tu avatar de laboratorio usa un pulso direccional de entrenamiento, no el repertorio de un héroe. Nada de lo que ocurra aquí modifica tu campaña.</p>
@@ -94,6 +94,7 @@ export function mountBattleLab(root,dialog){
  <p id="battle-comparison" class="lab-small" hidden></p>
  <p id="battle-stats" class="lab-small"></p>
  <section id="battle-debrief" hidden aria-labelledby="battle-result"><h3 id="battle-result"></h3><div id="battle-phase-report"></div><ul id="battle-advice"></ul>
+ <section id="battle-study" aria-label="Plan de entrenamiento recomendado"><h4>Tu próxima práctica</h4><p class="lab-small">Prioridad según el daño real recibido. Abre un patrón en el observatorio y vuelve a este informe sin perder tu intento.</p><div id="battle-lessons"></div></section>
  <details id="battle-review"><summary>Laboratorio temporal · revisa y cambia una decisión</summary>
   <p class="lab-small">Reconstruye un instante con tus entradas reales. Puedes repetir desde antes de recibir un impacto. El ensayo original se conserva.</p>
   <label for="battle-seek">Fotograma</label><input id="battle-seek" type="range" min="0" max="0" value="0" step="1">
@@ -169,6 +170,16 @@ export function mountBattleLab(root,dialog){
   }
   $('phase-report').replaceChildren(...s.phases.map(p=>{const article=doc.createElement('article');article.append(text('strong','Fase '+p.phase),text('span',p.ticks?(p.ticks/60).toFixed(1)+' s · '+p.damageDealt+' daño al núcleo · '+p.hits+' impactos recibidos':'No alcanzada'));return article;}));
   $('advice').replaceChildren(...battleAdvice(run).map(v=>text('li',v)));
+  const plan=battleRecommendations(run);
+  $('lessons').replaceChildren(...(plan.length?plan.slice(0,5).map(lesson=>{
+   const article=doc.createElement('article');
+   article.append(text('strong','Fase '+lesson.phase+' · '+lesson.label),text('span',lesson.hits+' impactos · '+Math.round(lesson.damage)+' de daño'));
+   if(lesson.scenario&&typeof onPractice==='function'){
+    const b=text('button','Practicar este patrón');b.type='button';b.dataset.scenario=lesson.scenario;b.dataset.seed=String(lesson.seed);
+    article.append(b);
+   }else article.append(text('small','Practica la gestión de ecos, prismas y estrellas en la batalla continua.'));
+   return article;
+  }):[text('p','Sin impactos registrados: no hay patrones que corregir.')]));
   $('events').replaceChildren(...run.events.filter(e=>e.kind!=='strike').map(e=>text('li',(e.tick/60).toFixed(2)+' s · F'+e.phase+' · '+e.label+(e.damage?' · '+e.damage+' de daño':''))));
   message($('result').textContent);
   cancelReview();review=createBattleReview(battleTape(run),{reduceMotion:reduced});
@@ -218,6 +229,7 @@ export function mountBattleLab(root,dialog){
  on($('prev-impact'),'click',()=>{const t=Number($('seek').value),event=run.events.filter(e=>e.kind==='impact'&&e.tick-1<t).at(-1);if(event)reviewAt(event.tick-1);});
  on($('next-impact'),'click',()=>{const t=Number($('seek').value),event=run.events.find(e=>e.kind==='impact'&&e.tick-1>t);if(event)reviewAt(event.tick-1);});
  on($('fork'),'click',fork);
+ on($('lessons'),'click',event=>{const b=event.target.closest('button[data-scenario]');if(!b||running||!run.outcome)return;onPractice?.({scenario:b.dataset.scenario,seed:Number(b.dataset.seed),fromBattle:true});});
  const keyMap={a:'left',d:'right',w:'jump',' ':'jump',j:'attack',e:'interact',s:'drop',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'drop'};
  on(canvas,'keydown',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();e.stopPropagation();keys.add(k);}});
  on(canvas,'keyup',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();keys.delete(k);}});

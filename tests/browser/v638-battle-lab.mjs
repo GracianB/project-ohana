@@ -44,6 +44,18 @@ try{
    await page.locator('#battle-difficulty').selectOption('eclipse');
    await page.locator('#battle-start').click();
    await page.waitForFunction(()=>document.querySelector('#battle-result').textContent.includes('avatar derrotado')&&!document.querySelector('#battle-debrief').hidden,null,{timeout:150000});
+   const originalResult=await page.locator('#battle-result').innerText(),originalHealth=await page.locator('#battle-player-value').innerText();
+   const lesson=page.locator('#battle-lessons button[data-scenario]').first();await lesson.waitFor({state:'visible'});
+   const id=await lesson.getAttribute('data-scenario'),seed=await lesson.getAttribute('data-seed');
+   await lesson.click();const drill=page.locator('#atlas-observatory-dialog');
+   assert.equal(await drill.isVisible(),true);assert.equal(await modal.isVisible(),true);
+   assert.equal(await page.locator('#observatory-scenario').inputValue(),id);assert.equal(await page.locator('#observatory-variant').inputValue(),seed);
+   assert.match(await page.locator('.observatory-lesson').innerText(),/Práctica recomendada/);
+   await page.locator('#observatory-start').click();
+   await page.waitForFunction(()=>document.querySelector('#observatory-progress').textContent.startsWith('1 de 29'),null,{timeout:15000});
+   await page.screenshot({path:out+'/recommended-drill.png'});
+   await page.keyboard.press('Escape');await drill.waitFor({state:'hidden',timeout:3000});
+   assert.equal(await modal.isVisible(),true);assert.equal(await page.locator('#battle-result').innerText(),originalResult);assert.equal(await page.locator('#battle-player-value').innerText(),originalHealth);
    await page.locator('#battle-review summary').click();
    await page.locator('#battle-prev-impact').click();
    await page.waitForFunction(()=>!document.querySelector('#battle-fork').disabled);

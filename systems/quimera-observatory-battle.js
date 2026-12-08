@@ -1,7 +1,7 @@
 // V638 REBORN · independent four-phase combat laboratory.
 // Production boss/pressure/prism systems, simplified training avatar and pulse.
 // No campaign saves, networking, rewards, global unlocks or live hero mutation.
-import {createFusionBoss,updateFusionBoss,fusionPhaseFor,FUSION_ATTACKS} from './fusion-boss.js';
+import {createFusionBoss,updateFusionBoss,fusionPhaseFor,FUSION_ATTACKS,FUSION_PHASE_ATTACKS,FUSION_SPECIALS} from './fusion-boss.js';
 import {createWorld1BossDirector,world1BossFilterDamage,updateWorld1BossDirector} from './world1-boss.js';
 import {updateQuimeraArena,interactQuimeraArena,QUIMERA_ANCHORS} from './quimera-arena.js';
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from './world1-rooms.js';
@@ -147,6 +147,21 @@ export function createBattleReview(tape,options={}){
   },
   fork(){requireOpen();if(cursor.ticks!==target||cursor.outcome||target>=safe.masks.length)throw new Error('Select an unfinished review frame');consumed=true;return cursor;}
  };
+}
+// Evidence-driven study plan: only accepted, recorded damage events can
+// recommend an exact authored pattern. Reinforcement damage is not relabeled.
+export function battleRecommendations(run){
+ const groups=new Map();
+ for(const event of run.events){
+  if(event.kind!=='impact'||!(event.damage>0)||!Number.isInteger(event.phase))continue;
+  const phase=event.phase,ordinary=Object.entries(FUSION_ATTACKS).find(([id,a])=>a.name===event.label&&FUSION_PHASE_ATTACKS[phase]?.includes(id));
+  const special=FUSION_SPECIALS[phase];
+  const scenario=ordinary?phase+'-'+ordinary[0]:special?.name===event.label?'special-'+phase:null;
+  const key=scenario||'arena:'+phase+':'+event.label;
+  const old=groups.get(key)||{scenario,phase,label:event.label,damage:0,hits:0,seed:run.seed,firstTick:event.tick};
+  old.damage+=event.damage;old.hits++;old.firstTick=Math.min(old.firstTick,event.tick);groups.set(key,old);
+ }
+ return [...groups.values()].sort((a,b)=>b.damage-a.damage||b.hits-a.hits||a.firstTick-b.firstTick).map(v=>Object.freeze({...v}));
 }
 export function battleAdvice(run){
  const s=battleSnapshot(run),notes=[];
