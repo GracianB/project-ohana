@@ -12,7 +12,7 @@ try{await fs.mkdir(out,{recursive:true});const p=await browser.newPage({viewport
  const stations=await p.evaluate(async()=>(await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-nacar'].seal.stations);
  for(const s of stations){await swim((await state()).player.x,300);await swim(s.x,300);await swim(s.x,s.y);for(let i=0;i<80;i++){await key('e');await step(3);if((await state()).world1.done>s.id)break;await swim(s.x,s.y);}assert.equal((await state()).world1.done,s.id+1);await film();console.log('PEARL',s.id+1,(await state()).evo);await p.screenshot({path:out+'/ocean-pearl-'+s.id+'.png'});}
  await swim(8650,300);await swim(9100,1100);const patterns=new Set();
- for(let i=0;i<550;i++){await film();const s=await state();assert.ok(s.hp>0,'native guardian fight death');const boss=(await p.evaluate(()=>window.__OHANA_E2E.roomCast())).find(e=>e.nacarBoss);if(!boss||boss.hp<=0)break;patterns.add(boss.nacarBoss.attack);if(i%20===0)console.log('ANEMONE',JSON.stringify({hp:boss.hp,playerHP:s.hp,phase:boss.nacarBoss.phase,clock:boss.nacarBoss.clock,active:boss.nacarBoss.active,budget:boss.damageWindowRemaining,player:s.player,paused:s.paused,film:s.world1Cine,faults:s.runtimeFaults,lastFault:s.lastRuntimeFault}));
+ for(let i=0;i<550;i++){await film();const s=await state();assert.ok(s.hp>0,'native guardian fight death');const boss=(await p.evaluate(()=>window.__OHANA_E2E.roomCast())).find(e=>e.nacarBoss);if(!boss||boss.hp<=0)break;patterns.add(boss.nacarBoss.attack);if(i%20===0)console.log('ANEMONE',JSON.stringify({hp:boss.hp,playerHP:s.hp,phase:boss.nacarBoss.phase,clock:boss.nacarBoss.clock,active:boss.nacarBoss.active,budget:boss.damageWindowRemaining,invuln:boss.invuln,damageTakenScale:boss.damageTakenScale,player:s.player,paused:s.paused,film:s.world1Cine,faults:s.runtimeFaults,lastFault:s.lastRuntimeFault}));
   const dx=boss.x+boss.w/2-s.player.x-s.player.w/2,dy=boss.y+boss.h*.45-s.player.y-s.player.h/2;
   // Stay within authored combat range in both axes rather than swimming upward indefinitely.
   const keys=[];if(Math.abs(dx)>110)keys.push(dx>0?'d':'a');if(Math.abs(dy)>65)keys.push(dy>0?'s':' ');
@@ -25,6 +25,9 @@ try{await fs.mkdir(out,{recursive:true});const p=await browser.newPage({viewport
    await key('j');await key('l');await key('k');if(boss.nacarBoss.phase==='rest'){await key('i');await key('h');}
   }
   const proof=await state();assert.equal(proof.runtimeFaults,0,'marine combat runtime fault: '+proof.lastRuntimeFault);}
+ // Preserve the actual failure frame and full encounter state before the hard
+ // assertion; this makes future native-route regressions diagnosable.
+ if(!(await state()).world1.sealed){await fs.writeFile(out+'/guardian-stalled.json',JSON.stringify({state:await state(),boss:(await p.evaluate(()=>window.__OHANA_E2E.roomCast())).find(e=>e.nacarBoss),patterns:[...patterns]},null,2));await p.screenshot({path:out+'/guardian-stalled.png'});}
  await film();assert.equal((await state()).world1.sealed,true,'native guardian defeat required: '+JSON.stringify({state:await state(),boss:(await p.evaluate(()=>window.__OHANA_E2E.roomCast())).find(e=>e.nacarBoss)}));assert.deepEqual(errors,[]);if(process.env.OHANA_TEST_DAWN==='1'){
  const route=await p.evaluate(async()=>(await import('/systems/nacar-room.js')).buildNacarRoom().swimRoutes.find(r=>r.id==='dawn'));
  await swim(route.x,route.y);await key('e');

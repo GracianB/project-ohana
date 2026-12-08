@@ -49,7 +49,7 @@ try{
     options.sort((a,b)=>(Math.abs(a.x-cx)+Math.abs(a.y-cy)*1.4)-(Math.abs(b.x-cx)+Math.abs(b.y-cy)*1.4));
     target=options[attempt>300&&options.length>1?1:0];attempt=0;
    }attempt++;
-   const thermal=hero==='dragon'?planThermalMemory(p,target,roomGeometry.thermals,roomGeometry.platforms):null;
+   const thermal=hero==='dragon'?(found.length>=75?planThermalMemory(p,target,roomGeometry.thermals,roomGeometry.platforms):null):null;
    let dx=(thermal?.x??target.x)-cx,dy=(thermal?.y??target.y)-cy;
    const support=terrain.find(tr=>p.x+p.w>tr.x&&p.x<tr.x+tr.w&&Math.abs(p.y+p.h-tr.y)<12);
    if(!thermal&&support&&dy>30){
@@ -74,7 +74,7 @@ try{
    s=await step(n);
    if(found.length>=lastCount+10){lastCount=found.length;console.log('COLLECTION',JSON.stringify({hero,found:found.length,i,x:Math.round(s.player.x),target:target.id,deaths}));}
    if(i%100===0)await context.storageState({path:checkpoint});
-   if(i%500===0){await page.screenshot({path:`test-results/v600/${hero}-collection-debug.png`});console.log('COLLECT STATE',JSON.stringify({hero,i,found:found.length,target,player:s.player}));}
+   if(i%500===0){await page.screenshot({path:`test-results/v600/${hero}-collection-debug.png`});console.log('COLLECT STATE',JSON.stringify({hero,i,found:found.length,target,thermal,player:s.player}));}
    assert.equal(s.runtimeFaults,0);
   }
   for(const k of ['a','d','w','s'])await page.keyboard.up(k);

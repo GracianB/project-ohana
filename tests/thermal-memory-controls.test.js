@@ -9,6 +9,7 @@ test('the real Dragon memory 64 lies inside the fourth lift; approach below rath
  assert.equal(route.stage,'descend-outside');assert.ok(Math.abs(route.x-9200)>110);
  assert.equal(route.y,1134-23);
  const landed=planThermalMemory({...p,x:route.x-20,y:1088,grounded:true},m,room.thermals,plats);
- assert.deepEqual(landed,{x:m.x,y:m.y,stage:'ground-approach'});
+ assert.deepEqual(landed,{x:m.x,y:1134-23,stage:'ground-approach'});
+ assert.equal(planThermalMemory(p,{x:9200,y:800},room.thermals,plats),null,'upper thermal memory keeps ordinary jump control');
  assert.equal(planThermalMemory(p,{x:1000,y:900},room.thermals,plats),null);
 });
