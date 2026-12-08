@@ -9,7 +9,8 @@ export const MEMORY_PICKUPS = Object.freeze({
   dino: {name:'Ámbar fósil', plural:'ámbares fósiles'},
   frita: {name:'Frasco de especias', plural:'frascos de especias'},
   pizza: {name:'Tomate de albahaca', plural:'tomates de albahaca'},
-  yomi: {name:'Farol de memoria', plural:'faroles de memoria'}
+  yomi: {name:'Farol de memoria', plural:'faroles de memoria'},
+  nacar: {name:'Concha del recuerdo', plural:'conchas del recuerdo'}
 });
 const TAU=Math.PI*2;
 function path(c,fill,draw,ink='#263747',width=1.6){c.beginPath();draw();c.fillStyle=fill;c.fill();if(ink){c.strokeStyle=ink;c.lineWidth=width;c.stroke();}}
@@ -64,6 +65,10 @@ export function drawMemoryPickup(c,hero,x,y,{phase=0,challenge=false,reduceMotio
       path(c,'#dc7769',()=>{c.moveTo(0,-8);c.bezierCurveTo(-17,-18,-17,11,-3,13);c.bezierCurveTo(12,18,20,-9,7,-10);c.closePath();},'#855048');
       path(c,'#83ac78',()=>{c.moveTo(0,-7);c.lineTo(-9,-12);c.lineTo(-3,-12);c.lineTo(-3,-18);c.lineTo(2,-12);c.lineTo(9,-16);c.lineTo(6,-10);c.lineTo(12,-7);c.closePath();},'#4d755f',1.2);
       line(c,'#ffd2a9',2.4,()=>{c.moveTo(-8,-3);c.quadraticCurveTo(-11,1,-8,5);});break;
+    case 'nacar':
+      path(c,'#98dcd0',()=>{c.moveTo(0,12);c.bezierCurveTo(-20,5,-18,-12,0,-13);c.bezierCurveTo(18,-12,20,5,0,12);c.closePath();},'#315967');
+      for(let i=0;i<5;i++){const a=Math.PI+i*Math.PI/4;line(c,'#e1fff0',1.2,()=>{c.moveTo(0,10);c.lineTo(Math.cos(a)*12,Math.sin(a)*10);});}
+      oval(c,0,1,4,4,'#fff2d6','#668d88');break;
     case 'yomi':
       line(c,'#83b5c9',1.6,()=>{c.arc(0,-13,4,Math.PI,TAU);c.moveTo(0,13);c.lineTo(0,18);});
       path(c,'#83b5c9',()=>{c.moveTo(-12,-8);c.lineTo(-5,-13);c.lineTo(5,-13);c.lineTo(12,-8);c.closePath();});
