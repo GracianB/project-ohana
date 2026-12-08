@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [core, entry, art, worlds, campaign]
+        lane: [core, entry, art, worlds, campaign, ocean, combat, optical, performance, together]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,8 +66,29 @@ jobs:
             test-results/v500/*.png
             test-results/v639/*.png
             test-results/v507/michi-route-debug.json
+            test-results/home/fusion-art
+            test-results/home/attack-crests
+            test-results/v800/*.png
+            test-results/v804/*.json
           if-no-files-found: ignore
           retention-days: 7
+
+  release-verdict:
+    name: HOME / complete candidate verdict
+    runs-on: ubuntu-latest
+    needs: focused
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Require every independent lane
+        env:
+          MATRIX_RESULT: ${{ needs.focused.result }}
+        run: |
+          if [ "$MATRIX_RESULT" != success ]; then
+            echo "Candidate not accepted: $MATRIX_RESULT"
+            exit 1
+          fi
+          echo "All ten independent local acceptance lanes passed. Public deployment and physical device review remain separate."
 
   local-multiplayer:
     name: HOME / together (local only)

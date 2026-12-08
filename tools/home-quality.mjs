@@ -34,10 +34,31 @@ export const LANES={
   task('continuous-campaign','tests/browser/v513-full-campaign.mjs',30),
   task('earned-release-polish','tests/browser/v623-release-polish.mjs',8,['continuous-campaign'])
  ],
+ ocean:[
+  task('ocean-journey','tests/browser/v801-ocean-journey.mjs',20),
+  task('ocean-routes','tests/browser/v804-nacar-routes.mjs',15),
+  task('aquarium-return','tests/browser/v800-secrets.mjs',10)
+ ],
+ combat:[
+  task('crests','tests/browser/home-attack-crests.mjs',12),
+  task('power-feedback','tests/browser/v501-power-feedback.mjs',12),
+  task('pressure','tests/browser/v513-pressure.mjs',10)
+ ],
+ optical:[
+  task('growth','tests/browser/character-size.mjs',8),
+  task('motion','tests/browser/v459-motion.mjs',8),
+  task('rigs','tests/browser/home-fusion-art.mjs',12)
+ ],
+ performance:[
+  task('performance','tests/browser/v513-performance.mjs',15),
+  task('reward-replays','tests/browser/v600-reward-replays.mjs',12),
+  task('memory-save','tests/browser/v513-memory-save.mjs',12)
+ ],
  together:[
   task('local-room','tests/browser/multiplayer-e2e.mjs',10),
   task('local-adventure','tests/browser/v604-adventure-network.mjs',10),
-  task('local-versus','tests/browser/v604-versus-match.mjs',12)
+  task('local-versus','tests/browser/v604-versus-match.mjs',12),
+  task('local-finale','tests/browser/v604-finale-network.mjs',12)
  ]
 };
 
