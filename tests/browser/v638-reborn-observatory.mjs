@@ -22,16 +22,24 @@ try{
   assert.equal(await page.locator('#observatory-score').innerText(),score);
   await page.locator('#observatory-pause').click();
   if(width>=500){await page.keyboard.down('ArrowLeft');await page.waitForTimeout(260);await page.keyboard.up('ArrowLeft');}
-  else {const b=await page.getByRole('button',{name:'Mover a la izquierda'}).boundingBox();const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});await page.waitForTimeout(260);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+  else {const control=page.getByRole('button',{name:'Mover a la izquierda'});await control.scrollIntoViewIfNeeded();const b=await control.boundingBox();const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});await page.waitForTimeout(260);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
   await page.waitForFunction(()=>document.querySelector('#observatory-progress').textContent.startsWith('1 de 29'),null,{timeout:10000});
   assert.match(await page.locator('#observatory-status').innerText(),/Impecable|completado/);
+  const firstScore=await page.locator('#observatory-score').innerText(),firstProgress=await page.locator('#observatory-progress').innerText();
+  const firstTimeline=await page.locator('#observatory-timeline li').allTextContents();
+  assert.ok(firstTimeline.length>=2);
+  await page.locator('#observatory-replay').click();
+  await page.waitForFunction(()=>document.querySelector('#observatory-status').textContent.startsWith('Repetición completada'),null,{timeout:10000});
+  assert.equal(await page.locator('#observatory-score').innerText(),firstScore);
+  assert.equal(await page.locator('#observatory-progress').innerText(),firstProgress);
+  assert.deepEqual(await page.locator('#observatory-timeline li').allTextContents(),firstTimeline);
   const layout=await modal.evaluate(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:e.scrollWidth,client:e.clientWidth};});
   assert.ok(layout.left>=0&&layout.right<=width+1&&layout.top>=0&&layout.bottom<=height+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
   await page.screenshot({path:out+'/'+width+'x'+height+'.png'});
   await page.getByRole('button',{name:'Cerrar observatorio'}).click();assert.equal(await modal.isVisible(),false);
   assert.deepEqual(await saved(),before,'rehearsal must not write campaign or profile storage');
   await page.locator('.atlas-observatory').click();assert.match(await page.locator('#observatory-progress').innerText(),/^0 de 29/);
-  await page.keyboard.press('Escape');assert.equal(await modal.isVisible(),false);
+  await page.keyboard.press('Escape');await modal.waitFor({state:'hidden',timeout:3000});assert.equal(await modal.isVisible(),false);
   assert.deepEqual(errors,[]);await context.close();
  }
  console.log('PASS isolated Quimera observatory: desktop, touch, narrow layout, pause and no storage writes');

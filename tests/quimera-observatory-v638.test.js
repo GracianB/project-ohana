@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REHEARSAL_SCENARIOS,createRehearsal,advanceRehearsal,rehearsalSnapshot,REHEARSAL_LIMIT} from '../systems/quimera-observatory-v638.js';
+import {REHEARSAL_SCENARIOS,createRehearsal,advanceRehearsal,rehearsalSnapshot,REHEARSAL_LIMIT,rehearsalTape,openRehearsalTape,advanceRehearsalTape} from '../systems/quimera-observatory-v638.js';
 import {FUSION_PHASE_ATTACKS,FUSION_SPECIALS} from '../systems/fusion-boss.js';
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from '../systems/world1-rooms.js';
 test('observatory covers every authored phase/attack pair and every special, without duplicate IDs',()=>{
@@ -30,6 +30,12 @@ for(const scenario of REHEARSAL_SCENARIOS)test('isolated production pattern · '
  assert.equal(result.shots,0);assert.equal(a.game.boss.hp,originalHp);assert.equal(a.game.player.health,100);
  assert.equal(a.game.world1Won,undefined);
  assert.ok(Object.values(a.game.boss._fusion.used).reduce((x,y)=>x+y,0)<=1,'no second attack');
+ const tape=rehearsalTape(a),replay=openRehearsalTape(tape,{reduceMotion:true});
+ assert.ok(Object.isFrozen(tape)&&Object.isFrozen(tape.masks));
+ assert.equal(tape.masks.length,result.ticks);
+ while(!replay.finished)advanceRehearsalTape(replay,tape);
+ assert.deepEqual(rehearsalSnapshot(replay),result,'actual replay reproduces every outcome');
+ assert.deepEqual(replay.timeline,a.timeline,'identical warning and impact timeline');
  advanceRehearsal(a,{right:true});assert.deepEqual(rehearsalSnapshot(a),result);
 });
 test('real lightning punishes standing still; escaping the marked columns earns a clean rehearsal',()=>{
@@ -39,4 +45,12 @@ test('real lightning punishes standing still; escaping the marked columns earns 
  assert.ok(still.hits>0);assert.equal(move.hits,0);
  assert.equal(rehearsalSnapshot(move).clean,true);
  assert.equal(createRehearsal('1-rayos').hits,0,'separate sessions never inherit damage');
+});
+
+test('replay refuses incomplete, malformed and cross-scenario input; never stores unfinished runs',()=>{
+ const run=createRehearsal('1-rayos');assert.equal(rehearsalTape(run),null);
+ for(const tape of [null,{id:'1-rayos',seed:638,masks:[1,0]},{id:'1-rayos',seed:638,masks:[0,8]},{id:'1-rayos',seed:-1,masks:[0,0]}])assert.throws(()=>openRehearsalTape(tape),RangeError);
+ const tape={id:'1-rayos',seed:638,masks:[0,0]},r=openRehearsalTape(tape);
+ assert.throws(()=>advanceRehearsalTape(r,tape),RangeError);
+ assert.throws(()=>advanceRehearsalTape(createRehearsal('1-ola'),tape),RangeError);
 });

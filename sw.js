@@ -556,7 +556,7 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/quimera-observatory-v638.js": "979eb790ac7aff8d271af722d59ea4dca78d1879",
+  "systems/quimera-observatory-v638.js": "514d5b8b4f3c4ec451c80cd1b8c4306760b9f048",
   "systems/nacar-race.js": "acb478d99ea1e876035813aab0e4b10a32a2bbea",
   "systems/ocean-journal.js": "ebbd22db1537a58a28edb07863e8d2b1e6d581c6",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
@@ -632,7 +632,7 @@ const PRECACHE_REVISIONS = {
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "538950ec93f5260a02453ad3e6afd2644bc49f14",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
-  "hoku-atlas.css": "7a9db6c6d0d008737379b96728315e95424a091a",
+  "hoku-atlas.css": "666e18a5e7f89644caa4f45c56b6ee4016709e88",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -877,7 +877,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "f51ac0e4742805e1c409b6303415c6c3f5eb1e83",
+  "game.js": "ff1fa84c5df671a289013e57d40c5fd57793bd80",
   "characters/art/_template.js": "3b988ab8c3f7b71c3b6cc83358acea551572e58f",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",

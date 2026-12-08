@@ -506,3 +506,8 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 #observatory-start{background:#30675e;color:#fff}
 #atlas-observatory-content :focus-visible{outline:2px solid #fff0b0;outline-offset:2px}
 @media(max-width:480px){#hoku-atlas .observatory-dialog{padding:14px}#hoku-atlas .observatory-dialog h2{font-size:23px;margin-bottom:12px}#atlas-observatory-content{gap:7px;font-size:12px}.observatory-controls button{font-size:12px}.observatory-help{font-size:11px}}
+
+#observatory-replay{min-height:44px;color:#d6f5e9;background:#203d53;border:1px solid #6f9cab;border-radius:8px;font:600 13px sans-serif}
+#observatory-replay:disabled{opacity:.5}
+#observatory-review{background:#122b40;border-radius:8px;padding:8px 12px;color:#d6e8df}
+#observatory-timeline{padding-left:22px;max-height:140px;overflow:auto;line-height:1.55;font-size:12px}

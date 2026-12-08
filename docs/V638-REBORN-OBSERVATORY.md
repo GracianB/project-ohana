@@ -9,3 +9,5 @@ An independent candidate based on HOME PR #517, not a downgrade of the cache ver
 - CI tests cover all 29 patterns, deterministic reduced motion, actual damage, range, completion and separate sessions; browser tests cover three viewport sizes and storage isolation.
 
 Release gate: candidate runtime fingerprints must be updated atomically. No change to public release version. CI and screenshots must pass before integration. No publication or merge performed by this branch.
+
+Second pass: deterministic input-only replay and exact impact/phase timeline. A replay cannot increase mastery or alter the campaign. Browser acceptance found a global Escape-handler collision; the observatory now owns its own dismissal. The replay contract includes all 29 scenarios, including reduced-motion playback, and rejects malformed tapes.

@@ -25,7 +25,7 @@ export function createRehearsal(id,{seed=638,reduceMotion=false}={}){
  if(scenario.attack){b.deck=[scenario.attack];b.deckPhase=phase;}
  const player={x:boss.x-420,y:F-48,w:32,h:48,vx:0,vy:0,grounded:true,health:100,maxHealth:100};
  const game={boss,player,reduceMotion:!!reduceMotion,world1Boss:createWorld1BossDirector(boss)};
- const run={scenario,game,ticks:0,hits:0,damage:0,sources:{},started:false,finished:false,timedOut:false,jumpHeld:false};
+ const run={scenario,game,seed:seed>>>0,ticks:0,hits:0,damage:0,sources:{},started:false,finished:false,timedOut:false,jumpHeld:false,inputs:[],timeline:[]};
  // Start the authentic warning or phase special immediately, before the
  // learner moves. No enemy reinforcements: this is one isolated pattern.
  advanceRehearsal(run,{});
@@ -34,6 +34,9 @@ export function createRehearsal(id,{seed=638,reduceMotion=false}={}){
 export function advanceRehearsal(run,input={}){
  if(run.finished)return run;
  const g=run.game,p=g.player,e=g.boss,b=e._fusion;
+ const mask=(input.left?1:0)|(input.right?2:0)|(input.jump?4:0);
+ run.inputs.push(mask);
+ const previousMode=b.mode;
  const direction=Number(!!input.right)-Number(!!input.left);
  p.vx=direction*7;
  if(input.jump&&!run.jumpHeld&&p.grounded){p.vy=-12.8;p.grounded=false;}
@@ -45,6 +48,7 @@ export function advanceRehearsal(run,input={}){
   if(!accepted)return;
   run.hits++;run.damage+=accepted;
   const key=String(source||'Quimera');run.sources[key]=(run.sources[key]||0)+1;
+  run.timeline.push({tick:run.ticks,kind:'impact',label:key,damage:accepted,x:Math.round(p.x),y:Math.round(p.y)});
  };
  run.ticks++;
  // Once the selected pattern has ended, let real projectiles finish instead
@@ -52,6 +56,7 @@ export function advanceRehearsal(run,input={}){
  if(run.started&&b.mode==='rest')updateFusionProjectilesOnly(e,g,hurt);
  else updateFusionBoss(e,g,{hurtPlayer:hurt});
  updateWorld1BossDirector(g);
+ if(b.mode!==previousMode)run.timeline.push({tick:run.ticks,kind:'stage',label:b.mode});
  if(b.mode!=='rest')run.started=true;
  if(run.started&&b.mode==='rest'&&b.shots.length===0)run.finished=true;
  if(run.ticks>=REHEARSAL_LIMIT&&!run.finished){run.finished=true;run.timedOut=true;}
@@ -60,6 +65,27 @@ export function advanceRehearsal(run,input={}){
 export function rehearsalSnapshot(run){
  const b=run.game.boss._fusion;
  return {id:run.scenario.id,phase:run.game.boss.phase,mode:b.mode,attack:b.attack,special:b.special?.id||null,ticks:run.ticks,hits:run.hits,damage:run.damage,finished:run.finished,timedOut:run.timedOut,clean:run.finished&&!run.timedOut&&run.hits===0,shots:b.shots.length};
+}
+// The only replay payload is the selected pattern, deterministic seed and
+// one three-bit input per real simulation tick. No HP, damage, world, rewards
+// or other mutable game state can be restored by a tape.
+export function rehearsalTape(run){
+ if(!run.finished||run.timedOut)return null;
+ return Object.freeze({id:run.scenario.id,seed:run.seed,masks:Object.freeze([...run.inputs])});
+}
+export function openRehearsalTape(tape,{reduceMotion=false}={}){
+ if(!tape||!Number.isInteger(tape.seed)||tape.seed<0||tape.seed>0xffffffff||
+    !Array.isArray(tape.masks)||tape.masks.length<2||tape.masks.length>REHEARSAL_LIMIT||
+    tape.masks[0]!==0||tape.masks.some(v=>!Number.isInteger(v)||v<0||v>7))throw new RangeError('Invalid rehearsal tape');
+ return createRehearsal(tape.id,{seed:tape.seed,reduceMotion});
+}
+export function advanceRehearsalTape(run,tape){
+ if(run.finished)return run;
+ if(run.scenario.id!==tape.id||run.seed!==tape.seed||run.ticks>=tape.masks.length)throw new RangeError('Incomplete rehearsal tape');
+ const mask=tape.masks[run.ticks];
+ advanceRehearsal(run,{left:!!(mask&1),right:!!(mask&2),jump:!!(mask&4)});
+ if(run.finished!== (run.ticks===tape.masks.length))throw new RangeError('Rehearsal replay length mismatch');
+ return run;
 }
 export function paintRehearsal(ctx,run,width,height){
  const {game:g,ticks:t}=run,e=g.boss,p=g.player,b=e._fusion;
@@ -101,11 +127,13 @@ export function mountQuimeraObservatory(root,dialog){
   <button type="button" id="observatory-pause" disabled>Pausa</button>
   <button type="button" id="observatory-next">Siguiente ataque</button>
  </div>
+ <button type="button" id="observatory-replay" disabled>↺ Ver mi último ensayo</button>
+ <details id="observatory-review" hidden><summary>Cuaderno de movimientos e impactos</summary><ol id="observatory-timeline"></ol></details>
  <p class="observatory-help">Teclado: A/D o flechas; W, ↑ o espacio para saltar. Mantén pulsados los controles táctiles para desplazarte. Las marcas de esta sesión desaparecen al cerrar.</p>`;
  const $=id=>root.querySelector('#observatory-'+id),select=$('scenario'),canvas=$('canvas'),ctx=canvas.getContext('2d');
  const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- const results=new Map(),held=new Set(),keys=new Set(),pointerInputs=new Map();
- let frame=0,last=0,acc=0,run=null,running=false,disposed=false,lastStatus='';
+ const results=new Map(),tapes=new Map(),held=new Set(),keys=new Set(),pointerInputs=new Map();
+ let frame=0,last=0,acc=0,run=null,playback=null,running=false,disposed=false,lastStatus='';
  const on=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);return()=>target.removeEventListener(type,fn,opts);};
  const cleanup=[];
  for(const phase of [1,2,3,4,'special']){
@@ -118,6 +146,12 @@ export function mountQuimeraObservatory(root,dialog){
  const clear=()=>{held.clear();keys.clear();pointerInputs.clear();};
  const stop=()=>{running=false;win.cancelAnimationFrame(frame);frame=0;last=0;acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';};
  const inputs=()=>({left:held.has('left')||keys.has('left'),right:held.has('right')||keys.has('right'),jump:held.has('jump')||keys.has('jump')});
+ const review=()=>{
+  const names={warn:'Aviso',attack:'Ataque',charge:'Carga',leap:'Salto',special:'Movimiento especial',rest:'Recuperación'};
+  const list=$('timeline');
+  list.replaceChildren(...run.timeline.map(e=>{const li=doc.createElement('li');li.textContent=(e.tick/60).toFixed(2).replace('.',',')+' s · '+(e.kind==='impact'?e.label+' · impacto '+e.damage:names[e.label]||e.label);return li;}));
+  $('review').hidden=false;
+ };
  const refresh=()=>{
   const snap=rehearsalSnapshot(run);
   $('score').textContent=snap.hits+' impactos · '+(snap.ticks/60).toFixed(1).replace('.',',')+' s';
@@ -125,24 +159,30 @@ export function mountQuimeraObservatory(root,dialog){
   $('progress').textContent=results.size+' de '+REHEARSAL_SCENARIOS.length+' practicados · '+clean+' sin impactos';
   paintRehearsal(ctx,run,canvas.width,canvas.height);
   if(snap.finished){
-   if(!snap.timedOut)results.set(snap.id,!!results.get(snap.id)||snap.clean);
-   status(snap.timedOut?'Ensayo interrumpido. Reinicia.':snap.clean?'¡Impecable! Has esquivado el patrón completo.':'Ensayo completado · '+snap.hits+' impactos. Puedes repetir.');
+   if(!snap.timedOut&&!playback){
+    results.set(snap.id,!!results.get(snap.id)||snap.clean);
+    tapes.set(snap.id,rehearsalTape(run));
+   }
+   $('replay').disabled=!tapes.has(snap.id);
+   review();
+   status(playback?'Repetición completada · '+snap.hits+' impactos.':snap.timedOut?'Ensayo interrumpido. Reinicia.':snap.clean?'¡Impecable! Has esquivado el patrón completo.':'Ensayo completado · '+snap.hits+' impactos. Puedes repetir.');
    $('progress').textContent=results.size+' de '+REHEARSAL_SCENARIOS.length+' practicados · '+[...results.values()].filter(Boolean).length+' sin impactos';
-  }else if(running)status(snap.mode==='warn'?'Aviso · '+run.scenario.tip:snap.mode==='special'?'Especial · '+run.scenario.tip:snap.mode==='rest'?'Últimos proyectiles · sigue atento.':'Ataque activo · esquiva.');
+  }else if(running)status((playback?'Repetición · ':'')+(snap.mode==='warn'?'Aviso · '+run.scenario.tip:snap.mode==='special'?'Especial · '+run.scenario.tip:snap.mode==='rest'?'Últimos proyectiles · sigue atento.':'Ataque activo · esquiva.'));
  };
- const prepare=()=>{stop();run=createRehearsal(select.value,{reduceMotion:reduced});$('tip').textContent=run.scenario.tip;$('start').textContent='Iniciar ensayo';refresh();status('Preparado · '+run.scenario.name);};
+ const prepare=()=>{stop();playback=null;run=createRehearsal(select.value,{reduceMotion:reduced});$('tip').textContent=run.scenario.tip;$('start').textContent='Iniciar ensayo';$('replay').disabled=!tapes.has(select.value);$('review').hidden=true;$('review').open=false;refresh();status('Preparado · '+run.scenario.name);};
  const loop=now=>{
   if(!running||disposed||!dialog.open)return;
   if(!last)last=now;
   acc+=Math.min(100,Math.max(0,now-last));last=now;
-  let steps=0;while(acc>=1000/60&&steps++<6&&!run.finished){advanceRehearsal(run,inputs());acc-=1000/60;}
+  let steps=0;while(acc>=1000/60&&steps++<6&&!run.finished){if(playback)advanceRehearsalTape(run,playback);else advanceRehearsal(run,inputs());acc-=1000/60;}
   refresh();
   if(run.finished){stop();$('start').textContent='Repetir ensayo';return;}
   frame=win.requestAnimationFrame(loop);
  };
- const begin=()=>{if(disposed)return;stop();run=createRehearsal(select.value,{reduceMotion:reduced});running=true;$('start').textContent='Reiniciar';$('pause').disabled=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
+ const begin=()=>{if(disposed)return;stop();playback=null;run=createRehearsal(select.value,{reduceMotion:reduced});running=true;$('start').textContent='Reiniciar';$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
+ const replay=()=>{const tape=tapes.get(select.value);if(!tape||disposed)return;stop();playback=tape;run=openRehearsalTape(tape,{reduceMotion:reduced});running=true;$('start').textContent='Nuevo ensayo';$('pause').disabled=false;$('replay').disabled=true;$('review').hidden=true;$('review').open=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
  const pause=()=>{if(!run||run.finished)return;if(running){running=false;win.cancelAnimationFrame(frame);frame=0;clear();last=0;acc=0;$('pause').textContent='Continuar';status('Ensayo en pausa.');}else{running=true;last=0;acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});frame=win.requestAnimationFrame(loop);}};
- cleanup.push(on(select,'change',prepare),on($('start'),'click',begin),on($('pause'),'click',pause),on($('next'),'click',()=>{select.selectedIndex=(select.selectedIndex+1)%select.options.length;prepare();}));
+ cleanup.push(on(select,'change',prepare),on($('start'),'click',begin),on($('pause'),'click',pause),on($('replay'),'click',replay),on($('next'),'click',()=>{select.selectedIndex=(select.selectedIndex+1)%select.options.length;prepare();}));
  const keyMap={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump'};
  cleanup.push(on(canvas,'keydown',e=>{const k=keyMap[e.key];if(k){e.preventDefault();e.stopPropagation();keys.add(k);}}),on(canvas,'keyup',e=>{const k=keyMap[e.key];if(k){e.preventDefault();keys.delete(k);}}),on(canvas,'blur',()=>keys.clear()));
  for(const button of root.querySelectorAll('[data-move]')){
