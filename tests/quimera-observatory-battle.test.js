@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battlePulseZone,battleAdvice,BATTLE_RULES,BATTLE_LIMIT} from '../systems/quimera-observatory-battle.js';
+import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from '../systems/world1-rooms.js';
+import {QUIMERA_ANCHORS} from '../systems/quimera-arena.js';
+import {battlePadIntent} from '../systems/quimera-observatory-pad.js';
+const play=(run,policy)=>{while(!run.outcome)advanceBattleLab(run,policy(run));return run;};
+function pilot(run){
+ const {player:p,boss:e}=run.game,b=e._fusion,dx=e.x+e.w/2-(p.x+p.w/2);
+ // A real held-input policy, no HP/position/phase fixtures.
+ const near=Math.abs(dx)<230;
+ const dir=near?0:Math.sign(dx);
+ const special=b.special?.t;
+ let jump=b.mode==='warn'&&b.clock===12||run.ticks%60===5;
+ if(b.special?.id==='erupcion')jump=special===124;
+ if(b.special?.id==='rota')jump=special===182||special===272||special===362;
+ return {left:dir<0,right:dir>0,jump,attack:true};
+}
+test('battle rules validate input settings and preserve full production HP and authored first phase',()=>{
+ for(const [difficulty,rules] of Object.entries(BATTLE_RULES)){
+  const r=createBattleLab({difficulty}),s=battleSnapshot(r);
+  assert.equal(s.bossHP,2800);assert.equal(s.health,rules.health);assert.equal(s.phase,1);assert.equal(s.outcome,null);
+  assert.equal(r.game.world1Won,undefined);assert.equal(r.game.save,undefined);
+ }
+ assert.throws(()=>createBattleLab({difficulty:'bad'}),RangeError);assert.throws(()=>createBattleLab({seed:-1}),RangeError);
+});
+test('attack has front-facing bounded geometry and cannot hurt a distant or protected boss',()=>{
+ const r=createBattleLab(),p=r.game.player,e=r.game.boss;
+ const zone=battlePulseZone(p);assert.equal(zone.x,p.x+p.w/2);assert.equal(zone.w,420);
+ advanceBattleLab(r,{attack:true});assert.equal(e.hp,2800);assert.equal(r.swings,1);
+ for(let i=0;i<32;i++)advanceBattleLab(r,{right:true});
+ // At this point the actual boss is warning, not vulnerable.
+ for(let i=0;i<25;i++)advanceBattleLab(r,{attack:true});
+ assert.equal(e.hp,2800);assert.ok(r.blocked>0);
+});
+test('full production phase progression can be won using only held inputs, with deterministic replay',()=>{
+ const r=play(createBattleLab({difficulty:'apprentice'}),pilot),s=battleSnapshot(r);
+ console.log('BATTLE PROOF',JSON.stringify(s));
+ assert.equal(s.outcome,'victory');assert.equal(s.bossHP,0);assert.equal(s.phase,4);
+ assert.ok(s.phases.every(p=>p.ticks>0&&p.damageDealt>0));
+ assert.equal(s.phases.reduce((n,p)=>n+p.damageDealt,0),2800);
+ assert.ok(s.landed>0&&s.hits>0&&s.health>0);
+ assert.deepEqual(r.events.filter(e=>e.kind==='phase').map(e=>e.phase),[1,2,3,4]);
+ assert.equal(r.game.world1Won,undefined);assert.equal(r.game.save,undefined);
+ assert.equal(r.game.boss._fusion.shots.length,0);
+ const tape=battleTape(r),replay=openBattleTape(tape,{reduceMotion:true});
+ while(!replay.outcome)advanceBattleTape(replay,tape);
+ assert.deepEqual(battleSnapshot(replay),s);assert.deepEqual(replay.events,r.events);
+ advanceBattleLab(r,{attack:true});assert.deepEqual(battleSnapshot(r),s);
+});
+test('idle avatar really takes damage and cannot win; battle has a finite tick budget',()=>{
+ const r=play(createBattleLab({difficulty:'eclipse'}),()=>({}));
+ const s=battleSnapshot(r);assert.notEqual(s.outcome,'victory');assert.equal(s.bossHP,2800);assert.ok(s.hits>0);assert.ok(s.ticks<=BATTLE_LIMIT);
+ assert.ok(battleAdvice(r).length>0);
+});
+test('prism activation and stair geometry come from the production arena, with local-only secrets',()=>{
+ const r=createBattleLab(),p=r.game.player,q=QUIMERA_ANCHORS[1];
+ // Targeted geometry fixture, explicitly not a campaign or battle victory.
+ p.x=q.x-p.w/2;advanceBattleLab(r,{interact:true});
+ assert.equal(r.prisms,1);assert.ok(r.game.quimeraArena.cooldowns[q.id]>0);
+ assert.ok(r.game.platforms.some(v=>v.quimeraStep));assert.equal(r.game.save,undefined);
+ for(let i=0;i<10;i++)advanceBattleLab(r,{interact:true});
+ assert.equal(r.prisms,1);assert.ok(r.game.secrets['w1-final'].includes('w1-final-eclipse-heart'));
+});
+test('battle tape refuses invalid masks and inconsistent termination',()=>{
+ assert.equal(battleTape(createBattleLab()),null);
+ for(const masks of [[64],[-1],[1.5],Array(2),[]])assert.throws(()=>openBattleTape({v:1,difficulty:'normal',seed:638,masks}),RangeError);
+ const tape={v:1,difficulty:'normal',seed:638,masks:[0]},r=openBattleTape(tape);
+ assert.throws(()=>advanceBattleTape(r,tape),RangeError);
+});
+test('battle controller re-arms every action after reconnect and pause has a single edge',()=>{
+ const pad=(pressed=[],axis=0)=>({connected:true,index:0,id:'lab',axes:[axis,0],buttons:Array.from({length:16},(_,i)=>({pressed:pressed.includes(i)}))});
+ let i=battlePadIntent(pad([2,3]));assert.equal(i.attack,false);assert.equal(i.interact,false);
+ i=battlePadIntent(pad(),i.state);assert.equal(i.state.armed,true);
+ i=battlePadIntent(pad([0,2,3,13,9],.8),i.state);assert.ok(i.jump&&i.attack&&i.interact&&i.drop&&i.right&&i.pause);
+ i=battlePadIntent(pad([9]),i.state);assert.equal(i.pause,false);
+});

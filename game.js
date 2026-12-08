@@ -4247,7 +4247,7 @@ if (
 
 // An open practice dialog owns Escape; never dispatch it to the live game.
 // Native dialog cancellation handles select/input focus separately.
-const practiceDialog=document.getElementById("atlas-observatory-dialog");
+const practiceDialog=document.querySelector("#atlas-observatory-dialog[open],#atlas-battle-lab-dialog[open]");
 if(practiceDialog?.open){event.preventDefault();event.stopImmediatePropagation();practiceDialog.close();return;}
 // A running victory film owns Escape: skip to its results instead of
 // opening the pause/menu handler underneath the cinematic overlay.

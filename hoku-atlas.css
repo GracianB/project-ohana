@@ -536,3 +536,35 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 #observatory-best{min-height:44px;color:#d6f5e9;background:#203d53;border:1px solid #6f9cab;border-radius:8px;font:600 13px sans-serif}
 #observatory-best:disabled{opacity:.5}
 #observatory-personal{color:#e4d7b1}
+
+/* Continuous battle laboratory: large native controls, responsive HUD. */
+#hoku-atlas .atlas-battle-lab{margin:8px 0 0;width:100%;min-height:44px;text-align:left;color:#f5d6a1}
+#hoku-atlas .battle-lab-dialog{width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box}
+#atlas-battle-lab-content{display:grid;gap:8px;min-width:0;color:#e3efed;font-size:14px}
+#atlas-battle-lab-content p{margin:0;line-height:1.45}
+.lab-intro,.lab-small{color:#c3d6dc;font-size:12px}
+.lab-options,.lab-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lab-options label,.lab-bars label{display:grid;gap:4px;font-size:12px;color:#e9dfbc;min-width:0}
+.lab-options select{width:100%;min-width:0;min-height:44px;color:#fff4dc;background:#152f45;border:1px solid #6b9baf;border-radius:8px;padding:6px;font:inherit}
+.lab-bars progress{width:100%;height:13px;accent-color:#83d6be}
+#battle-boss{accent-color:#d6a4c7}
+#battle-phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#battle-phases span{font-size:12px;padding:5px;text-align:center;border:1px solid #597587;border-radius:6px;color:#b1c8cc}
+#battle-phases [aria-current=step]{border-color:#f6dfa9;color:#fff2c4;font-weight:700}
+#battle-phases [data-done=true]{color:#a5ead2}
+#battle-intent{font-weight:700;color:#f7d8a1;min-height:1.4em}
+#battle-canvas{display:block;width:100%;height:auto;max-height:42dvh;object-fit:contain;background:#101a37;border:1px solid #63828f;border-radius:10px;box-sizing:border-box;touch-action:none}
+#battle-prism{font-size:12px;color:#bde8df;min-height:1.4em}
+.lab-controls,.lab-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lab-controls button,.lab-actions button{min-height:44px;min-width:0;padding:6px;color:#e6f4f1;background:#17394d;border:1px solid #6e9aab;border-radius:8px;font:600 13px sans-serif;touch-action:none;overflow-wrap:anywhere}
+.lab-controls button:active,.lab-actions button:active{background:#356779}
+.lab-actions button:disabled{opacity:.5}
+#battle-start{background:#30675e}
+#battle-debrief{padding:10px;background:#142b40;border:1px solid #678c9e;border-radius:8px}
+#battle-debrief h3{margin:0 0 8px;color:#f7d8a1}
+#battle-phase-report{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#battle-phase-report article{display:grid;gap:3px;padding:8px;background:#203d53;border-radius:5px;font-size:12px}
+#battle-events{max-height:200px;overflow:auto;padding-left:22px;font-size:12px}
+#battle-advice{padding-left:20px;font-size:13px}
+#atlas-battle-lab-content :focus-visible{outline:2px solid #fff0b0;outline-offset:2px}
+@media(max-width:480px){#hoku-atlas .battle-lab-dialog{padding:14px}#hoku-atlas .battle-lab-dialog h2{font-size:23px;margin-bottom:12px}#atlas-battle-lab-content{gap:6px;font-size:12px}.lab-intro,.lab-small{font-size:11px}.lab-controls button,.lab-actions button{font-size:12px}}

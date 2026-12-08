@@ -10,6 +10,10 @@ on:
       - 'systems/world1-boss.js'
       - 'hoku-atlas.css'
       - 'tests/quimera-observatory-v638.test.js'
+      - 'tests/quimera-observatory-battle.test.js'
+      - 'tests/browser/v638-battle-lab.mjs'
+      - 'systems/quimera-arena.js'
+      - 'systems/quimera-pressure.js'
       - 'tests/browser/v638-reborn-observatory.mjs'
       - '.github/workflows/v638-reborn.yml'
       - 'sw.js'
@@ -30,7 +34,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: node --test tests/quimera-observatory-v638.test.js tests/quimera-combat-v638.test.js
+      - run: node --test tests/quimera-observatory-v638.test.js tests/quimera-combat-v638.test.js tests/quimera-observatory-battle.test.js
       - run: npm run release:check
   browser:
     runs-on: ubuntu-latest
@@ -49,4 +53,22 @@ jobs:
         with:
           name: v638-reborn-observatory
           path: test-results/v638-reborn/
+          if-no-files-found: warn
+  battle-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/v638-battle-lab.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v638-battle-lab
+          path: test-results/v638-battle-lab/
           if-no-files-found: warn

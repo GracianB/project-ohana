@@ -23,3 +23,7 @@ Sixth pass: bounded deterministic demonstration search over authored movement po
 Seventh pass: special-movement timing candidates and a hard clean-demonstration gate across the baseline and three alternate seeds. The gate must actually pass before claiming universal clean coverage; no physics, warnings, hitboxes or damage limits are modified to satisfy it.
 
 Eighth pass: four selectable practice seeds and a 116-cell session-only mastery ledger. The ledger keeps each pattern/seed pair's last and best actual attempt, and distinguishes circuit scores and demonstrations from free-practice records. Some attacks are seed-independent; 116 is the count of verified combinations, not 116 distinct mechanics.
+
+## Battle laboratory
+
+Independent full four-phase encounter, with the original 2800-HP boss, production attack bags, specials, damage director, reinforcements, star pickups, three prisms and one-way arena platforms. The laboratory uses a bounded directional training pulse, simplified avatar locomotion and three lab-only health/damage profiles. It skips only the noninteractive introductory cinema. No claim of full hero abilities or an earned campaign victory. Actual health, defeat, victory, per-phase damage, accuracy, prism/star/echo counters and replay tapes are local to the modal. The full-battle test uses only held inputs; fixture-only prism geometry tests are explicitly separate. Browser captures cover three viewports and all four phases. No deployment until acceptance.

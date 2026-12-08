@@ -1,6 +1,8 @@
 const VERSION = "ohana-835";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
+  "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
+  "./systems/quimera-observatory-battle.js?v=" + VERSION,
   "./systems/quimera-observatory-records.js?v=" + VERSION,
   "./systems/quimera-observatory-guide.js?v=" + VERSION,
   "./systems/quimera-observatory-pad.js?v=" + VERSION,
@@ -561,9 +563,11 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "systems/quimera-observatory-battle-view.js": "b7fb3ac88647b07721e8e35cc47feb39c0d0a5d2",
+  "systems/quimera-observatory-battle.js": "560ad2c33f7062e9f8d52cb498994714f488e25a",
   "systems/quimera-observatory-records.js": "dac0f1183efb42b70ca17a47d5b8e09e8590840d",
   "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
-  "systems/quimera-observatory-pad.js": "cd31aa5502ede7e74bbac510a827c509acb30ab7",
+  "systems/quimera-observatory-pad.js": "f591fa31dd92f14e784ffe8d572bd9a531b36f9f",
   "systems/quimera-observatory-analysis.js": "25f8c9b7cc107a598592c0fe747e54ce62c59594",
   "systems/quimera-observatory-circuits.js": "f628fdc4bac7548fa7cabc95ff27fe3aa0d124f4",
   "systems/quimera-observatory-v638.js": "f4072cd82c0f5d522f17da100fcf460bf756c754",
@@ -640,9 +644,9 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "abb46d65f40530d779cf0fc065ea755601c55ff4",
+  "systems/hoku-atlas.js": "832cdaf71fedfa6ef30105bceaa8deb9d6be2a0b",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
-  "hoku-atlas.css": "fc9081df9d5f6ef8bbe27d2c1085c520a14d9d13",
+  "hoku-atlas.css": "f60f66049f168c1cfff6117da039f4336d7246ac",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -887,7 +891,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "ff1fa84c5df671a289013e57d40c5fd57793bd80",
+  "game.js": "532134459081d5f3d69239f6f83be3c56374890c",
   "characters/art/_template.js": "3b988ab8c3f7b71c3b6cc83358acea551572e58f",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",

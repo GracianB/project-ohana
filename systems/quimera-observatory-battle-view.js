@@ -1,0 +1,138 @@
+// Battle lab presentation; all game state is owned by the independent model.
+import {BATTLE_RULES,BATTLE_PULSE,createBattleLab,advanceBattleLab,battleSnapshot,battleTape,openBattleTape,advanceBattleTape,battleAdvice} from './quimera-observatory-battle.js';
+import {drawFusionBoss,drawFusionAttackTelegraphs,FUSION_ATTACKS} from './fusion-boss.js';
+import {drawQuimeraSanctum} from './quimera-regalia.js';
+import {drawQuimeraArena,quimeraArenaPrompt} from './quimera-arena.js';
+import {drawQuimeraMinion,drawQuimeraStars} from './quimera-pressure.js';
+import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from './world1-rooms.js';
+import {PRACTICE_VARIANTS} from './quimera-observatory-records.js';
+import {battlePadIntent} from './quimera-observatory-pad.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const modeNames={rest:'Núcleo abierto',warn:'Aviso',attack:'Ataque activo',leap:'Salto',charge:'Embestida',special:'Movimiento especial'};
+export function paintBattleLab(c,run,W,H){
+ const g=run.game,p=g.player,e=g.boss,b=e._fusion,t=run.ticks;
+ const z=Math.min(W/1240,H/690),w=W/z,h=H/z;
+ const x=p.x+p.w/2,ex=e.x+e.w/2,center=clamp((x+ex)/2,x-w*.31,x+w*.31);
+ const cam={x:clamp(center-w/2,A.left,A.right-w),y:Math.min(F-h+55,p.y-h*.27)};
+ c.save();c.clearRect(0,0,W,H);c.scale(z,z);
+ drawQuimeraSanctum(c,{x:w*.54,y:h*.39,width:w,height:h,phase:e.phase,time:t,reduce:g.reduceMotion,freed:run.outcome==='victory',player:p,cam,boss:e,arena:g.quimeraArena});
+ const ground=F-cam.y;c.fillStyle='#192e46';c.fillRect(0,ground,w,h-ground);c.fillStyle='#94c2c7';c.fillRect(0,ground,w,3);
+ drawQuimeraArena(c,g,cam,t,g.reduceMotion);
+ if(e.hp>0){
+  drawFusionBoss(c,e,cam,t,g.reduceMotion);
+  if(b.mode==='warn')drawFusionAttackTelegraphs(c,e,cam,t,g.reduceMotion);
+  for(const m of b.pressure?.minions||[])drawQuimeraMinion(c,m,cam,t,g.reduceMotion);
+  drawQuimeraStars(c,g,cam,t,g.reduceMotion);
+ }
+ if(run.pulse){
+  const q=run.pulse;c.save();c.globalAlpha=.25+.4*q.life/8;
+  c.fillStyle=q.blocked?'#c3a8b7':q.hit?'#f7da99':'#8ce9d0';c.fillRect(q.x-cam.x,q.y-cam.y,q.w,q.h);
+  c.strokeStyle=q.hit?'#fff5c9':'#b8f1df';c.lineWidth=2;c.strokeRect(q.x-cam.x,q.y-cam.y,q.w,q.h);c.restore();
+ }
+ const a=p.x-cam.x,y=p.y-cam.y;
+ c.fillStyle=p.dead?'#86616c':p.invuln>0?'#efd9ae':'#85dfcc';c.strokeStyle='#e7fff3';c.lineWidth=2;
+ c.beginPath();c.roundRect(a,y,p.w,p.h,8);c.fill();c.stroke();
+ c.fillStyle='#20384c';c.fillRect(a+(p.facing>0?20:6),y+11,6,9);
+ if(e.hp>0&&(ex<cam.x||ex>cam.x+w)){
+  c.fillStyle='#fff0c8';c.font='bold 20px sans-serif';c.textAlign=ex<cam.x?'left':'right';c.fillText(ex<cam.x?'← Quimera':'Quimera →',ex<cam.x?16:w-16,28);
+ }
+ c.restore();
+}
+export function mountBattleLab(root,dialog){
+ const doc=root.ownerDocument,win=doc.defaultView;
+ root.innerHTML=`
+ <p class="lab-intro">Cuatro fases consecutivas, refuerzos, estrellas y los tres prismas originales. Tu avatar de laboratorio usa un pulso direccional de entrenamiento, no el repertorio de un héroe. Nada de lo que ocurra aquí modifica tu campaña.</p>
+ <div class="lab-options"><label>Dificultad del laboratorio<select id="battle-difficulty"></select></label><label>Semilla<select id="battle-seed"></select></label></div>
+ <div class="lab-bars"><label>Vida del avatar <output id="battle-player-value"></output><progress id="battle-player" max="1" value="1"></progress></label><label>Quimera <output id="battle-boss-value"></output><progress id="battle-boss" max="2800" value="2800"></progress></label></div>
+ <div id="battle-phases" aria-label="Fases de la batalla"></div>
+ <p id="battle-intent" role="status" aria-live="polite">Preparado.</p>
+ <canvas id="battle-canvas" width="1000" height="480" tabindex="0" aria-label="Arena de la batalla continua. A y D para moverte, W para saltar, J para atacar, E para interactuar, S para bajar."></canvas>
+ <p id="battle-prism"></p>
+ <div class="lab-controls" aria-label="Controles de combate">
+ <button type="button" data-battle="left" aria-label="Mover a la izquierda">←</button><button type="button" data-battle="jump">↑ Saltar</button><button type="button" data-battle="right" aria-label="Mover a la derecha">→</button>
+ <button type="button" data-battle="drop">↓ Bajar</button><button type="button" data-battle="attack">J · Pulso</button><button type="button" data-battle="interact">E · Prisma</button>
+ </div>
+ <div class="lab-actions"><button type="button" id="battle-start">Iniciar batalla</button><button type="button" id="battle-pause" disabled>Pausa</button><button type="button" id="battle-replay" disabled>Repetir actuación</button></div>
+ <p id="battle-stats" class="lab-small"></p>
+ <section id="battle-debrief" hidden aria-labelledby="battle-result"><h3 id="battle-result"></h3><div id="battle-phase-report"></div><ul id="battle-advice"></ul><details><summary>Registro de combate</summary><ol id="battle-events"></ol></details></section>
+ <p class="lab-small">Teclado: A/D o flechas · W/espacio salto · S/↓ bajar · J pulso · E prisma. Mando: cruceta/palanca, A salto, X pulso, Y prisma, abajo bajar, B/Start pausa. Mantén J o X para repetir el pulso cada 24 fotogramas.</p>`;
+ const $=id=>root.querySelector('#battle-'+id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+ const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ if(win.matchMedia?.('(max-width: 480px)').matches){canvas.width=720;canvas.height=460;}
+ for(const [id,v] of Object.entries(BATTLE_RULES)){const o=doc.createElement('option');o.value=id;o.textContent=v.name+' · '+v.health+' vida';$('difficulty').append(o);}
+ $('difficulty').value='normal';
+ for(const v of PRACTICE_VARIANTS){const o=doc.createElement('option');o.value=String(v.seed);o.textContent=v.name;$('seed').append(o);}
+ $('seed').value='638';
+ const keys=new Set(),held=new Map(),buttonKeys=new Set(),cleanup=[];
+ let run=null,tape=null,playback=null,raf=0,last=0,acc=0,running=false,disposed=false,pad=null,status='';
+ const on=(t,e,f,opts)=>{t.addEventListener(e,f,opts);cleanup.push(()=>t.removeEventListener(e,f,opts));};
+ const clear=()=>{keys.clear();held.clear();buttonKeys.clear();pad=null;};
+ const active=v=>{running=v;dialog.dataset.practiceActive=String(v);};
+ const halt=()=>{active(false);win.cancelAnimationFrame(raf);raf=0;last=acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';$('difficulty').disabled=false;$('seed').disabled=false;};
+ const selected=()=>({difficulty:$('difficulty').value,seed:Number($('seed').value),reduceMotion:reduced});
+ const message=text=>{if(text!==status){$('intent').textContent=text;status=text;}};
+ const text=(tag,value)=>{const el=doc.createElement(tag);el.textContent=value;return el;};
+ function render(){
+  const s=battleSnapshot(run),g=run.game,b=g.boss._fusion;
+  $('player').max=s.maxHealth;$('player').value=s.health;$('player-value').textContent=Math.ceil(s.health)+'/'+s.maxHealth;
+  $('boss').value=s.bossHP;$('boss-value').textContent=s.bossHP+'/'+s.bossMax;
+  const phases=$('phases');if(phases.dataset.current!==String(s.phase)){phases.dataset.current=String(s.phase);phases.replaceChildren(...[1,2,3,4].map(i=>{const el=text('span','Fase '+i);if(i===s.phase)el.setAttribute('aria-current','step');if(i<s.phase)el.dataset.done='true';return el;}));}
+  const name=b.mode==='warn'?FUSION_ATTACKS[b.attack]?.name:b.mode==='special'?b.special?.name:modeNames[b.mode];
+  if(running)message((playback?'Repetición · ':'')+(name||'Combate')+(b.mode==='rest'?' · ¡Contraataca!':''));
+  $('prism').textContent=quimeraArenaPrompt(g)||'Acércate a un prisma para usar E.';
+  $('stats').textContent=(s.ticks/60).toFixed(1)+' s · '+s.hits+' impactos · '+s.accuracy+'% de precisión · '+s.echoes+' ecos · '+s.stars+' estrellas · '+s.prisms+' prismas';
+  paintBattleLab(ctx,run,canvas.width,canvas.height);
+ }
+ function debrief(){
+  const s=battleSnapshot(run);$('debrief').hidden=false;
+  $('result').textContent=s.outcome==='victory'?'¡Quimera vencida en el laboratorio!':s.outcome==='defeat'?'Fin del ensayo · avatar derrotado':'Fin del ensayo · límite de cinco minutos';
+  if(playback)$('result').textContent='Repetición · '+$('result').textContent;
+  $('phase-report').replaceChildren(...s.phases.map(p=>{const article=doc.createElement('article');article.append(text('strong','Fase '+p.phase),text('span',p.ticks?(p.ticks/60).toFixed(1)+' s · '+p.damageDealt+' daño al núcleo · '+p.hits+' impactos recibidos':'No alcanzada'));return article;}));
+  $('advice').replaceChildren(...battleAdvice(run).map(v=>text('li',v)));
+  $('events').replaceChildren(...run.events.filter(e=>e.kind!=='strike').map(e=>text('li',(e.tick/60).toFixed(2)+' s · F'+e.phase+' · '+e.label+(e.damage?' · '+e.damage+' de daño':''))));
+  message($('result').textContent);
+ }
+ function readPad(){
+  let current;try{current=Array.from(win.navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{}
+  const i=battlePadIntent(current,pad);pad=i.state;return i;
+ }
+ function input(i){
+  const all=new Set([...keys,...held.values(),...buttonKeys]);
+  return Object.fromEntries(['left','right','jump','attack','interact','drop'].map(k=>[k,all.has(k)||!!i[k]]));
+ }
+ function loop(now){
+  if(!running||disposed||!dialog.open)return;
+  const i=readPad();if(i.pause){pause();$('pause').focus({preventScroll:true});return;}
+  if(!last)last=now;acc+=Math.min(100,Math.max(0,now-last));last=now;
+  let n=0;while(acc>=1000/60&&n++<6&&!run.outcome){if(playback)advanceBattleTape(run,playback);else advanceBattleLab(run,input(i));acc-=1000/60;}
+  render();
+  if(run.outcome){if(!playback)tape=battleTape(run);halt();debrief();$('start').textContent='Nueva batalla';$('replay').disabled=!tape;return;}
+  raf=win.requestAnimationFrame(loop);
+ }
+ function prepare(){halt();playback=null;run=createBattleLab(selected());$('debrief').hidden=true;$('replay').disabled=!tape;$('start').textContent='Iniciar batalla';render();message('Preparado · Núcleo abierto al iniciar.');}
+ function start(recording=null){
+  halt();playback=recording;run=recording?openBattleTape(recording,{reduceMotion:reduced}):createBattleLab(selected());
+  active(true);$('difficulty').disabled=true;$('seed').disabled=true;$('debrief').hidden=true;$('pause').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});render();raf=win.requestAnimationFrame(loop);
+ }
+ function pause(){
+  if(!run||run.outcome||$('pause').disabled)return;
+  if(running){active(false);win.cancelAnimationFrame(raf);raf=0;clear();last=acc=0;$('pause').textContent='Continuar';message('Batalla en pausa.');}
+  else{active(true);clear();last=acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});raf=win.requestAnimationFrame(loop);}
+ }
+ on($('difficulty'),'change',prepare);on($('seed'),'change',prepare);on($('start'),'click',()=>start());on($('pause'),'click',pause);on($('replay'),'click',()=>{if(tape)start(tape);});
+ const keyMap={a:'left',d:'right',w:'jump',' ':'jump',j:'attack',e:'interact',s:'drop',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'drop'};
+ on(canvas,'keydown',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();e.stopPropagation();keys.add(k);}});
+ on(canvas,'keyup',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();keys.delete(k);}});
+ on(canvas,'blur',()=>keys.clear());
+ for(const b of root.querySelectorAll('[data-battle]')){
+  const k=b.dataset.battle,release=e=>held.delete(e.pointerId);
+  on(b,'pointerdown',e=>{if(!running)return;e.preventDefault();held.set(e.pointerId,k);b.setPointerCapture?.(e.pointerId);});
+  for(const e of ['pointerup','pointercancel','lostpointercapture'])on(b,e,release);
+  on(b,'keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();buttonKeys.add(k);}});
+  on(b,'keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();buttonKeys.delete(k);}});
+  on(b,'blur',()=>buttonKeys.delete(k));
+ }
+ on(win,'blur',()=>{clear();if(running)pause();});on(doc,'visibilitychange',()=>{if(doc.hidden&&running)pause();});
+ const destroy=()=>{if(disposed)return;halt();disposed=true;for(const f of cleanup)f();};
+ on(dialog,'close',destroy,{once:true});prepare();return destroy;
+}
