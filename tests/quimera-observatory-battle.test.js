@@ -108,3 +108,14 @@ test('input-only battle review reconstructs exact pre-impact state and forks wit
  advanceBattleLab(fork,{left:true,jump:true});assert.equal(fork.ticks,impact.tick);
  assert.deepEqual(battleSnapshot(original),snap);assert.deepEqual(battleTape(original),tape);
 });
+
+import {BATTLE_PROJECTIONS,battleProjection} from '../systems/quimera-observatory-battle-view.js';
+test('all 60 canonical projections are presentation-only and no appearance changes battle physics',()=>{
+ assert.equal(BATTLE_PROJECTIONS.length,60);
+ assert.equal(new Set(BATTLE_PROJECTIONS.map(p=>p.hero+':'+p.form)).size,60);
+ assert.equal(new Set(BATTLE_PROJECTIONS.map(p=>p.hero)).size,12);
+ const r=createBattleLab(),before=battleSnapshot(r);
+ for(const p of BATTLE_PROJECTIONS)assert.equal(battleProjection(p.hero,p.form),p);
+ assert.equal(battleProjection('invalid',999),BATTLE_PROJECTIONS[0]);
+ assert.deepEqual(battleSnapshot(r),before);
+});

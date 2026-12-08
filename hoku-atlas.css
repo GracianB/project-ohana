@@ -576,3 +576,10 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 #battle-review summary{font-weight:600;color:#f7d8a1}
 #battle-seek{width:100%;accent-color:#e6c88a;margin:8px 0}
 #battle-seek-label{display:block;color:#e8d9ae;font-variant-numeric:tabular-nums;margin:4px 0}
+
+/* Center native top-layer dialogs, even if the global reset removed margins. */
+#hoku-atlas .battle-lab-dialog,#hoku-atlas .observatory-dialog{position:fixed;inset:0;margin:auto}
+#battle-projections{background:#142b40;border:1px solid #678c9e;border-radius:8px;padding:8px}
+#battle-projections summary{font-weight:600;color:#f7d8a1;min-height:32px;cursor:pointer}
+#battle-projections .lab-options{margin:8px 0}
+#battle-comparison{color:#c4e6d8;background:#16384a;padding:8px;border-radius:6px}
