@@ -1,0 +1,38 @@
+name: HOME · Optical growth and ten-action acceptance
+on:
+  pull_request:
+    branches: [main, 'feat/home-fusion-art']
+    paths:
+      - 'characters/visual-size.js'
+      - 'characters/art/**'
+      - 'tests/browser/character-size.mjs'
+      - 'tests/browser/v459-motion.mjs'
+      - 'previews/animation-lab.html'
+      - '.github/workflows/home-optical.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  optical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [character-size, v459-motion]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/${{ matrix.test }}.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: optical-${{ matrix.test }}
+          path: test-results/visual
+          if-no-files-found: ignore
+          retention-days: 7

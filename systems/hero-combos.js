@@ -2,15 +2,15 @@ const mid=e=>({x:e.x+e.w/2,y:e.y+e.h/2});
 const living=e=>e&&e.hp>0&&!e.dying&&!e.fell;
 const close=(g,x,y,r)=>g.enemies.filter(living).filter(e=>Math.hypot(mid(e).x-x,mid(e).y-y)<r);
 export const HERO_POWERS=Object.freeze({
- nacar:['Salto de espuma','Marea de estrellas','Impulso corto para abrir espacio y golpear.','Una marea protege el entorno con impactos repetidos.'],
+ nacar:['Salto de espuma','Marea de estrellas','Impulso ascendente que deja una burbuja en el punto de partida.','Una marea protege el entorno con impactos repetidos.'],
  kilo:['Remate aloha','A compás del sol','Acierta tres ataques H o J en cualquier orden; cuando ponga I LISTO, pulsa I: paso evasivo y golpe ascendente.','Carga 100 causando daño real; pulsa P para lanzar y al ritmo de sus tres señales para ampliar ondas y daño.'],
  stitcho:['Rebote 626','Flota cruzada','Rebota hacia el siguiente enemigo al acertar con paso acrobático de plasma.','La flota 626 bombardea la zona señalada con rayos orbitales de plasma.'],
  chispin:['Carrera relámpago','Tormenta enlazada','Cruza enemigos y conecta las marcas de J.','Detona las marcas y encadena descargas.'],
  cat:['Garra ascendente','Cacería lunar','Zarpazo aéreo que rebota al acertar.','Persigue tus presas y termina con una caída lunar.'],
  dragon:['Picado del cometa','Vuelo volcánico','Pica y recupera altura al golpear.','Dirige el vuelo y deja una estela de fuego.'],
- dino:['Carga fósil','Estampida ancestral','Arrastra enemigos ligeros durante la carga.','Encadena tres saltos y golpes de suelo.'],
+ dino:['Carga fósil','Estampida ancestral','Carga pesada y onda fósil al terminar.','Encadena tres saltos y golpes de suelo.'],
  frita:['Derrape de aceite','Freidora exprés','Deslízate dejando aceite en el recorrido.','Enciende tus pistas de aceite y acaba con una explosión.'],
- pizza:['Porción de regreso','Rueda de pizza','La porción regresa hacia tu posición actual.','Conduce la rueda y lanza porciones al terminar.'],
+ pizza:['Porción de regreso','Rueda de pizza','La porción golpea una vez por trayecto. Recógela al regresar.','Conduce la rueda y lanza porciones al terminar.'],
  yomi:['Salto de datos','Tres respuestas','Se teletransporta entre enemigos analizados y recuerda el recorrido.','Tres pensamientos repiten tus tres últimos golpes como runas de código.'],
  ia:['Salto de datos','Zona de contención','Avanza con una ráfaga corta para abrirse paso.','Mira hacia un enemigo analizado y pulsa P para gastar su marca. Tres pulsos golpean el lugar fijado. Sin marca, los pulsos cubren una zona menor delante de ti.'],
  cuerno:['Lanza de aurora','Arco de constelaciones','Carga atravesando una fila de enemigos.','Salta sobre un arco y deja caer lanzas tras de ti.'],
@@ -21,8 +21,10 @@ export function beginHeroPower(g,index,s){
  if(id==='kilo'&&!final){move.speed=10+(Number(p.evo)||0)*.5;p.invuln=Math.max(p.invuln||0,10);p.vx=face*3;}
  if(final){p._finisherActive=true;move.life=id==='stitcho'?100:['yomi','ia'].includes(id)?96:120;}
  else if(id==='pizza'){
-  s.shots.push({id,x:c.x,y:c.y,vx:face*12,vy:0,damage:35,kind:'return',age:0,life:100,r:12,hit:new Set(),origin:p});move.life=1;
+  s.shots.push({id,x:c.x,y:c.y,vx:face*12,vy:0,damage:35,kind:'return',remate:true,age:0,life:100,r:12,hit:new Set(),origin:p});move.life=1;
  }else if(id==='cat'||id==='dragon'){p.vy=id==='cat'?-9:9;p.grounded=false;move.life=32;}
+ if(!final&&id==='nacar'){p.vy=-6;p.grounded=false;move.life=26;}
+ if(!final&&id==='dino')move.life=32;
  if(id==='yomi'&&!final){p._spectralCuts||=[];p._spectralCuts.push({x:c.x,y:c.y,face});p._spectralCuts=p._spectralCuts.slice(-3);}
  if(id==='cat'&&final)move.prey=close(g,c.x,c.y,800).filter(e=>e._lunarMarkUntil>(g.t||0));
  if(id==='yomi'&&final)move.cuts=(p._spectralCuts||[]).map(v=>({...v}));
@@ -60,7 +62,21 @@ export function updateHeroPowers(g,s,hit,color){
     p.vx=m.face*(m.id==='cuerno'?13:m.id==='frita'?12:m.id==='kilo'?(a<6?3:m.speed):10);
     if(['yomi','ia'].includes(m.id))p.invuln=Math.max(p.invuln||0,2);
     if(m.id==='kilo'){if(a>=7&&a<=20)pulse(m,c.x+m.face*25,c.y,70,48+(Number(p.evo)||0)*8);}
-    else pulse(m,c.x+m.face*20,c.y,Math.max(p.w*.65,48),m.id==='cuerno'?42:32);
+    else {
+     const timing={nacar:[4,19],dino:[6,22],yomi:[5,18],ia:[2,15]}[m.id];
+     if(!timing||a>=timing[0]&&a<=timing[1])pulse(m,c.x+m.face*20,c.y,Math.max(p.w*.65,48),m.id==='cuerno'?42:32);
+     if(m.id==='nacar'&&a===4)field(m,m.start.x,m.start.y,76,19,'constellation',8);
+     if(m.id==='dino'&&a===22)field(m,c.x+m.face*30,c.y,88,22,'quake',5);
+     if(m.id==='yomi'&&a===18)field(m,c.x+m.face*23,c.y,64,21,'pounce',8);
+     if(m.id==='ia'&&a===2){
+      for(const e of close(g,c.x,c.y,265)){
+       const q=mid(e),dx=(q.x-c.x)*m.face;
+       if(m.hit.has(e)||!(e._yomiMarkUntil>(g.t||0))||dx<0||dx>=220||Math.abs(q.y-c.y)>=24+e.h*.5)continue;
+       if(!hit(g,e,52,{color:color(m.id),kx:m.face*5,ky:-4,hitstop:0,impactHero:m.id}))continue;
+       m.hit.add(e);s.beams.push({id:m.id,x:c.x,y:c.y,tx:q.x,ty:q.y,life:10});
+      }
+     }
+    }
     if(m.id==='chispin')for(const e of close(g,c.x,c.y,260))if(e._chispaMarkUntil>(g.t||0)&&!m.hit.has(e)){pulse(m,mid(e).x,mid(e).y,45,38);}
     if(m.id==='frita'&&a%6===0){s.oil||=[];s.oil.push({x:c.x,y:p.y+p.h,life:480});s.oil=s.oil.slice(-32);}
    }

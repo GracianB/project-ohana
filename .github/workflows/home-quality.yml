@@ -1,0 +1,114 @@
+name: HOME · Independent acceptance lanes
+
+on:
+  pull_request:
+    branches: [main, 'feat/operation-home-quality']
+    paths:
+      - '**.js'
+      - '**.mjs'
+      - '**.css'
+      - '**.html'
+      - 'assets/**'
+      - 'package*.json'
+      - '.github/workflows/home-quality.yml'
+  workflow_dispatch:
+    inputs:
+      multiplayer:
+        description: Run local-only two-client acceptance as well
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    name: HOME / ${{ matrix.lane }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [core, entry, art, worlds, campaign, ocean, combat, optical, performance, together]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        if: matrix.lane != 'core'
+        run: |
+          npx playwright install chromium
+          if ! node --input-type=module -e 'import {chromium} from "playwright"; const b=await chromium.launch(); await b.close()'; then
+            npx playwright install-deps chromium
+            node --input-type=module -e 'import {chromium} from "playwright"; const b=await chromium.launch(); await b.close()'
+          fi
+          node --input-type=module -e 'import fs from "node:fs"; import {chromium} from "playwright"; fs.appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_BIN="+chromium.executablePath()+"\n")'
+      - name: Execute acceptance lane
+        run: node tools/home-quality.mjs "${{ matrix.lane }}"
+      - name: Upload bounded evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-${{ matrix.lane }}-${{ github.run_id }}
+          path: |
+            test-results/home/reports/*.json
+            test-results/home/cast/*.png
+            test-results/home/cast/report.json
+            test-results/home/atlas-layout/*.png
+            test-results/home/atlas-layout/report.json
+            test-results/v500/*.png
+            test-results/v639/*.png
+            test-results/v507/michi-route-debug.json
+            test-results/home/fusion-art
+            test-results/home/attack-crests
+            test-results/v800/*.png
+            test-results/v804/*.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release-verdict:
+    name: HOME / complete candidate verdict
+    runs-on: ubuntu-latest
+    needs: focused
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Require every independent lane
+        env:
+          MATRIX_RESULT: ${{ needs.focused.result }}
+        run: |
+          if [ "$MATRIX_RESULT" != success ]; then
+            echo "Candidate not accepted: $MATRIX_RESULT"
+            exit 1
+          fi
+          echo "All ten independent local acceptance lanes passed. Public deployment and physical device review remain separate."
+
+  local-multiplayer:
+    name: HOME / together (local only)
+    if: github.event_name == 'workflow_dispatch' && inputs.multiplayer
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node --input-type=module -e 'import fs from "node:fs"; import {chromium} from "playwright"; fs.appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_BIN="+chromium.executablePath()+"\n")'
+      - run: node tools/home-quality.mjs together
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-together-${{ github.run_id }}
+          path: test-results/home/reports/*.json
+          if-no-files-found: ignore
+          retention-days: 7

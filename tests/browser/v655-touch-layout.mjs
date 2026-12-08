@@ -1,6 +1,6 @@
 // Native touch targets and multitouch; direct chapter entry is only an access fixture.
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {chromium} from 'playwright';import {startServer} from './server.mjs';
-const server=await startServer(0),browser=await chromium.launch({executablePath:'/usr/bin/chromium'}),reports=[];
+const server=await startServer(0),browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),reports=[];
 try{
  await fs.mkdir('test-results/v655',{recursive:true});
  for(const [width,height] of [[320,568],[320,844],[390,844],[844,390]]){

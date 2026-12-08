@@ -446,3 +446,29 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 @media(prefers-reduced-motion:reduce){
   body.hoku-atlas-on #char-select #hoku-atlas *,#ohana-intro.atlas-welcome *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* HOME · Bound the desktop Atlas so sticky confirmation cannot cover the dossier.
+   The choice pane owns its scroll; the stage and action rail remain siblings. */
+@media(min-width:641px) and (min-height:480px){
+ body.hoku-atlas-on #char-select #hoku-atlas{height:100dvh;min-height:0}
+ .atlas-header,.atlas-steps{flex-shrink:0}
+ .atlas-main{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+ .atlas-stage-wrap{min-height:0}
+ #atlas-stage{height:100%;min-height:0;max-height:none}
+ .atlas-choice{min-height:0;overflow:auto;align-self:stretch;scroll-padding:12px;scrollbar-width:thin}
+ .atlas-confirm{position:relative;bottom:auto;flex:0 0 auto}
+}
+@media(min-width:641px) and (max-height:479px){
+ .atlas-confirm{position:relative;bottom:auto}
+}
+
+/* HOME compact Atlas: reserve the action rail instead of letting it intercept
+   the hit targets under a sticky overlay. Scroll only the content pane. */
+@media(max-width:640px){
+ body.hoku-atlas-on #char-select #hoku-atlas{height:100dvh;min-height:0}
+ .atlas-header,.atlas-steps{flex-shrink:0}
+ .atlas-main{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px}
+ .atlas-stage-wrap{flex:0 0 235px}
+ .atlas-choice{flex:0 0 auto;min-height:0}
+ .atlas-confirm{position:relative;bottom:auto;flex:0 0 auto}
+}

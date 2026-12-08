@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { ROSTER } from '../../characters/roster.js';
+const FAMILY_SIZE=12;
+assert.equal(ROSTER.length,FAMILY_SIZE,'V803 roster contract');
+const FAMILY_IDS=ROSTER.map(hero=>hero.id).sort();
 import { startServer } from './server.mjs';
 
 const server = await startServer(4174);
@@ -81,7 +85,8 @@ try {
   const browser = await chromium.launch({ headless: true,...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}) });
   const page = await browser.newPage({ viewport: { width: 1680, height: 900 }, deviceScaleFactor: 1 });
 
-  await page.addInitScript(()=>localStorage.setItem('ohana-atlas-earned-v1',JSON.stringify(Object.fromEntries(['kilo','stitcho','chispin','cat','dragon','dino','frita','pizza','yomi','cuerno'].map(id=>[id,4])))));
+  // Explicit presentation fixture: every registered hero has all forms available.
+  await page.addInitScript(ids=>localStorage.setItem('ohana-atlas-earned-v1',JSON.stringify(Object.fromEntries(ids.map(id=>[id,4])))),FAMILY_IDS);
   await page.goto(base + '?visual=1&e2e=1', { waitUntil: 'networkidle' });
   await page.locator('[data-welcome="story"]').click();
   const opening = page.locator('#ohana-intro');
@@ -94,7 +99,7 @@ try {
     mode:el.dataset.openingMode || '',
     complete:document.body.classList.contains('intro-complete')
   }));
-  assert.equal(openingState.cast, 10, '00-opening-family: V45 no expone los 10 héroes');
+  assert.equal(openingState.cast,FAMILY_SIZE,'00-opening-family: all twelve heroes must appear');
   assert.equal(openingState.shown, true, '00-opening-family: bienvenida no visible');
   assert.equal(openingState.ready, true, '00-opening-family: entrada no preparada');
   assert.equal(openingState.complete, false, '00-opening-family: avanza sola al carrusel');
@@ -582,7 +587,7 @@ try {
       scrollWidth: document.documentElement.scrollWidth,
     };
   });
-  assert.equal(titleLayout.visible.length, 10, '01-character-select: faltan héroes en la nueva cuadrícula');
+  assert.deepEqual(titleLayout.visible.sort(),FAMILY_IDS,'01-character-select: all twelve hero identities must appear');
   assert.ok(titleLayout.selected.left >= -2 && titleLayout.selected.right <= titleLayout.width + 2, '01-character-select: héroe fuera del panel');
   assert.ok(titleLayout.title.left >= -2 && titleLayout.title.right <= titleLayout.width + 2, '01-character-select: cabecera fuera del viewport');
   assert.ok(titleLayout.controls.top >= titleLayout.title.bottom, '01-character-select: controles invaden el campamento');
