@@ -38,3 +38,37 @@ test('authenticated final-entry return restores the saved lobby hero without hea
  t.advance(1300);const restored=await service.role(h.roomId,h.identity,'dino',1),p=restored.players.find(p=>p.isYou);
  assert.equal(p.worldRoomId,'w1-final');assert.equal(p.characterId,'dino');assert.equal(p.health,43);assert.equal(p.experience,12);assert.equal(p.evolution,0);
 });
+
+import {roleCampReceipt,awaitRoleCampReceipt} from '../systems/coop-role-v604.js';
+const receiptFixture=()=>{
+ const scope={hero:'stitcho',roomId:'w1-kilo',roleEpoch:0,attemptEpoch:0};
+ const game={roomId:scope.roomId,coopAttemptEpoch:0,player:{id:scope.hero,x:500,y:1094,grounded:true,dead:false}};
+ const me={isYou:true,characterId:scope.hero,worldRoomId:scope.roomId,roleEpoch:0,x:500,y:1094,lastSequence:10,pose:{grounded:true}};
+ const snapshot={mode:'adventure',phase:'playing',players:[me]};
+ return{game,me,snapshot,scope,read:seq=>roleCampReceipt(game,snapshot,scope,seq)};
+};
+test('role receipt requires the latest ordinary movement acknowledgement and both camp poses',()=>{
+ const f=receiptFixture();
+ assert.equal(f.read(11),'waiting');f.me.lastSequence=11;assert.equal(f.read(11),'ready');
+ f.me.pose.grounded=false;assert.equal(f.read(11),'waiting');f.me.pose.grounded=true;
+ f.me.x=900;assert.equal(f.read(11),'waiting');f.me.x=500;assert.equal(f.read(11),'ready');
+ f.game.player.grounded=false;assert.equal(f.read(11),'invalid');
+ f.game.player.grounded=true;f.game.player.x=900;assert.equal(f.read(11),'invalid');
+});
+test('role receipt invalidates changed hero, room, role epoch, attempt, death or retry',()=>{
+ for(const mutate of [f=>f.game.player.id='kilo',f=>f.me.characterId='kilo',f=>f.game.roomId='w1-cat',f=>f.me.worldRoomId='w1-cat',f=>f.me.roleEpoch++,f=>f.game.coopAttemptEpoch++,f=>f.game.player.dead=true,f=>f.snapshot.adventureRetry={status:'down'}]){
+  const f=receiptFixture();mutate(f);assert.equal(f.read(11),'invalid');
+ }
+});
+test('bounded camp wait returns on actual confirmation, aborts on invalidation and never grants a receipt on timeout',async()=>{
+ for(const states of [['waiting','waiting','ready'],['waiting','invalid'],['waiting']]){
+  let elapsed=0,index=0;const actual=await awaitRoleCampReceipt(()=>states[Math.min(index++,states.length-1)],{timeout:240,interval:80,now:()=>elapsed,pause:async ms=>{elapsed+=ms;}});
+  assert.equal(actual,states.includes('ready'));assert.ok(elapsed<=240);
+ }
+});
+test('server role still rejects ungrounded or outside-camp acknowledgements',async()=>{
+ const{service,h}=await team();await service.move(h.roomId,h.identity,pose(1,{grounded:false}));
+ await assert.rejects(service.role(h.roomId,h.identity,'kilo'),e=>e.code==='CAMP_REQUIRED');
+ await service.move(h.roomId,h.identity,pose(2,{grounded:true,positionX:500}));
+ const swapped=await service.role(h.roomId,h.identity,'kilo');assert.equal(swapped.players.find(p=>p.isYou).characterId,'kilo');
+});
