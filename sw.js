@@ -1,4 +1,4 @@
-const VERSION = "ohana-831";
+const VERSION = "ohana-832";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -807,7 +807,7 @@ const PRECACHE_REVISIONS = {
   "systems/local-map.js": "0c11c9f43973e981505ea26899588a6654f22f07",
   "systems/finisher.js": "d9a753cd38abd7759ecd3dad9408ce815c108b4d",
   "systems/family-islands.js": "2cb7fa8e4cc3147c653a07c28614b14f5b30cb97",
-  "systems/hero-combos.js": "2a2595f2ddb77fad11ab6a2f36203c8c1f4c5d57",
+  "systems/hero-combos.js": "22db4743f1b53d23b7dde5fd9417cb55125ad452",
   "systems/campaign-enemies.js": "56e0de21bbe491643ccce4d06517e3113187d6f8",
   "systems/jump-audit.js": "46702fd22db697bc7db4393296b3f5105ce7dac6",
   "systems/nest-arena.js": "fa87a72d0fe59d75c8efe505238fa52cc8bd0d73",
@@ -817,7 +817,7 @@ const PRECACHE_REVISIONS = {
   "systems/room-adventures.js": "d6d6ecc71fa637cea44185badadc53cf51358cd8",
   "systems/enemy-champions.js": "f72880201ac8b48c66707484e7e7f683f75f1c75",
   "characters/art/chispin-boss.js": "bbc51f322d783e84dbb9a5409262f73ace4dec7d",
-  "systems/evolution-attacks.js": "f236e8d07bc6e4e5e31abf89de82eb8d528aef64",
+  "systems/evolution-attacks.js": "e6a0ef31def951f7294a9a840ddb0162176e4629",
   "systems/ohana-panorama.js": "656a7be154959ea303db6d089548897c2c5d919d",
   "systems/kilo-rhythm.js": "25bef17f62855a17721340f1cdb23a9aef943c4a",
   "characters/art/chispa-sprite.js": "93529865bdf7232a2e61a89d177877a25e6f35e6",
@@ -845,7 +845,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "34f0e1d204d8ca2cbffb74c329b7ea240bb7b807",
+  "index.html": "1ad33f7194155ee5e891dafbe901d303740922cd",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",

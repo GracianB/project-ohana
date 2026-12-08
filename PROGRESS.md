@@ -1,3 +1,5 @@
+ohana-832 · Candidato HOME: recupera la porción de ida y vuelta de Pizza, tres campos de remate temporizados y la línea de marcas de IA, conservando el remate P de IA y la caída lunar de Michi de main. Pruebas de combate añadidas; pendiente de CI.
+
 ohana-831 · Candidato HOME: previsión de aterrizaje de meteoros con cruce discreto de plataformas, indicador de alcance fijo y cuenta atrás visible, sin modificar daño ni trayectorias. Validación pendiente.
 
 ohana-830 · Candidato HOME: defensa submarina K de Nácar intercepta proyectiles hostiles dentro de su ola, con presupuesto por lanzamiento y exclusión online. Pruebas específicas añadidas, validación pendiente.
