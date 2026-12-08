@@ -1,3 +1,4 @@
+import {drawAttackWindow} from './combat-fx.js';
 import {drawAttackCrest} from './remate-art.js';
 import { addHeroImpact,combatTier } from './combat-fx.js';
 import {drawSanctuaryYarn,drawSanctuaryPurr} from './michi-sanctuary-spells.js';
@@ -1086,6 +1087,21 @@ for (const pl of g.platforms) {
 if (x >= pl.x && x <= pl.x + pl.w && y0 <= pl.y + 2 && y1 >= pl.y && (best === null || pl.y < best)) best = pl.y;
 }
 return best;
+}
+// Predict exactly the discrete platform crossing used by meteor collision.
+export function meteorLanding(platforms,{x,y,vx,vy,r,life}){
+ if(!Array.isArray(platforms)||![x,y,vx,vy,r,life].every(Number.isFinite)||vy<=0||life<1||r<0)return null;
+ const base=y+r*.5;
+ let landing=null;
+ for(const platform of platforms){
+  if(!platform||![platform.x,platform.y,platform.w].every(Number.isFinite)||platform.w<0)continue;
+  const frames=Math.max(1,Math.ceil((platform.y-base)/vy));
+  if(frames>life||frames>(landing?.frames??Infinity)||base+(frames-1)*vy>platform.y+2)continue;
+  const hitX=x+vx*frames;
+  if(hitX<platform.x||hitX>platform.x+platform.w)continue;
+  if(!landing||frames<landing.frames||platform.y<landing.y)landing={x:hitX,y:platform.y,frames};
+ }
+ return landing;
 }
 function solidAt(g, x, y) {
 for (const pl of g.platforms) if (x > pl.x && x < pl.x + pl.w && y > pl.y + 4 && y < pl.y + pl.h) return pl;
@@ -2253,6 +2269,7 @@ f.life--;
 f.rot += 0.12;
 const y0 = f.y;
 f.x += f.vx; f.y += f.vy;
+if(!f.forecastRead||f.age%6===0){f.landing=meteorLanding(g.platforms,f);f.forecastRead=f.age||1;}
 let hitNow = false;
 const top = crossTop(g, f.x, y0 + f.r * 0.5, f.y + f.r * 0.5);
 if (top !== null) { f.y = top - f.r * 0.5; hitNow = true; }
@@ -3719,6 +3736,7 @@ ctx.restore();
 },
 meteor(ctx, f, cam) {
 const x = f.x - cam.x, y = f.y - cam.y;
+if(f.landing){const left=f.landing.frames-Math.max(0,f.age-f.forecastRead);if(left>0&&left<=26)drawAttackWindow(ctx,{x:f.landing.x-cam.x,y:f.landing.y-cam.y,halfWidth:f.R,color:f.dino?'#b9f890':'#ff9e64',remaining:left,total:26});}
 const len = 78;
 const d = Math.hypot(f.vx, f.vy) || 1;
 const gx = x - (f.vx / d) * len, gy = y - (f.vy / d) * len;

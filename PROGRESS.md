@@ -1,3 +1,5 @@
+ohana-831 · Candidato HOME: previsión de aterrizaje de meteoros con cruce discreto de plataformas, indicador de alcance fijo y cuenta atrás visible, sin modificar daño ni trayectorias. Validación pendiente.
+
 ohana-830 · Candidato HOME: defensa submarina K de Nácar intercepta proyectiles hostiles dentro de su ola, con presupuesto por lanzamiento y exclusión online. Pruebas específicas añadidas, validación pendiente.
 
 ohana-829 · Candidato HOME COMPLETE (V824–V828): calibración basada en las 120 mediciones del navegador; regeneración completa de huellas desde el árbol Git, no sólo de los recursos editados. Pendiente de validación.

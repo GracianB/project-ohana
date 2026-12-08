@@ -1,4 +1,4 @@
-const VERSION = "ohana-830";
+const VERSION = "ohana-831";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -845,7 +845,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "dc1aa561135d635ca6a0682efb572e2015afe642",
+  "index.html": "34f0e1d204d8ca2cbffb74c329b7ea240bb7b807",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -936,7 +936,7 @@ const PRECACHE_REVISIONS = {
   "engine/music.js": "378371c4d659151a2abffbebe86b1cc3635933cc",
   "engine/particles.js": "f9846627187b481a8716480f388539b7257560e8",
   "systems/atrium-interact.js": "866c92d53da9dd65c4b4181552d5b5f556847ab1",
-  "systems/abilities.js": "4a89a5596a99bd9e36613281170c74c45a235155",
+  "systems/abilities.js": "693f0759fac134fe4dac8bbae3d5b1944ed1954b",
   "systems/u-field-targeting.js": "9a90034059647cd7b8f9c4b0c08a500344513c9c",
   "systems/family-duets.js": "ecf3e92b4c34fceeecea315cb609da403128b0f8",
   "systems/u-partners.js": "c779247588981d47fa6f8c36c810fa75c8c3428a",
@@ -977,7 +977,7 @@ const PRECACHE_REVISIONS = {
   "systems/boss-fx.js": "df6837ad45ca89066f92e7e702dfd92cc26a4537",
   "systems/boss-hud.js": "6763935cf596554d4f0f9010d15c14e0dc4487e1",
   "systems/boss-nido.js": "1dafcf212a6300af5daa0436ec9e731397b87687",
-  "systems/combat-fx.js": "bf725e8f183cd9c44f6f5d73ce5d6b40f6217432",
+  "systems/combat-fx.js": "cda344a75c764f56d7dea3caf7baadb90db83ba0",
   "systems/combat-feedback.js": "3b499fc506c5626ba18b14e025735b87f9eb6199",
   "systems/death-fx.js": "b373412bd245f196d6d484007814301d773fc145",
   "systems/demo.js": "c47f2c3cb8d1a21461b61d952bc2a577b6f2d20d",
