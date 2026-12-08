@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {startServer} from './server.mjs';
 
 const server=await startServer(0);
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium'});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||chromium.executablePath()});
 const out='test-results/v804';
 
 try{
@@ -80,6 +80,12 @@ try{
    if(index===1)await page.screenshot({path:out+'/'+route.id+'-swim'+captureSuffix+'.png'});
   }
   assert.ok((await receipts()).includes('w1-nacar-discovery-course-'+route.id));
+  const snapshot=await page.evaluate(()=>JSON.parse(localStorage.getItem('ohana')||'{}'));
+  const splits=snapshot.nacarSplits?.[route.id];
+  assert.equal(splits?.length,route.rings.length,'all physically crossed rings have a saved split');
+  assert.ok(splits.every((v,i)=>Number.isInteger(v)&&v>(splits[i-1]||0)));
+  assert.equal(splits.at(-1),snapshot.nacarTimes[route.id]);
+
  }
  await runRoute(routes[0],false);
  // Isolate the deep course from the main campaign journey: set the earned second evolution and arrange the real valve.
