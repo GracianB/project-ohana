@@ -44,6 +44,7 @@ export const LANES={
  ],
  combat:[
   task('crests','tests/browser/home-attack-crests.mjs',12),
+  task('all-u-protection','tests/browser/all-hero-u-protection.mjs',6),
   task('power-feedback','tests/browser/v501-power-feedback.mjs',12),
   task('pressure','tests/browser/v513-pressure.mjs',10)
  ],

@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {chromium} from 'playwright';import {startServer} from './server.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
+import {collectMichiOnPage} from './michi-collection-controls.mjs';
 const server=await startServer(0);let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/chromium'});
  const checkpoint='test-results/v600/memory-checkpoint-storage.json';
- const source=await fs.access(checkpoint).then(()=>checkpoint,()=> 'test-results/v600/earned-campaign-storage.json');
+ const source=process.env.OHANA_COLLECTION_RESUME==='1'?await fs.access(checkpoint).then(()=>checkpoint,()=> 'test-results/v600/earned-campaign-storage.json'):'test-results/v600/earned-campaign-storage.json';
  const earned=JSON.parse(await fs.readFile(source,'utf8'));
  // The test server chooses a new port; move the untouched earned backup to that origin.
  for(const origin of earned.origins)origin.origin=`http://127.0.0.1:${server.address().port}`;
@@ -23,6 +24,16 @@ try{
  for(const hero of (process.env.OHANA_COLLECT_HERO?[process.env.OHANA_COLLECT_HERO]:order)){
   await page.evaluate(hero=>{localStorage.removeItem('ohana-resume');window.__OHANA_E2E.startWorld1(hero);},hero);await films();let s=await step(5);
   console.log('REOPEN',JSON.stringify({hero,actual:s.hero,evo:s.evo,xp:s.xp,seals:s.world1Seals,room:s.roomId,world1:s.world1,film:s.world1Cine}));assert.equal(s.hero,hero);assert.equal(s.evo,4,'growth must come from the earned chapter seal');assert.equal(s.world1Seals.length,10);
+  if(hero==='cat'){
+   // The generic terrain pilot cannot cross the sanctuary's branching floors.
+   // Use the exact native route that already earned 100 in its dedicated test.
+   const proof=await collectMichiOnPage(page,{out:'test-results/v600/michi-route',fromCourt:true});
+   const found=await read(hero);assert.equal(found.length,100);
+   assert.equal(proof.w.album.relic,true);
+   await context.storageState({path:checkpoint});report.push({hero,found:100,route:'native sanctuary passages',deaths:0});
+   await fs.writeFile('test-results/v600/collection-progress.json',JSON.stringify(report,null,2));
+   console.log('100 MEMORIES PASS cat · native sanctuary');continue;
+  }
   const placements=await page.evaluate(async hero=>{const {WORLD1_ROOMS}=await import('/systems/world1-rooms.js'),{world1CollectPlacements}=await import('/systems/world1-collect.js');return world1CollectPlacements(WORLD1_ROOMS['w1-'+hero]);},hero);
   const terrain=await page.evaluate(()=>window.__OHANA_E2E.roomTraversal().terraces);
   let found=await read(hero),target=null,attempt=0,deaths=0,lastCount=found.length;
