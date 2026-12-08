@@ -228,3 +228,14 @@
 @media(prefers-reduced-motion:reduce){#family-constellation *{animation:none!important;transition:none!important}}
 
 [data-open-constellation][hidden]{display:none!important}
+
+/* HOME · Twelve voices need discrete touch targets, not a crowded orbit.
+   Keep the desktop constellation; use a portrait + ordered grid when narrow. */
+@media(max-width:900px){
+ .constellation-body{grid-template-columns:minmax(0,1fr);gap:16px}
+ .constellation-stars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;aspect-ratio:auto;max-width:510px;margin:auto}
+ .constellation-orbit{display:none}
+ .constellation-stars canvas{position:relative;grid-column:1/-1;inset:auto;width:min(100%,180px);height:auto;aspect-ratio:1;justify-self:center}
+ #family-constellation nav button{position:relative;left:auto;top:auto;transform:none;min-width:0;width:100%;min-height:44px;padding:6px 4px;box-sizing:border-box;overflow-wrap:anywhere}
+ #family-constellation nav button:hover{transform:none}
+}

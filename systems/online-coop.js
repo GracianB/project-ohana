@@ -1,6 +1,6 @@
 import {damageEnemy} from './mutations.js';
 import {adventureFinalePayload,applyAdventureFinale} from '../multiplayer/adventure-finale.js';
-import {renderCoopRole} from './coop-role-v604.js';
+import {renderCoopRole,roleCampReceipt,awaitRoleCampReceipt} from './coop-role-v604.js';
 import {adventureRoomProgress,applyAdventureProgress} from '../multiplayer/adventure-progress.js';
 import {drawFamilyDuet} from './family-duets.js';
 import {drawMichiDuet} from './michi-duet.js';
@@ -203,11 +203,28 @@ class OnlineCoop {
     }
   }
   async requestRole(characterId){
-    if(!this.isConsentMode())return;
-    const snapshot=await post({action:'role',roomId:this.roomId,identity:this.identity,characterId,attemptEpoch:this._travelGame?.coopAttemptEpoch||0,roleEpoch:this.currentPlayer(this.snapshot)?.roleEpoch||0});
-    if(shouldUseSnapshot(this.snapshot,snapshot)){this.snapshot=snapshot;this.updateRemote(snapshot,this._travelGame);this.syncTravel(this._travelGame);}
-    // Pending old-character positions must never overwrite the new role.
-    this.pendingMutations=this.pendingMutations.filter(item=>item.action==='signal'&&item.signalKind==='action'&&item.payload?.action==='rtc');this.lastSentPose=null;this.lastSend=0;
+    if(!this.isConsentMode())throw Error('El relevo necesita una sala de Aventura activa.');
+    if(this._roleBusy)throw Error('Ya se está preparando un relevo.');
+    const game=this._travelGame,me=this.currentPlayer(this.snapshot),identity=this.identity,roomCode=this.roomId;
+    if(!game?.player||!me||!identity)throw Error('La sala todavía no está preparada.');
+    const scope={hero:game.player.id,roomId:game.roomId,attemptEpoch:game.coopAttemptEpoch||0,roleEpoch:me.roleEpoch||0};
+    const token={};this._roleBusy=token;
+    const sameScope=()=>this._roleBusy===token&&this.isConsentMode()&&this._travelGame===game&&this.identity===identity&&this.roomId===roomCode;
+    const read=sequence=>sameScope()?roleCampReceipt(game,this.snapshot,scope,sequence):'invalid';
+    try{
+      if(read(0)==='invalid')throw Error('Vuelve a la entrada o a un objetivo completado para cambiar.');
+      // Send one ordinary authenticated pose via the existing mutation queue.
+      // Never pass client coordinates in the role mutation or weaken its
+      // server-side camp, role/attempt epoch, cooldown or identity checks.
+      const sequence=await this.sendPosition(game,true);
+      if(!Number.isSafeInteger(sequence)||sequence<1)throw Error('No se pudo confirmar tu posición.');
+      if(!await awaitRoleCampReceipt(()=>read(sequence))||read(sequence)!=='ready')throw Error('No se ha confirmado tu posición en el campamento. Quédate en tierra e inténtalo de nuevo.');
+      const snapshot=await post({action:'role',roomId:roomCode,identity,characterId,attemptEpoch:scope.attemptEpoch,roleEpoch:scope.roleEpoch});
+      if(!sameScope())return;
+      if(shouldUseSnapshot(this.snapshot,snapshot)){this.snapshot=snapshot;this.updateRemote(snapshot,game);this.syncTravel(game);}
+      // Pending old-character positions must never overwrite the new role.
+      this.pendingMutations=this.pendingMutations.filter(item=>item.action==='signal'&&item.signalKind==='action'&&item.payload?.action==='rtc');this.lastSentPose=null;this.lastSend=0;
+    }finally{if(this._roleBusy===token)this._roleBusy=null;}
   }
   async respondTravel(accept,voteId){
     if(this._travelBusy||!this.isConsentMode()||this.snapshot?.travel?.id!==voteId)return;
@@ -233,7 +250,7 @@ class OnlineCoop {
     if(this._starting)return;
     if(this._deathPending&&g?.player?.dead&&!g.coopPeerWaiting&&!this._deathBusy)void this.reportDeath(g);
     applyAdventureFinale(g,this.snapshot?.adventureFinale,{host:me?.slot===0,players:this.snapshot?.players||[]});
-    renderCoopRole(g,this.snapshot,id=>this.requestRole(id));
+    renderCoopRole(g,this.snapshot,id=>this.requestRole(id),!!this._roleBusy);
     const confirmed=this.snapshot?.lastTravel;
     if(confirmed?.id&&confirmed.id!==this._travelApplied){
       this._travelApplied=confirmed.id;
@@ -570,6 +587,9 @@ class OnlineCoop {
       const ack=event.payload,pending=this.pendingVisualCombo;
       if(pending&&ack.scope===pending.scope&&
          ack.frameNo===pending.frame.frameNo&&
+         pending.roomId===game.roomId&&pending.scope===this.combatEpoch&&
+         (ack.attemptEpoch??0)===(game.coopAttemptEpoch??0)&&
+         (pending.frame.attemptEpoch??0)===(game.coopAttemptEpoch??0)&&
          pending.link===this.direct)this.pendingVisualCombo=null;
     }else if(event.kind==="state"&&event.payload?.state==="protocol"){
       this.peerCombatProtocol=Number.isInteger(event.payload.version)?event.payload.version:0;
@@ -863,6 +883,7 @@ class OnlineCoop {
     this.lastSend=now;
     this.enqueueMutation({...pose,sequence,actionId:makeActionId(this.identity.playerId,sequence)});
     void this.drainMutations(game);
+    return sequence;
   }
 
   // 409 is not always a transient network failure. Replaying an already
@@ -1130,7 +1151,8 @@ class OnlineCoop {
     // transient reliable-channel rejection. An old epoch, room, peer link
     // or 2.5-second-old sample is discarded without touching combat state.
     const stale=p=>now-p.createdAt>2500||p.roomId!==game.roomId||
-      p.scope!==this.combatEpoch||p.link!==this.direct;
+      p.scope!==this.combatEpoch||p.link!==this.direct||
+      (p.frame.attemptEpoch??0)!==(game.coopAttemptEpoch??0);
     if(this.pendingVisualCombo&&stale(this.pendingVisualCombo))this.pendingVisualCombo=null;
     const fullCombo=frame=>{
       const has=(list,kinds)=>kinds.every(kind=>list?.some(f=>f?.kind===kind));
@@ -1156,23 +1178,26 @@ class OnlineCoop {
     // A full J/K/L trio must be accepted by ordered SCTP, not only
     // the disposable pose lane. Retry at the existing game update tick.
     const saved=this.pendingVisualCombo;
-    if(saved){
-      const accepted=sendPeerEffectsWithReliableDuet(this.direct,saved.frame,true);
-      // The existing 5 Hz budget applies to both successful and rejected
-      // attempts: temporary SCTP congestion must never create a retry storm.
-      this.lastEffectsSentAt=now;
-      if(!accepted)return false;
-      // Only the peer's explicit fx-ack clears the pending burst. A successful
-      // local send may still be lost when the remote data channel reconnects.
-      return true;
-    }
-    // Native U handshake and normal 5Hz FX retain their original behavior.
     const pendingDuet=!!duet&&(this._reliableDuetSource!==duet||this._reliableDuetLink!==this.direct);
+    if(saved&&!pendingDuet){
+      // A retry is an ordered event, not the current pose. Never overwrite
+      // the disposable latest slot with a stale snapshot while waiting for
+      // its receipt. Keep the existing one reliable + one latest budget.
+      const accepted=this.direct.sendEvent?.("effects",saved.frame)===true;
+      const latest=capturePeerEffects(game,++this.effectSequence,this.combatEpoch);
+      this.direct.sendLatest?.("effects",latest);
+      this.lastEffectsSentAt=now;
+      // Only the peer's explicit fx-ack clears the original burst.
+      return accepted;
+    }
+    // A freshly cast U gets the ordered lane before a queued cosmetic trio.
+    // Retry the original trio on a later tick; never lose its saved receipt.
+    // Native U handshake and normal 5Hz FX retain their original behavior.
     const frame=capturePeerEffects(game,++this.effectSequence,this.combatEpoch);
     const sent=sendPeerEffectsWithReliableDuet(this.direct,frame,force||pendingDuet,()=>{
       if(duet){this._reliableDuetSource=duet;this._reliableDuetLink=this.direct;}
     });
-    if(sent)this.lastEffectsSentAt=now;
+    if(sent||pendingDuet)this.lastEffectsSentAt=now;
     return sent;
   }
 

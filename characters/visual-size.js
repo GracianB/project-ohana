@@ -14,7 +14,8 @@ export const DRAGON_WING_ALLOWANCE = 1.30;
 export const HERO_HEIGHT_TARGET = Object.freeze({
   // The final cat intentionally condenses into a small floating ghost.
   cat: Object.freeze([55,70,42,120,80]),
-  nacar: Object.freeze([48,64,62,84,90]),
+  // V826 rig has a taller first silhouette; the candidate restores an increasing optical curve.
+  nacar: Object.freeze([48,64,80,96,112]),
   dino: DINO_DRAGON_HEIGHT,
   dragon: Object.freeze(DINO_DRAGON_HEIGHT.map(h => Math.round(h * DRAGON_WING_ALLOWANCE))),
   // Pizza & Frita follow the same standard curve: same size per form, told
@@ -27,8 +28,8 @@ export function heroHeightTarget(id, form) {
   return (HERO_HEIGHT_TARGET[id] || CALIBRATED_HEIGHT)[f];
 }
 export const CANVAS_ANATOMY_HEIGHT = Object.freeze({
-  nacar: Object.freeze([57,70,100,130,150]),
-  ia:Object.freeze([66,92,98,106,122]),
+  nacar: Object.freeze([51,78,115,118,154]),
+  ia:Object.freeze([72,108,118,127,112]),
   dino: Object.freeze([124.6, 104.1, 114.5, 128.1, 133.7]),
   dragon: Object.freeze([90.8, 109.9, 134.5, 152.3, 169]),
   yomi: Object.freeze([66, 86, 92, 98, 116]),

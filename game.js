@@ -1,5 +1,5 @@
 import {nacarPrompt,interactNacar,swimNacar,createNacarBoss,updateNacarBoss} from './systems/nacar-chapter.js';
-import {drawNacarSeabed,drawNacarBoss} from './worlds/nacar-seabed.js';
+import {drawNacarSeabed,drawNacarBoss,drawNacarTerrain,drawAnemoneStatus} from './worlds/nacar-seabed.js';
 import {absorbMichiGardenHit} from './systems/michi-garden-life.js';
 import {drawQuimeraMinion,drawQuimeraStars,collectQuimeraStars} from './systems/quimera-pressure.js';
 import {updateQuimeraArena,interactQuimeraArena,quimeraArenaPrompt,drawQuimeraArena} from './systems/quimera-arena.js';
@@ -988,6 +988,7 @@ return p;
 }
 function start(def) {
 game.loadRoom = loadRoom;
+game.showOceanDiscovery = (title, line) => showRoomMessage(title, line, {key:'ocean:'+title});
 game._cuernoIntroT = def?.id === "cuerno" && !reduceMotion ? 0 : null;
 game.lastAbilityId = null;
 game.lastAbilitySlot = null;game._signatureLink=null;
@@ -1037,7 +1038,7 @@ game.combatFx?.clear();
 game.experience?.reset();
 game.experience?.mount();
 game.player = makePlayer(def);
-game._chosenStartForm=null;game._startFormChoice=null;game._aquariumMichi=null;
+game._chosenStartForm=null;game._startFormChoice=null;game._aquariumMichi=null;game.nacarTimes={};game.nacarSplits={};
 if (!resume&&!onlineMode&&typeof globalThis.__ohanaStartForm === "number") {
   const chosenForm = Math.max(0, Math.min(4, globalThis.__ohanaStartForm));
   game.player.evo = chosenForm;
@@ -1149,7 +1150,8 @@ try {
   const u = saveStore.read(def.id);
   if (u) {
     game._startFormChoice=u.startFormChoice||null;
-    game._aquariumMichi=u.aquariumMichi;
+    game._aquariumMichi=u.aquariumReturn||null;
+    game.nacarTimes=u.nacarTimes||{};game.nacarSplits=u.nacarSplits||{};
     game.player.evo = u.evo;
     game.player.xp = u.xp;
     // V313 saves contained one U EXP value. Migrate it to the equipped
@@ -1181,6 +1183,16 @@ try {
     roomId = def.id==="nacar"&&u.roomId==="w1-cat" ? "w1-nacar" : ROOMS[u.roomId] ? u.roomId : "hub";
   }
 } catch (e) {}
+}
+// A solo chapter revisit keeps actual cleared-encounter evidence from the
+// validated save for already sealed chapters. Never infer a new boss win from
+// a seal or copy HP, XP, unearned rooms, online or legacy state.
+if(!resume&&!onlineMode&&!game._e2eLegacyStart){
+ const prior=saveStore.read();
+ for(const hero of game.world1Seals){
+  const id='w1-'+hero,cleared=prior?.clearedEncounters?.[id];
+  if(Array.isArray(cleared)&&cleared.length)game.clearedEncounters[id]=[...cleared];
+ }
 }
 // Atlas chapter starts retain the earned Observatorio fighter along with the campaign seals.
 if(!resume&&!onlineMode&&game.world1Seals.includes('yomi')&&saveStore.read()?.secrets?.['w1-yomi']?.includes(IA_OBSERVATORY_SEAL)){
@@ -1973,6 +1985,7 @@ const right = axisX > 0;
 const jump = !!(keys["w"] || keys["arrowup"] || keys[" "]);
 const jumpPressed = input?.consumePress?.(["w", "arrowup", " "]) ?? (!!jump && !p._jumpPrev);
 const drop = !!(keys["s"] || keys["arrowdown"]);
+const swimming=!!game.roomDef?.nacarChapter;
 // Sanctuary travel is deliberate: E / Use. Down only descends or drops.
 const moveSpeed=updatePlayerLocomotion(p,{axisX,pressedLeft:input?.consumePress?.(['a','arrowleft']),pressedRight:input?.consumePress?.(['d','arrowright']),drop,t});
 if (p.dash > 0) p.dash--;
@@ -2026,7 +2039,7 @@ for (const plat of game.platforms) {
 }
 }
 const canJump = p.jumps < p.maxJumps || p.coyote > 0 || p.wall;
-if (p.buffer > 0 && canJump) {
+if (!swimming && p.buffer > 0 && canJump) {
 const cuernoAirJump = !(p.coyote > 0 || p.wall);
 p.vy = -p.jumpPower; p.jumps = p.coyote > 0 || p.wall ? 1 : p.jumps + 1;
 if (p.id === "cuerno" && cuernoAirJump && p.jumps === 2 && cuernoFormMods((Number(p.evo) || 0) + 1)?.unlock?.rainbowJump) cuernoDoubleJump(game.cuernoFx, p);
@@ -2034,13 +2047,14 @@ if (p.wall) p.vx = 8 * p.wall;
 p.grounded = false; p.coyote = 0; p.buffer = 0; p._jumpHeld = true; beep("jump");
 game.fx.emit(p.x + p.w / 2, p.y + p.h, { color: p.color || "#fff", count: 10, size: 2.6, up: 1.4, speed: 2.2, life: 14 });
 }
-if (!jump) {
+if (!swimming && !jump) {
 if (p._jumpHeld && p.vy < -4) p.vy *= 0.55;
 p._jumpHeld = false;
 }
-if(game.roomDef?.nacarChapter)swimNacar(game,p,jump,!!(keys['s']||keys['arrowdown']));
-if (p.glide && !p.grounded && p.vy > 1 && jump) p.vy = 1.15;
-if (p.gliding > 0) { p.gliding--; p.vy = Math.min(p.vy, 1.3); }
+if(swimming)swimNacar(game,p,jump,drop);
+else if(p._nacarStroke||p._nacarCurrent){p._nacarStroke=0;p._nacarCurrent=0;}
+if (!swimming && p.glide && !p.grounded && p.vy > 1 && jump) p.vy = 1.15;
+if (p.gliding > 0) { p.gliding--; if(!swimming)p.vy = Math.min(p.vy, 1.3); }
 {
 const holdGlide = !!(p.glide && !p.grounded && p.vy > 1 && jump);
 const glideActive = holdGlide || (p.gliding > 0);
@@ -2060,7 +2074,7 @@ if (glideActive && (p.evo >= 4 || p.glide) && (t % 5 === 0)) {
   });
 }
 }
-if (p.wall) p.vy = Math.min(p.vy, 2.2);
+if (!swimming && p.wall) p.vy = Math.min(p.vy, 2.2);
 stepChispinCloud(p,{jump,left,right});
 const inputState = { axisX, left: !!left, right: !!right, jump: !!jump, drop: !!drop, jumpPressed: !!jumpPressed, t };
 p._jumpPrev = !!jump;
@@ -2496,7 +2510,7 @@ if (e.boss) {
   continue;
 }
 
-if(updateNacarBoss(e,game))continue;
+if(updateNacarBoss(e,game,hurtPlayer))continue;
 if(updateGauntletGuardian(e,game,hurtPlayer))continue;
 if(updateStitchoBoss(e,game,hurtPlayer))continue;
 if(updateChispinBoss(e,game,hurtPlayer)){resolveEnemyContact(e);continue;}
@@ -3404,7 +3418,8 @@ if(!game.roomDef?.world1)drawIslandLandmarks(ctx,game,game.cam,t);
 drawWorld1(ctx,game,game.cam,t);if(game.roomDef?.world1)drawWorld1Collect(ctx,game,game.cam,t);
 const realmTerrain={kilo:{id:'kilo-grove-a1',groundTop:'#91bf69',ground:'#705441',edge:'#e6cb81',platOutline:'#28364c'},frita:{id:'frita-market',groundTop:'#e5cfa5',ground:'#9c8492',edge:'#f7e8c4'},yomi:{id:'yomi-observatory',groundTop:'#d7e6de',ground:'#8ca7af',edge:'#e8f4eb'},pizza:{id:'pizza-harbor',groundTop:'#eacba5',ground:'#b09179',edge:'#fff0cd'},dino:{id:'fossil-valley',groundTop:'#d9deb9',ground:'#90a48a',edge:'#eff1ce'},cat:{id:'lunar-garden',groundTop:'#e4d5e4',ground:'#a598ab',edge:'#f3e6e5'},cuerno:{id:'prism-grove',groundTop:'#cbdca9',ground:'#93a684',edge:'#edf1cb'},dragon:{id:'ember-forge',groundTop:'#e4c4a4',ground:'#9c8070',edge:'#f5dbb3'}}[game.roomDef?.hero];
 const heroTerrain=game.roomDef?.fusionBoss?{...world,id:'quimera-sanctum',groundTop:'#465568',ground:'#10172a',edge:'#9aadb4',platOutline:'#14263e'}:realmTerrain?{...world,...realmTerrain}:game.roomDef?.hero==='stitcho'?{...world,id:'dock',groundTop:'#e2c6a0',ground:'#a78f77',edge:'#efe0b9',platOutline:'#466577'}:game.roomDef?.hero==='chispin'?{...world,id:'sanctuary',groundTop:'#f1e5ca',ground:'#a3b8bf',edge:'#fff3d8',platOutline:'#5a788e'}:world;
-if(!game.roomDef?.michiSanctuary)game.terrainStats=drawTerrain(ctx, game.platforms, {...heroTerrain,chapterHero:game.roomDef?.composition?game.roomDef.hero:null}, game.cam, t,{width:camW(),height:camH()});
+if(game.roomDef?.nacarChapter)game.terrainStats=drawNacarTerrain(ctx,game.platforms,game.cam,camW(),camH());
+else if(!game.roomDef?.michiSanctuary)game.terrainStats=drawTerrain(ctx, game.platforms, {...heroTerrain,chapterHero:game.roomDef?.composition?game.roomDef.hero:null}, game.cam, t,{width:camW(),height:camH()});
 drawKiloA1(ctx,game,game.cam,t,camW(),camH());
 if(game.roomDef?.kiloChapter&&!game.roomDef?.composition){ctx.save();ctx.strokeStyle='#273329';ctx.lineWidth=2;for(const pl of game.platforms){if(pl.h>24||!visibleForRender(pl,game.cam,viewportW,viewportH))continue;const px=pl.x-game.cam.x,py=pl.y-game.cam.y;ctx.fillStyle='#e0c67f';ctx.fillRect(px,py,pl.w,5);ctx.strokeRect(px,py,pl.w,pl.h);}ctx.restore();}
 if(game.michiTrail)drawMichicornioPlatformTrim(ctx,game.platforms,game.cam,t,viewportW,game.reduceMotion||reduceMotion);
@@ -3478,7 +3493,8 @@ for (const e of game.enemies) {
   else if(e._yomiBoss){}
   else if(e._cuernoBoss){}
   else if(e.gauntletBoss){}
-  else if(e.miniBoss)drawGroveGuardianSignals(ctx,e,game.cam);else drawCampaignEnemy(ctx,e,game.cam);
+  else if(e._nacarBoss){} // Anemone owns its own body, telegraph and status panel.
+  else if(e._drummer)drawGroveGuardianSignals(ctx,e,game.cam);else drawCampaignEnemy(ctx,e,game.cam);
   ctx.restore();
 }
 // Lighting belongs to Michi’s chapter only; real enemies and terrain remain unchanged.
@@ -3651,6 +3667,7 @@ if (game._cuernoIntroT != null && game.player?.id === "cuerno") {
 }
 drawMinimap();
 drawWorld1Overlay(ctx,game,viewW,viewH);
+drawAnemoneStatus(ctx,game,viewW);
 drawAdventureGuide(ctx,game,viewW,viewH,Magic.status());
 if(game.roomDef?.world1){drawWorld1CollectHud(ctx,game,viewW,viewH,{badge:false});}
 if(game.boss?._fusionBoss&&!game.world1Boss&&!world1CineActive(game))drawFusionBossOverlay(ctx,game.boss,viewW,viewH);
@@ -3725,10 +3742,13 @@ drawHudPortrait(cv,p,t,{reduceMotion:game.reduceMotion||reduceMotion});
 
 function updateHUD() {
 const p = game.player; if (!p) return;
-const jumpHint=p.id==='cat'&&p.evo===1?'saltar · mantener: aletear':p.id==='cat'&&p.evo===4?'mantener: volar':'saltar';
+const ocean=!!game.roomDef?.nacarChapter;
+const jumpHint=ocean?'mantener: ascender':p.id==='cat'&&p.evo===1?'saltar · mantener: aletear':p.id==='cat'&&p.evo===4?'mantener: volar':'saltar';
 if(game._jumpHint!==jumpHint){
  game._jumpHint=jumpHint;const caption=document.getElementById('jump-control-caption');if(caption)caption.textContent=jumpHint;
- const touchJump=document.querySelector('.touch-btn.jump');if(touchJump){const label=jumpHint==='saltar'?'Saltar':p.evo===1?'Saltar; mantener para aletear':'Mantener para volar; soltar para planear';touchJump.setAttribute('aria-label',label);touchJump.title=label;}
+ const touchJump=document.querySelector('.touch-btn.jump');if(touchJump){const label=ocean?'Mantener para ascender':jumpHint==='saltar'?'Saltar':p.evo===1?'Saltar; mantener para aletear':'Mantener para volar; soltar para planear';touchJump.setAttribute('aria-label',label);touchJump.title=label;}
+ const touchDown=document.querySelector('#touch [data-k=s]');
+ if(touchDown){const label=ocean?'Mantener para sumergirse':'Bajar';touchDown.setAttribute('aria-label',label);touchDown.title=label;}
 }
 
 const kiloBossView=kiloGuardianPresentation(game);
@@ -4400,7 +4420,7 @@ companionActorState(){const a=game._evolutionAttacks?.guest;return a?{x:a.x,y:a.
 chispinChapterState(){return {gates:[0,1,2].map(i=>({state:chispinGateState(game,i),until:game.world1?.chispinSilenced?.[i]||0})),tick:game.world1?.tick,lastAbility:game._lastAbilityId};},
 stitchoChapterState(){return {move:game.player?._abilMove,carry:game.world1?.carry,railDone:!!game.secrets?.['w1-stitcho']?.includes('w1-stitcho-main-rail-v1'),stations:(game.world1?.stations||[]).map(s=>({id:s.id,done:s.done}))};},
 kiloAirState(){return {skyRings:(game.world1?.skyRings||[]).map(r=>({...r})),chimes:(game.world1?.airChimes||[]).map(c=>({...c})),effects:(game.kiloAbilityFx||[]).map(f=>({...f}))};},
-roomCast(){return game.enemies.map(e=>({kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,hp:e.hp,max:e.max,miniBoss:!!e.miniBoss,blockedNoticeTick:e._blockNoticeAt,damageWindowRemaining:e.damageWindowRemaining,guardian:e._drummer?{...e._drummer}:null,stitchoBoss:e._glitch?{...e._glitch}:null,chispinBoss:e._titan?{...e._titan}:null,chapterBoss:NEXT_CHAPTERS[e._growthChapter]?{...e[NEXT_CHAPTERS[e._growthChapter].state],hero:e._growthChapter}:null,nacarBoss:e._nacarBoss?{...e._nacarBoss}:null,michiBoss:e._astralCat?{...e._astralCat}:null,dragonBoss:e._dragonBoss?{...e._igneousDragon}:null,role:e.campaignRole||null,persona:e.roomPersona?.name||null}));},
+roomCast(){return game.enemies.map(e=>({kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,hp:e.hp,max:e.max,miniBoss:!!e.miniBoss,invuln:e.invuln||0,damageTakenScale:e.damageTakenScale,blockedNoticeTick:e._blockNoticeAt,damageWindowRemaining:e.damageWindowRemaining,guardian:e._drummer?{...e._drummer}:null,stitchoBoss:e._glitch?{...e._glitch}:null,chispinBoss:e._titan?{...e._titan}:null,chapterBoss:NEXT_CHAPTERS[e._growthChapter]?{...e[NEXT_CHAPTERS[e._growthChapter].state],hero:e._growthChapter}:null,nacarBoss:e._nacarBoss?{...e._nacarBoss}:null,michiBoss:e._astralCat?{...e._astralCat}:null,dragonBoss:e._dragonBoss?{...e._igneousDragon}:null,role:e.campaignRole||null,persona:e.roomPersona?.name||null}));},
  setUSurprise(on=true){if(game.player)game.player.uSurprise=!!on;},
  selectUPartner(hero,ally){storeUPartnerChoice(localStorage,hero,ally);if(game.player?.id===hero){switchUPartner(game.player,ally);game.player.uSurprise=false;}},
 foeBoxes() {

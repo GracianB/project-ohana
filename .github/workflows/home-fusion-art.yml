@@ -1,0 +1,40 @@
+name: HOME · FUSION character rigs
+
+on:
+  pull_request:
+    branches: [main, 'feat/home-fusion-ocean']
+    paths:
+      - 'characters/**'
+      - 'assets/photobooth/**'
+      - 'sw.js'
+      - 'tests/browser/home-fusion-art.mjs'
+      - '.github/workflows/home-fusion-art.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rigs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run release:check
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/home-fusion-art.mjs
+      - run: node tests/browser/home-cast.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-fusion-art
+          path: |
+            test-results/home/fusion-art
+            test-results/home/cast
+          if-no-files-found: warn
+          retention-days: 7

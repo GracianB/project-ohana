@@ -1,3 +1,27 @@
+ohana-835 · Candidato HOME: parciales acumulados por aro, comparación con la misma vuelta récord, persistencia compatible con tiempos antiguos y cancelación al tomar corrientes de transporte. Sin registros ficticios ni mezcla de parciales. Validación pendiente.
+
+ohana-834 · Candidato HOME: navegación con mando aislada por pantalla, diálogo y dispositivo; requiere soltar botones tras conexión y cambio de contexto, evita activar dos acciones simultáneas y excluye destinos bloqueados. Validación pendiente.
+
+ohana-833 · Candidato HOME: bitácora de mareas en el Atlas, con cinco perlas, ecos, rutas, récords, corrientes y refugios de la partida guardada; lectura sin modificar progresión. Pendiente de CI.
+
+ohana-832 · Candidato HOME: recupera la porción de ida y vuelta de Pizza, tres campos de remate temporizados y la línea de marcas de IA, conservando el remate P de IA y la caída lunar de Michi de main. Pruebas de combate añadidas; pendiente de CI.
+
+ohana-831 · Candidato HOME: previsión de aterrizaje de meteoros con cruce discreto de plataformas, indicador de alcance fijo y cuenta atrás visible, sin modificar daño ni trayectorias. Validación pendiente.
+
+ohana-830 · Candidato HOME: defensa submarina K de Nácar intercepta proyectiles hostiles dentro de su ola, con presupuesto por lanzamiento y exclusión online. Pruebas específicas añadidas, validación pendiente.
+
+ohana-829 · Candidato HOME COMPLETE (V824–V828): calibración basada en las 120 mediciones del navegador; regeneración completa de huellas desde el árbol Git, no sólo de los recursos editados. Pendiente de validación.
+
+ohana-828 · Candidato HOME: recalibración óptica de Nácar tras detectar F1 y F2 de igual altura; matriz completa de 120 mediciones y 120 estados de acción. Sin cambio de hitboxes o estadísticas. Pendiente de verificación real.
+
+ohana-827 · Candidato HOME FUSION COMBAT: recupera 60 emblemas vectoriales y 6.000 ajustes de animación para J/K/L/I/P, anclados al lanzamiento o movimiento real. Conserva U, reglas de daño, alcance y progresión de la línea principal. Validación pendiente.
+
+ohana-826 · Candidato HOME FUSION ART: incorpora los tres diseños V823 (Nácar, Yomi e IA) y sus retratos; conserva las señales de ataque específicas del motor principal. Sin cambio de estadísticas ni desbloqueos. Validación de arte e integración pendiente.
+
+ohana-825 · Candidato HOME FUSION: integra rutas, fauna, corrientes, pecio, persistencia y Anémona del preview V824 sobre la línea principal de guardianes y las correcciones HOME. No publicado; pruebas de integración pendientes.
+
+ohana-803 · Candidato HOME: doce voces con objetivos táctiles separados; sin cambio en reglas, arte de héroes o guardados. Validación de navegador y CI pendientes.
+
 ohana-802 · Paso entre el acuario de Michi y el fondo marino.
 
 ohana-801 · **12 personajes · 5 formas · 10 salas de campaña y un capítulo submarino adicional.**

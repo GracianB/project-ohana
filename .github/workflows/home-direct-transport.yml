@@ -1,0 +1,26 @@
+name: HOME · Direct transport acceptance
+on:
+  pull_request:
+    branches: [main, 'feat/home-v835-ocean-races']
+    paths:
+      - 'tests/browser/multiplayer-e2e.mjs'
+      - '.github/workflows/home-direct-transport.yml'
+      - 'multiplayer.js'
+      - 'systems/online-coop.js'
+      - 'systems/coop-v10*.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  direct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/multiplayer-e2e.mjs

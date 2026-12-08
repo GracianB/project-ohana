@@ -1,0 +1,47 @@
+name: HOME · Ocean race records
+on:
+  pull_request:
+    branches: [main, 'feat/home-v834-controller']
+    paths:
+      - 'systems/nacar-race.js'
+      - 'systems/nacar-chapter.js'
+      - 'systems/save.js'
+      - 'systems/ocean-journal.js'
+      - 'tests/nacar-race.test.js'
+      - 'tests/browser/v804-nacar-routes.mjs'
+      - '.github/workflows/home-ocean-races.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/nacar-race.test.js tests/nacar-discoveries.test.js tests/ocean-journal.test.js
+      - run: npm run release:check
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/v804-nacar-routes.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ocean-race-native
+          path: test-results/v804
+          if-no-files-found: warn
+          retention-days: 7

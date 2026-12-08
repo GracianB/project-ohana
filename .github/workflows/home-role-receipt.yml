@@ -1,0 +1,48 @@
+name: HOME · Camp receipt acceptance
+on:
+  pull_request:
+    branches: ['feat/home-v836-acceptance']
+    paths:
+      - 'systems/online-coop.js'
+      - 'systems/coop-role-v604.js'
+      - 'tests/adventure-roles-v604.test.js'
+      - 'tests/browser/v604-adventure-network.mjs'
+      - '.github/workflows/home-role-receipt.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/adventure-roles-v604.test.js tests/coop-world1-v604.test.js tests/v604-coop-travel-dialog.test.js tests/coop-reliable-retry.test.js
+      - run: npm run release:check
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/v604-adventure-network.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: camp-receipt-${{ matrix.replica }}
+          path: test-results/v604/
+          if-no-files-found: warn

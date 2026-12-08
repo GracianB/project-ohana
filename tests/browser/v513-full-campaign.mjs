@@ -88,7 +88,7 @@ try{
     continue;
    }
    const data=await page.evaluate(()=>({next:window.__OHANA_E2E.nextChapterState(),workshop:window.__OHANA_E2E.stitchoChapterState(),fryer:window.__OHANA_E2E.fryerAstralState(),pizza:window.__OHANA_E2E.pizzaChapterState()}));
-   const foes=await page.evaluate(()=>window.__OHANA_E2E.roomCast()),boss=foes.find(e=>e.chapterBoss||e.guardian||e.stitchoBoss||e.chispinBoss),b=boss&&(boss.chapterBoss||boss.guardian||boss.stitchoBoss||boss.chispinBoss);
+   const foes=await page.evaluate(()=>window.__OHANA_E2E.roomCast()),boss=hero==='cat'?foes.find(e=>e.michiBoss&&e.hp>0):foes.find(e=>e.chapterBoss||e.guardian||e.stitchoBoss||e.chispinBoss),b=boss&&(boss.michiBoss||boss.chapterBoss||boss.guardian||boss.stitchoBoss||boss.chispinBoss);
    const p=s.player,station=stations[s.world1.done];
    const michiDefeated=hero==='cat'&&!station
      ?(await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated)):false;
@@ -144,6 +144,9 @@ try{
      const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');
      const arrival=michiZoneAtArrival(michiRoom,michiPassage);
      target=needsBridge?bridge.x:michiPassage.toX;
+     if(!needsBridge&&Math.abs(center-target)<210&&foot<michiPassage.toFloor-100){
+      await release('w');await hold('s');s=await step(16);await release('s');continue;
+     }
      if(needsBridge&&Math.abs(center-target)<55&&Math.abs(foot-bridge.floor)<80){
       await press('e');s=await step(12);continue;
      }
@@ -189,19 +192,22 @@ try{
     const gate=[2860,4460,6260].find(x=>Math.abs(p.x+p.w/2-x)<230);
     if(gate!=null){await press('j');if(s.evo>=1&&p.x+p.w/2<gate&&Math.abs(p.x+p.w/2-gate)<125)await press('k');}
    }
-   const nearBoss=near&&(near.chapterBoss||near.guardian||near.stitchoBoss||near.chispinBoss);
+   const nearBoss=near&&(near.michiBoss||near.chapterBoss||near.guardian||near.stitchoBoss||near.chispinBoss);
    if(near&&(!nearBoss||b?.phase==='rest')){
     await press('h');await press('j');
     if(!node&&s.evo>=1&&i%18===0&&!['dragon','kilo','stitcho'].includes(hero)&&(hero!=='dino'&&hero!=='frita'||!station))await press('k');
     if(!node&&s.evo>=2&&i%12===0)await press('l');if(!node&&i%10===0)await press('u');
     if(!node&&s.evo>=3&&i%15===0)await press('i');if(!node&&s.evo===4&&s.finisherCharge>=100)await press('p');
    }
-   if(!station&&b?.phase==='warn'&&i%3===0)jump=true;
-   if(jump)await hold('w');
+   if(!station&&b?.phase==='warn'&&i%3===0&&(hero!=='cat'||b.attack===0))jump=true;
    const aboveMichiEcho=hero==='cat'&&node&&!michiPassage&&p.y+p.h/2<node.y-20&&Math.abs(dx)<180;
-   if(aboveMichiEcho||!node&&p.grounded&&p.y<1000&&hero!=='cat')await hold('s');else await release('s');
+   const aboveMichiBoss=hero==='cat'&&!station&&!michiPassage&&!michiDefeated&&michiBoss&&p.y+p.h/2<michiBoss.y+michiBoss.h/2-150;
+   const descendMichi=aboveMichiEcho||aboveMichiBoss;
+   if(descendMichi){jump=false;await release('w');}
+   if(jump)await hold('w');
+   if(descendMichi||!node&&p.grounded&&p.y<1000&&hero!=='cat')await hold('s');else await release('s');
    s=await step(node&&jump?16:Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);
-   await release('d');await release('a');if(aboveMichiEcho)await release('s');if(node&&hero==='kilo'){await release('w');await release('s');}if(jump){await release('w');s=await step(1);}
+   await release('d');await release('a');if(descendMichi)await release('s');if(node&&hero==='kilo'){await release('w');await release('s');}if(jump){await release('w');s=await step(1);}
    assert.equal(s.runtimeFaults,0,
      'First runtime exception '+JSON.stringify({hero,iteration:i,room:s.roomId,
        x:Math.round(s.player.x),evo:s.evo,phase:s.world1Cine,
@@ -307,6 +313,8 @@ try{
  await page.screenshot({path:'test-results/v600/campaign-return-selection.png'});
  // Starting a different hero must retain discoveries independently of the
  // last active-hero save, not merely within this one continuous page.
+ const earnedGuardian=await page.evaluate(async()=>{const {saveStore}=await import('/systems/save.js');return saveStore.read()?.clearedEncounters?.['w1-cat']?.includes('w1-cat-astral-v1')===true;});
+ assert.ok(earnedGuardian,'actual Michi guardian encounter must be recorded before revisits');
  for(const hero of order){
   await page.evaluate(hero=>{localStorage.removeItem('ohana-resume');window.__OHANA_E2E.startWorld1(hero);},hero);
   const revisit=await state(),expedition=await page.evaluate(()=>window.__OHANA_E2E.expeditionState());
@@ -315,6 +323,8 @@ try{
    assert.equal(revisit.world1.done,4,'all four earned instruments survive selecting another chapter');
    assert.equal(revisit.world1.sealed,true);assert.ok(revisit.world1Seals.includes('kilo'));
   }else assert.equal(expedition.done.length,3,hero+' discoveries survive chapter selection');
+  if(hero==='cat')assert.equal(await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated),true,'earned sanctuary guardian survives switching chapters');
+  assert.equal(await page.evaluate(async()=>{const {saveStore}=await import('/systems/save.js');return saveStore.read()?.clearedEncounters?.['w1-cat']?.includes('w1-cat-astral-v1')===true;}),true,'chapter selection must not erase the earned guardian record');
  }
  await page.context().storageState({path:'test-results/v600/earned-campaign-storage.json'});
  await fs.writeFile('test-results/v600/full-campaign.json',JSON.stringify({difficulty:'normal',journal,finalDeaths:deaths,phases:[...phases],films:[...filmsSeen],won:true,combatReport:s.combatReport,errors},null,2));

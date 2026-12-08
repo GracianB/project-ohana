@@ -183,7 +183,7 @@ jobs:
       - name: Cuerno V373 real runtime integration
         run: node tests/browser/cuerno-v373.mjs
 
-      - name: Ten hero U protection audit
+      - name: Twelve hero U protection audit
         run: node tests/browser/all-hero-u-protection.mjs
 
       - name: Michi personality and movement audit
@@ -213,7 +213,7 @@ jobs:
       - name: V314 · Pair-specific bond EXP, artwork and three resonance ranks
         run: node tests/browser/u-bonds-v314.mjs
 
-      - name: V315 · Ten companion acting styles and 1,350 true duets
+      - name: V315 · Twelve companion acting styles and 1,980 true duets
         run: node tests/browser/u-duet-direction-v315.mjs
 
       - name: Ten kinetic personalities (300 real Canvas scenes)
