@@ -23,7 +23,7 @@ const origin=`http://127.0.0.1:${server.address().port}`;
 const browserName=process.env.OHANA_TEST_BROWSER||"chromium";
 const hostCharacter=process.env.OHANA_TEST_HOST||"kilo";
 const guestCharacter=process.env.OHANA_TEST_GUEST||"cat";
-const selection=id=>{const hero=ROSTER.find(r=>r.id===id);if(!hero)throw Error("Unknown test hero "+id);return "Seleccionar a "+(id==="cat"?"Michi":hero.name);};
+const selection=id=>{if(!ROSTER.some(r=>r.id===id))throw Error("Unknown test hero "+id);return '#character-grid button[data-hero="'+id+'"]';};
 const lateIce=process.env.OHANA_TEST_LATE_ICE==="1";
 const browserType=browserName==="firefox"?firefox:chromium;
 // Two distinct browser contexts represent two simultaneously active devices,
@@ -43,6 +43,7 @@ const rtcHandler=createRtcConfigHandler({service,store:rtcStore,
  fetchImpl:async()=>({ok:true,json:async()=>({iceServers:[{...testIce,urls:[testIce.urls]}]})})});
 let host;
 let roomId;
+const lobbyTrace=[];
 let candidateSignals=0;
 const candidateSessions=new Set();
 
@@ -91,7 +92,9 @@ async function installFakeNetlify(context) {
       }
       let data;
       switch (body.action) {
-        case "create": data = host = await service.create(); roomId = data.roomId; break;
+        // This transport fixture intentionally exercises the legacy classic engine.
+        // Adventure and versus have separate real room-service acceptance tests.
+        case "create": data = host = await service.create("classic"); roomId = data.roomId; break;
         case "join": data = await service.join(body.roomId, body.identity); break;
         case "choose": data = await service.choose(body.roomId, body.identity, body.characterId); break;
         case "ready": data = await service.ready(body.roomId, body.identity, body.ready); break;
@@ -101,8 +104,11 @@ async function installFakeNetlify(context) {
         case "disconnect": data = await service.disconnect(body.roomId, body.identity); break;
         default: throw new RoomError("UNKNOWN_ACTION", "Acción desconocida.");
       }
+      if(["create","join","choose","ready"].includes(body.action))lobbyTrace.push({action:body.action,status:200,phase:data.phase,mode:data.mode,slots:data.players?.map(p=>({slot:p.slot,hero:p.characterId,ready:p.ready,you:p.isYou}))});
       await route.fulfill({ status: 200, headers: { "cache-control": "no-store", "content-type": "application/json" }, body: JSON.stringify({ data }) });
     } catch (error) {
+      lobbyTrace.push({action:"request-error",status:error.status||500,code:error.code||"TEST_ERROR"});
+      if(lobbyTrace.length>80)lobbyTrace.shift();
       await route.fulfill({ status: error.status || 500, headers: { "cache-control": "no-store", "content-type": "application/json" }, body: JSON.stringify({ error: { code: error.code || "TEST_ERROR", message: error.message } }) });
     }
   });
@@ -127,14 +133,24 @@ try {
   await hostPage.getByRole("button", { name: "Crear sala" }).click();
   await hostPage.waitForFunction(()=>/^[A-HJ-NP-Z2-9]{6}$/.test(document.querySelector("#room-code")?.textContent.trim()));
   roomId = (await hostPage.locator("#room-code").innerText()).trim();
-  await hostPage.getByRole("button", { name: selection(hostCharacter), exact: true }).click();
-  await hostPage.getByRole("button", { name: "Listo", exact: true }).click();
-
+  await hostPage.locator(selection(hostCharacter)).click();
+  await hostPage.locator("#confirm-character").click();
+  // Wait for the authoritative host readiness, not a local button animation.
+  await hostPage.waitForFunction(()=>[...document.querySelectorAll(".player-slot.ready b")].some(n=>/·\s*Tú/.test(n.textContent)));
   await guestPage.goto(origin+"/multiplayer.html?room="+encodeURIComponent(roomId));
-  await guestPage.waitForFunction(code=>document.getElementById("room-input")?.value===code,roomId);
-  await guestPage.getByRole("button", { name: "Unirse" }).click();
-  await guestPage.getByRole("button", { name: selection(guestCharacter), exact: true }).click();
-  await guestPage.getByRole("button", { name: "Listo", exact: true }).click();
+  await guestPage.waitForFunction(code=>document.body.dataset.lobbyReady==="true"&&document.getElementById("room-input")?.value===code,roomId);
+  const joined=guestPage.waitForResponse(response=>{
+   if(!response.url().endsWith("/.netlify/functions/game"))return false;
+   try{return response.request().postDataJSON().action==="join";}catch{return false;}
+  });
+  await guestPage.locator("#join-room").click();
+  const joinResponse=await joined;
+  const joinData=await joinResponse.json();
+  assert.ok(joinResponse.ok(),"Guest join rejected: "+String(joinData.error?.code||joinResponse.status()));
+  assert.equal(joinData.data.players.length,2,"Guest must join the same authoritative room");
+  assert.equal(joinData.data.players.find(p=>p.isYou)?.slot,1,"Guest must hold the second seat");
+  await guestPage.locator(selection(guestCharacter)).click();
+  await guestPage.locator("#confirm-character").click();
 
   await hostPage.waitForURL(/index\.html\?online=1/, { waitUntil:"domcontentloaded",timeout:15000 });
   await guestPage.waitForURL(/index\.html\?online=1/, { waitUntil:"domcontentloaded",timeout:15000 });
@@ -630,7 +646,20 @@ try {
   assert.deepEqual(errors, [], "las dos vistas deben renderizar sin errores");
   console.log(`PASS · ${browserName}: dos jugadores, movimiento WebRTC y recuperación${lateIce?" con ICE tardío ("+candidateSignals+" señales)":""}.`);
 } catch(error) {
+  const pages=contexts.flatMap(context=>context.pages());
+  const diagnostic=await Promise.all(pages.map(async page=>{
+   try{return await page.evaluate(()=>({
+    lobbyReady:document.body.dataset.lobbyReady,
+    entryError:document.getElementById("entry-error")?.textContent,
+    lobbyError:document.getElementById("lobby-error")?.textContent,
+    lobbyHidden:document.getElementById("lobby")?.hidden,
+    heroes:[...document.querySelectorAll("#character-grid button")].map(b=>({id:b.dataset.hero,disabled:b.disabled,label:b.getAttribute("aria-label")})),
+    slots:[...document.querySelectorAll(".player-slot")].map(n=>n.textContent),
+    onlineState:document.body.dataset.onlineState
+   }));}catch{return {unavailable:true};}
+  }));
   console.error("Multiplayer failed:",error);
+  console.error("LOBBY TRACE (no credentials)",JSON.stringify({lobbyTrace:lobbyTrace.slice(-80),diagnostic}));
   throw error;
 } finally {
   for (const context of contexts) await context.close();
