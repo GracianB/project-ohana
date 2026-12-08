@@ -1,7 +1,7 @@
 name: HOME · Direct transport acceptance
 on:
   pull_request:
-    branches: [main, 'feat/home-v835-ocean-races']
+    branches: [main, 'feat/home-v835-ocean-races', 'feat/home-v836-acceptance']
     paths:
       - 'tests/browser/multiplayer-e2e.mjs'
       - '.github/workflows/home-direct-transport.yml'
@@ -13,6 +13,11 @@ permissions:
   contents: read
 jobs:
   direct:
+    strategy:
+      fail-fast: false
+      matrix:
+        repetition: [1, 2]
+    name: Direct transport / run ${{ matrix.repetition }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
