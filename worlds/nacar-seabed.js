@@ -1,5 +1,5 @@
 import {drawOceanPassage} from './michi-adventure-art.js';
-import {pearlOpen,nacarDiscovered,nacarDiscoveryAvailable,nacarBossPattern,activeNacarRoute,nacarRouteAvailable,NACAR_ATTACK_NAMES,ANEMONE_ARENA,anemonePressure} from '../systems/nacar-chapter.js';
+import {nacarCoreOpen,pearlOpen,nacarDiscovered,nacarDiscoveryAvailable,nacarBossPattern,activeNacarRoute,nacarRouteAvailable,NACAR_ATTACK_NAMES,ANEMONE_ARENA,anemonePressure} from '../systems/nacar-chapter.js';
 import {drawSeaStar} from '../characters/art/nacar.js';
 const TAU=Math.PI*2,oval=(c,x,y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();};
 function drawGrotto(c,g,cam,t,W,H){
@@ -301,7 +301,7 @@ export function drawAnemoneStatus(c,g,width){
  const enemy=g.enemies.find(e=>e._nacarBoss?.active&&e.hp>0);
  if(!enemy)return;
  const b=enemy._nacarBoss,pressure=anemonePressure(enemy);
- const open=b.phase==='rest'&&enemy.damageWindowRemaining>0;
+ const open=nacarCoreOpen(enemy);
  if(!open&&!pressure&&b.phase!=='warn')return;
  const w=Math.min(254,width-28),x=(width-w)/2,y=width<620?164:105;
  const playerY=g.player.y+g.player.h/2;
@@ -351,7 +351,7 @@ export function drawNacarBoss(c,e,cam,t,reduced){
  const b=e._nacarBoss;
  if(!b)return;
  const x=e.x+e.w/2-cam.x,y=e.y+e.h/2-cam.y,clock=reduced?0:t;
- const vulnerable=b.phase==='rest'&&e.damageWindowRemaining>0;
+ const vulnerable=nacarCoreOpen(e);
  const [root,rim,tip,inner]=BOSS_PALETTES[Math.max(0,Math.min(2,(b.tier||1)-1))];
  c.save();
  c.translate(x,y);
