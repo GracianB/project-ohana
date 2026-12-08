@@ -1,3 +1,5 @@
+ohana-826 · Candidato HOME FUSION ART: incorpora los tres diseños V823 (Nácar, Yomi e IA) y sus retratos; conserva las señales de ataque específicas del motor principal. Sin cambio de estadísticas ni desbloqueos. Validación de arte e integración pendiente.
+
 ohana-825 · Candidato HOME FUSION: integra rutas, fauna, corrientes, pecio, persistencia y Anémona del preview V824 sobre la línea principal de guardianes y las correcciones HOME. No publicado; pruebas de integración pendientes.
 
 ohana-803 · Candidato HOME: doce voces con objetivos táctiles separados; sin cambio en reglas, arte de héroes o guardados. Validación de navegador y CI pendientes.

@@ -1,4 +1,4 @@
-const VERSION = "ohana-825";
+const VERSION = "ohana-826";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -26,6 +26,7 @@ const PRECACHE = [
   "./systems/intro-nacar-stage.js?v=" + VERSION,
   "./assets/photobooth/nacar.webp",
   "./assets/photobooth/ia.webp",
+  "./assets/photobooth/yomi.webp",
   "./characters/art/ia.js?v=" + VERSION,
   "./systems/nacar-chapter.js?v=" + VERSION,
   "./systems/nacar-room.js?v=" + VERSION,
@@ -551,6 +552,7 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "assets/photobooth/yomi.webp": "0e440f6d8867eac6e81982a1685aa6ba0f5d25f1",
   "engine/foes/nacar-fauna.js": "c48d95ae255ee3a5ffa4c2419a0769b692296ec7",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
   "assets/worlds/kilo-a1/corteza.webp": "0bd93fb68bc2e7ba6a2bd3719bc5aaffd22bc9de",
@@ -575,8 +577,8 @@ const PRECACHE_REVISIONS = {
   "assets/cinema/sala-de-espejos.webp": "7f8bd958f34b2cc90161a12dc90a1331472bf756",
   "assets/cinema/bahia-del-reencuentro.webp": "d36a07edb6b82094294d5b89c1cb22cbba66aae0",
   "systems/intro-nacar-stage.js": "1cb520e61ba13b8fe8edc48e92b6df54d24d4872",
-  "assets/photobooth/nacar.webp": "65987fb92f5e8f73e648bcd220c10d90e297a422",
-  "assets/photobooth/ia.webp": "6b70c310b42925cbf0a135a5bfff3e64a9000bf9",
+  "assets/photobooth/nacar.webp": "29f941a7b8fa9920f981bc7a651e11a29fe1e690",
+  "assets/photobooth/ia.webp": "7b89dab352d2547ded31d1d57af1efce0b3d5093",
   "characters/art/ia.js": "8bb3eca84e2336edbdc7d4e14cf077fb119bdf9c",
   "systems/nacar-chapter.js": "6c12746f97b6a9bd00ed97df9d91f473d105e8cf",
   "systems/nacar-room.js": "8324409a7576e1fe98df59ee03678f89a4bf8086",
@@ -584,8 +586,8 @@ const PRECACHE_REVISIONS = {
   "systems/michi-adventure.js": "1a78a910a2336e49990192260d48c149caf9159a",
   "worlds/michi-adventure-art.js": "1636aabb4493316763af546204ad067449d27e2f",
   "engine/foes/michi-sanctuary-fauna.js": "29f7d4f1e736410ca703e9198a242e1b46a86812",
-  "characters/art/nacar.js": "2255df52eb5e5342ebad832b2328a15105e0dc15",
-  "characters/art/yomi-lantern.js": "22fbdd14a637f7306d789865079ea55457389b3f",
+  "characters/art/nacar.js": "eafa5c2808f90b1dd3aba57227206b6e9d046f14",
+  "characters/art/yomi-lantern.js": "2807d3d3002aaebb75b798738de031bd645302d5",
   "systems/quimera-pressure.js": "d2f92470f86f55dedb289b76d6130128894b6cdc",
   "systems/quimera-telegraphs.js": "977db755af2b14f971068228d5ba800d0ed5f90d",
   "systems/quimera-energy.js": "c157cfc1379196e4d221809ba64c5974c41e7536",
@@ -841,7 +843,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "1b5d94a7e52141ef5687dca60d407bde17a94698",
+  "index.html": "4877ec2e75127384478a34840081cca875fcab52",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -886,8 +888,8 @@ const PRECACHE_REVISIONS = {
   "characters/art/pizza.js": "20ef6a9d3977a4d32286d26b5af977c04d2e768b",
   "characters/art/stitch.js": "e206932c142debd14a678e6476d380cb8b0616ae",
   "characters/art/stitcho.js": "cdc8f5ec3158c79ca9600bcd5b40dbd8b3e94cdc",
-  "characters/art/yomi.js": "099b6dcd9fb17d0e622c3252bd343b004b5e0222",
-  "characters/draw.js": "a1e034e31b8c9581f4e5a7ab922cfa60cb98f33f",
+  "characters/art/yomi.js": "2432ffd137c9580bd919d4ded55c7464e7dd3b1d",
+  "characters/draw.js": "1eb5492192f0bdc56b47c48e6094954a1ab37900",
   "characters/kinetic-stagecraft.js": "8c57247462c7ed4c1129196887e75369167bd764",
   "characters/evolution.js": "55274a90c17961806e8ace271b32854a32e0f759",
   "characters/costume.js": "ac0a620099244df844bee9cddac6c68149a0a960",
