@@ -1,6 +1,14 @@
 const VERSION = "ohana-835";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
+  "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
+  "./systems/quimera-observatory-battle.js?v=" + VERSION,
+  "./systems/quimera-observatory-records.js?v=" + VERSION,
+  "./systems/quimera-observatory-guide.js?v=" + VERSION,
+  "./systems/quimera-observatory-pad.js?v=" + VERSION,
+  "./systems/quimera-observatory-analysis.js?v=" + VERSION,
+  "./systems/quimera-observatory-circuits.js?v=" + VERSION,
+  "./systems/quimera-observatory-v638.js?v=" + VERSION,
   "./assets/worlds/kilo-a1/arroyo.webp",
   "./assets/worlds/kilo-a1/corteza.webp",
   "./assets/worlds/kilo-a1/dosel.webp",
@@ -555,6 +563,14 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "systems/quimera-observatory-battle-view.js": "ed89106e249533a49f28d8e9806f2676fd58840b",
+  "systems/quimera-observatory-battle.js": "fb1e8953dd6276ae615374e1f412baec3298704c",
+  "systems/quimera-observatory-records.js": "dac0f1183efb42b70ca17a47d5b8e09e8590840d",
+  "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
+  "systems/quimera-observatory-pad.js": "f591fa31dd92f14e784ffe8d572bd9a531b36f9f",
+  "systems/quimera-observatory-analysis.js": "25f8c9b7cc107a598592c0fe747e54ce62c59594",
+  "systems/quimera-observatory-circuits.js": "f628fdc4bac7548fa7cabc95ff27fe3aa0d124f4",
+  "systems/quimera-observatory-v638.js": "6a22958eea15473200bc369ff82a221d6a102665",
   "systems/nacar-race.js": "acb478d99ea1e876035813aab0e4b10a32a2bbea",
   "systems/ocean-journal.js": "ebbd22db1537a58a28edb07863e8d2b1e6d581c6",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
@@ -628,9 +644,9 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "c80e7db4e50154bb1b7d5cf36fc931c70fad54f9",
+  "systems/hoku-atlas.js": "a98767cb5c1943c44ce56d676e6edca3ea3e1d04",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
-  "hoku-atlas.css": "3e9fa00f3a94cfd9790167e58bed6625a14c8f1a",
+  "hoku-atlas.css": "e58ee0fbf659ed0de3d8eb4ec3e708972f5d187c",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -875,7 +891,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "dcb2b40908b3a7037523fe01f19755510cecd202",
+  "game.js": "dbf2383761b80caf455fdbd5a5d4df72f66c2bcd",
   "characters/art/_template.js": "3b988ab8c3f7b71c3b6cc83358acea551572e58f",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",
