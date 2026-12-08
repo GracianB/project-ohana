@@ -1,3 +1,5 @@
+ohana-825 · Candidato HOME FUSION: integra rutas, fauna, corrientes, pecio, persistencia y Anémona del preview V824 sobre la línea principal de guardianes y las correcciones HOME. No publicado; pruebas de integración pendientes.
+
 ohana-803 · Candidato HOME: doce voces con objetivos táctiles separados; sin cambio en reglas, arte de héroes o guardados. Validación de navegador y CI pendientes.
 
 ohana-802 · Paso entre el acuario de Michi y el fondo marino.
