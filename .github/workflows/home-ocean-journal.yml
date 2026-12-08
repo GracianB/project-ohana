@@ -1,0 +1,36 @@
+name: HOME · Ocean journal
+on:
+  pull_request:
+    branches: [main, 'feat/home-v824-complete']
+    paths:
+      - 'systems/ocean-journal.js'
+      - 'systems/hoku-atlas.js'
+      - 'hoku-atlas.css'
+      - 'tests/ocean-journal.test.js'
+      - 'tests/browser/home-ocean-journal.mjs'
+      - '.github/workflows/home-ocean-journal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  journal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/ocean-journal.test.js
+      - run: npm run release:check
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/home-ocean-journal.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ocean-journal
+          path: test-results/home/ocean-journal
+          if-no-files-found: warn
+          retention-days: 7
