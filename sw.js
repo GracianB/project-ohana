@@ -1,4 +1,4 @@
-const VERSION = "ohana-803";
+const VERSION = "ohana-825";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -34,6 +34,7 @@ const PRECACHE = [
   "./systems/michi-adventure.js?v=" + VERSION,
   "./worlds/michi-adventure-art.js?v=" + VERSION,
   "./engine/foes/michi-sanctuary-fauna.js?v=" + VERSION,
+  "./engine/foes/nacar-fauna.js?v=" + VERSION,
   "./characters/art/nacar.js?v=" + VERSION,
   "./characters/art/yomi-lantern.js?v=" + VERSION,
 
@@ -550,6 +551,7 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "engine/foes/nacar-fauna.js": "c48d95ae255ee3a5ffa4c2419a0769b692296ec7",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
   "assets/worlds/kilo-a1/corteza.webp": "0bd93fb68bc2e7ba6a2bd3719bc5aaffd22bc9de",
   "assets/worlds/kilo-a1/dosel.webp": "5f629a66bc5bbb4c07bb6eae887ff253e7712e20",
@@ -576,9 +578,9 @@ const PRECACHE_REVISIONS = {
   "assets/photobooth/nacar.webp": "65987fb92f5e8f73e648bcd220c10d90e297a422",
   "assets/photobooth/ia.webp": "6b70c310b42925cbf0a135a5bfff3e64a9000bf9",
   "characters/art/ia.js": "8bb3eca84e2336edbdc7d4e14cf077fb119bdf9c",
-  "systems/nacar-chapter.js": "9ede1f310b77f9c3e6964e3737e18f0db2d43e0e",
-  "systems/nacar-room.js": "42ded03f39ed9cde3b8c3b7d5d22c11d26cf9f0d",
-  "worlds/nacar-seabed.js": "73876f5f6676984c35a4ca4f05b78da4c7e39a8e",
+  "systems/nacar-chapter.js": "6c12746f97b6a9bd00ed97df9d91f473d105e8cf",
+  "systems/nacar-room.js": "8324409a7576e1fe98df59ee03678f89a4bf8086",
+  "worlds/nacar-seabed.js": "95ce17da1599b7f1d339d14d194e635f90010d5a",
   "systems/michi-adventure.js": "1a78a910a2336e49990192260d48c149caf9159a",
   "worlds/michi-adventure-art.js": "1636aabb4493316763af546204ad067449d27e2f",
   "engine/foes/michi-sanctuary-fauna.js": "29f7d4f1e736410ca703e9198a242e1b46a86812",
@@ -839,7 +841,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "b02d6769aacf24b7302ba1cd52e208621e689e82",
+  "index.html": "1b5d94a7e52141ef5687dca60d407bde17a94698",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -865,7 +867,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "e80a7974a50e4ba56cb9f2de3f1a86df63ec5284",
+  "game.js": "a99df3f168aba71f62f0027fe933e88afe922d7c",
   "characters/art/_template.js": "3b988ab8c3f7b71c3b6cc83358acea551572e58f",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",
@@ -899,7 +901,7 @@ const PRECACHE_REVISIONS = {
   "engine/boss-art.js": "c3e1c244e70cd95197aaffc173683961b373b899",
   "engine/clock.js": "106823291b4a2ee05eaab098704322207ef26e2e",
   "engine/collide.js": "297d1ffc91157d6126fc6f95624b909010f2e3d9",
-  "engine/enemies.js": "da6ac33b98f7e0c0837e67211182d47a913f2068",
+  "engine/enemies.js": "1ab58fd1d111de9f667e5b58defc7fc3fd241c04",
   "engine/foe-brain.js": "92da318a15a4b8de745f706584844550eebc714d",
   "engine/foe-rig.js": "4bd9f8a0d8125fa72c700226e7c38664ad65d8a9",
   "engine/foes/kilo-foes.js": "6f63d4cccead3d2d608330e36ee52e4de09df8a9",
@@ -1057,7 +1059,7 @@ const PRECACHE_REVISIONS = {
   "systems/rain.js": "02c82578fd89f44120a607b21138c6ca62fe2be2",
   "systems/runtime-state.js": "7848eaa377179a12c6aa7af522aebbf80f173ebf",
   "systems/runtime.js": "3451fd3e34141e3098a6fb7f9e74cbd4ab948ea7",
-  "systems/save.js": "9293653c4f330d6e6294438ce2b00d0e852d4e39",
+  "systems/save.js": "721b1dbb5c575a5aa113ccd9b5fa3893f6b4c39e",
   "systems/surprises.js": "9ac680c25713258f8e828eb396bf7f659ce390da",
   "systems/title-fx.js": "f394d4642051f290c2964e8c919fea24e2020242",
   "systems/title.js": "0316439f5f7b735b55fe0297b651620173c4fc68",
