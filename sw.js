@@ -1,4 +1,4 @@
-const VERSION = "ohana-835";
+const VERSION = "ohana-836";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -63,6 +63,7 @@ const PRECACHE = [
 
   "./worlds/michi-living-architecture.js?v=" + VERSION,
   "./systems/michi-sanctuary.js?v=" + VERSION,
+  "./systems/michi-memory-guide.js?v=" + VERSION,
   "./worlds/michi-sanctuary-art.js?v=" + VERSION,
   "./worlds/michi-living-backdrop.js?v=" + VERSION,
   "./worlds/michi-living-terrain.js?v=" + VERSION,
@@ -555,6 +556,7 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "systems/michi-memory-guide.js": "bbbd93a8538e8fb035546d45c5ada19d453f0fab",
   "systems/nacar-race.js": "acb478d99ea1e876035813aab0e4b10a32a2bbea",
   "systems/ocean-journal.js": "ebbd22db1537a58a28edb07863e8d2b1e6d581c6",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
@@ -613,7 +615,7 @@ const PRECACHE_REVISIONS = {
   "worlds/michi-memory-tree.js": "d8630e5a5dc8ac85e90b7660adc0b50dd1c99666",
   "worlds/michi-moth-guardian.js": "ee4233f1fd4c9e685dd7a5ad4036baba2c06975b",
   "worlds/michi-living-architecture.js": "a9cf3b1457bd35b168d018af3c374297035e8f0d",
-  "systems/michi-sanctuary.js": "46347e01bcbe8deeefe3292d24f6f5d64e8f0999",
+  "systems/michi-sanctuary.js": "823da89c1fb729f6b518a910a69b4d0e85355141",
   "worlds/michi-sanctuary-art.js": "4df82e489b8763c7d3080213e84c8f40e7f88269",
   "worlds/michi-living-backdrop.js": "f29e26f5d69c216b1d3d7bf5fd3860236a6fb930",
   "worlds/michi-living-terrain.js": "146ad3026a7ffcc33a6128ab4a725bab2eb3cf2a",
@@ -768,7 +770,7 @@ const PRECACHE_REVISIONS = {
   "systems/world1-select.js": "4ad3724a62405e216ea48d918eaf5380d3efbc07",
   "systems/theatre-stage.js": "7b40f52e5515069f19fe5af803c0724077da5319",
   "systems/world1-progress.js": "1daf43b8ca37353632f09080055c6f11093d8c5e",
-  "systems/world1-collect.js": "e8626a1a585a2783cff928bae69b70900ab740ca",
+  "systems/world1-collect.js": "8f797d501f457c7ec13a5d19272f8aacdfcbc90d",
   "systems/world1-boss.js": "4c1908d3c57a4b0820f714adf4a4680763d70243",
   "systems/fusion-boss.js": "132f9ca1869c60b2fb9d7dea8fba4b9bf0ebd89e",
   "systems/quimera-art.js": "7b2792362cdce1710d33f49756ee29108cd04991",
@@ -834,7 +836,7 @@ const PRECACHE_REVISIONS = {
   "systems/evo-cine/chispa-presentation.js": "3781241661873684d648d8063aa3e4a94dd251b1",
   "systems/evo-cine/presentation.js": "429a80699803c40e7383f2f1dece8bc86ba75f05",
   "worlds/scenic-backdrops.js": "61c27883173a7a5959f95ca710ac192ea6e7c5ae",
-  "play-interface.css": "8eb54e0a761c65895cb65f89f577e53b6ac1f663",
+  "play-interface.css": "dff903fb0eab32458a0dd1b5977660d63d8ad35a",
   "fonts.css": "45263fe112608bd327a1c37cc6dd34a61103a055",
   "assets/fonts/fredoka-latin.woff2": "8d290e33894ad1c8d3a525017642e13107c237aa",
   "assets/fonts/fredoka-latin-ext.woff2": "e16cd42416e0fabe1062233bc6d282758f3842a4",
@@ -849,7 +851,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "932b0d9bbd942d95694995b740debdcd848e386f",
+  "index.html": "28ac068b6b5cc7267d7ecd580a0260a9289fe16d",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",

@@ -1,3 +1,4 @@
+import {michiMemoryObjective} from './michi-memory-guide.js';
 import {authorMichiAdventure,passageVisible,updateMichiAdventure} from './michi-adventure.js';
 import {authorMichiGarden} from './michi-garden-design.js';
 import {interactMichiGarden,updateMichiGarden,nearestGardenInteraction,gardenInteractionPrompt} from './michi-garden-life.js';
@@ -59,6 +60,7 @@ export function updateMichiSanctuary(g){
 // Route advice uses the same directed passage graph as actual interactions.
 export function sanctuaryObjective(g){
  if(!isMichiSanctuary(g)||!g.world1)return null;
+ const memory=michiMemoryObjective(g);if(memory)return memory;
  const current=sanctuaryZone(g),target=g.world1.stations.find(s=>!s.done);
  const echo=g.roomDef.expedition?.nodes?.find(n=>!g.expedition?.done.includes(n.id));
  let goal=target?{x:target.x,y:target.y,label:target.name,action:target.lesson}:g.world1.sealed?{x:g.roomDef.michiSanctuary.passages.find(a=>a.exit).x,y:1074,label:'La barca de Cuerno',action:'Regresa junto al guardián · E / Usar para viajar al muelle'}:sanctuaryGuardianDefeated(g)?echo?{...echo,label:'Eco del hogar '+((g.expedition?.done.length||0)+1)+'/3',action:'Salta hacia el farol para escuchar a la familia'}:null:{x:8750,y:1134,label:'Polilla del Farol',action:'Observa el aviso. Ataca cuando abra el farol.'};

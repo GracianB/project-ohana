@@ -1,3 +1,4 @@
+import {michiGuideAvailable,michiMemoryRegions} from './michi-memory-guide.js';
 import {drawMichiMemory} from '../worlds/michi-adventure-art.js';
 import {MICHI_PAGES} from './michi-adventure.js';
 import {memoryBenefits,startMemoryCelebration,MEMORY_REWARDS} from './memory-rewards-v2.js';
@@ -138,6 +139,7 @@ export function enterWorld1Collect(g) {
   if (!g.world1Collect) loadWorld1Collect(g);
   g.world1CollectItems = hero ? world1CollectPlacements(g.roomDef || WORLD1_ROOMS[g.roomId]) : [];
   g.world1CollectHero = hero;
+  if(hero!=='cat'&&g.world1CollectUI)g.world1CollectUI.michiGuide=false;
   return g.world1CollectItems.length;
 }
 
@@ -156,6 +158,7 @@ export function takeWorld1Item(g, id) {
   g.fx?.emit?.(num(p?.x) + num(p?.w) / 2, num(p?.y), {color:th.color,count:g.reduceMotion?2:5,size:2,life:18,up:1});
   if (a.found.length === 1) g.nums?.add?.(num(p?.x), num(p?.y) - 20, "PRIMER RECUERDO · ÁLBUM 1/100", th.color, false);
   if (pageDone(a, page)) { ui.toast = { t: 0, max: 150, text: `Página ${page + 1} completa · ${pageTitle(g,page)}`, color: th.color }; g.onWorld1Beat?.("album-page", hero, page); if (p) p.health = Math.min(num(p.maxHealth, p.health), num(p.health) + 10); }
+  if(a.found.length===ALBUM_SIZE&&g.world1CollectUI)g.world1CollectUI.michiGuide=false;
   if (a.found.length === ALBUM_SIZE && !a.relic) { a.relic = true; ui.toast = { t: 0, max: 240, text: `¡Álbum completo! Reliquia: ${th.relic}`, color: "#fff1b5", big: true }; g.onWorld1Beat?.("album-relic", hero); startMemoryCelebration(g,hero); }
   if([25,50].includes(a.found.length)){ui.toast={t:0,max:180,text:a.found.length===25?'BRÚJULA · Los recuerdos aparecen en tu mapa':'IMÁN · Recoges recuerdos desde más lejos',color:th.color};g.onWorld1Beat?.('album-unlock',hero,a.found.length);}
   persist(g); g.save?.();
@@ -192,7 +195,9 @@ export function syncWorld1Album(g, doc = globalThis.document) {
   const open = !!(g.running && g.world1CollectHero && g.world1CollectUI?.open);
   if(root.classList.contains("open") !== open)root.classList.toggle("open",open);
   if(!open)return;
-  const view = world1AlbumView(g), key = [view.hero,view.page,world1AlbumFor(g,view.hero).found.join(","),view.relic].join(":");
+  const view = world1AlbumView(g), regions=view.hero==='cat'?michiMemoryRegions(g):[];
+  const canGuide=michiGuideAvailable(g), guiding=!!g.world1CollectUI?.michiGuide;
+  const key = [view.hero,view.page,world1AlbumFor(g,view.hero).found.join(","),view.relic,canGuide,guiding,regions.map(r=>r.id+':'+r.unlocked).join(',')].join(":");
   if(root.dataset.view === key)return;root.dataset.view = key;
   root.querySelector("h2").textContent = view.title;
   root.querySelector(".album-count").textContent = `${view.count}/100 recuerdos · colección opcional`;
@@ -202,12 +207,42 @@ export function syncWorld1Album(g, doc = globalThis.document) {
   let replay=root.querySelector('[data-memory-replay]');
   if(!replay){replay=doc.createElement('button');replay.type='button';replay.dataset.memoryReplay='true';replay.textContent='Ver mi celebración';root.querySelector('.album-reward').after(replay);replay.onclick=()=>{toggleWorld1Album(g,false);startMemoryCelebration(g,g.world1CollectHero,true);};}
   replay.hidden=!view.relic;
+  let compass=root.querySelector('.album-michi-compass');
+  if(!compass){
+    compass=doc.createElement('section');compass.className='album-michi-compass';
+    compass.setAttribute('aria-label','Brújula de recuerdos de Michi');
+    const heading=doc.createElement('h3');heading.textContent='Explora el santuario';
+    const intro=doc.createElement('p');intro.className='album-compass-help';
+    const rows=doc.createElement('div');rows.className='album-compass-regions';
+    const button=doc.createElement('button');button.type='button';button.className='album-compass-toggle';
+    button.onclick=()=>{
+      if(!michiGuideAvailable(g))return;
+      g.world1CollectUI.michiGuide=!g.world1CollectUI.michiGuide;
+      toggleWorld1Album(g,false);
+    };
+    compass.append(heading,intro,rows,button);root.querySelector('.album-purpose').after(compass);
+  }
+  compass.hidden=view.hero!=='cat';
+  if(view.hero==='cat'){
+    compass.querySelector('.album-compass-help').textContent=view.count===100?'Todos los recuerdos están en casa.':canGuide?'Elige la brújula para seguir los caminos reales. No cambia tu progreso.':'Recupera el sello y 25 recuerdos para activar la brújula.';
+    const rows=compass.querySelector('.album-compass-regions');
+    rows.replaceChildren(...regions.map(r=>{
+      const row=doc.createElement('div');row.className='album-compass-region';
+      const title=doc.createElement('span');title.textContent=r.label;
+      const count=doc.createElement('strong');count.textContent=r.found+'/'+r.total;
+      const progress=doc.createElement('progress');progress.max=r.total;progress.value=r.found;progress.setAttribute('aria-label',r.label+' · '+r.found+' de '+r.total);
+      row.append(title,count,progress);return row;
+    }));
+    const button=compass.querySelector('.album-compass-toggle');button.hidden=!canGuide;
+    button.textContent=guiding?'Desactivar brújula de recuerdos':'Guiarme al siguiente recuerdo';
+    button.setAttribute('aria-pressed',String(guiding));
+  }
   const grid=root.querySelector("ol");
   grid.replaceChildren(...view.cards.map(card=>{
     const li=doc.createElement("li");li.className=card.found?"found":"pending";
     li.textContent=card.found?(card.label||"✦ " + (card.id+1)):"?";if(card.label)li.classList.add("story-fragment");
-    if(card.story)li.title=card.story;
-    li.setAttribute("aria-label",(card.story||MEMORY_PICKUPS[view.hero].name) + " " + (card.id+1) + (card.found?" conseguido":" pendiente"));return li;
+    if(card.found&&card.story)li.title=card.story;
+    li.setAttribute("aria-label",(card.found&&card.story||MEMORY_PICKUPS[view.hero].name) + " " + (card.id+1) + (card.found?" conseguido":" pendiente"));return li;
   }));
 }
 
