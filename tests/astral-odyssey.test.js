@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {ASTRAL_MISSIONS,ASTRAL_PATHS,astralMission,astralSatisfied,astralProgress,createAstralExpedition,createAstralGuide,astralInput} from '../systems/astral-odyssey.js';
+import {ASTRAL_MISSIONS,ASTRAL_PATHS,astralMission,astralSatisfied,astralProgress,createAstralExpedition,createAstralGuide,astralInput,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT} from '../systems/astral-odyssey.js';
 import {createBattleLab,advanceBattleLab,battleSnapshot} from '../systems/quimera-observatory-battle.js';
 const guide=id=>{const g=createAstralGuide(id);let r;do{r=g.step(600);}while(!r.done);return r;};
 test('ten missions, three independent paths and one final convergence form a closed DAG',()=>{
@@ -32,4 +32,28 @@ test('aborted, wrong, unfinished and foreign attempts cannot award stars',()=>{
  assert.equal(e.status('tide-1').attempts,1);assert.equal(e.summary().completed,0);
  const g=createAstralGuide('tide-1');assert.throws(()=>g.step(601),RangeError);g.cancel();assert.equal(g.step().cancelled,true);
  assert.throws(()=>astralInput(64),RangeError);
+});
+
+test('passport reconstructs real receipts, preserves current stars and rejects invalid imports atomically',()=>{
+ const e=createAstralExpedition(),p=guide('tide-1'),run=e.begin('tide-1');
+ for(const mask of p.masks){advanceBattleLab(run,astralInput(mask));e.observe(run);}
+ const data=JSON.stringify(e.passport()),v=createAstralPassportVerifier(data);let r;
+ do{r=v.step(7);}while(!r.done);
+ const restored=createAstralExpedition();assert.equal(restored.restoreVerified(r.token),1);
+ assert.equal(restored.status('tide-1').receipt.origin,'passport');assert.equal(restored.status('tide-1').attempts,0);
+ assert.equal(restored.available('tide-2'),true);assert.equal(restored.available('zenith'),false);
+ assert.equal(restored.restoreVerified(r.token),0);assert.deepEqual(restored.passport(),e.passport());
+ assert.throws(()=>restored.restoreVerified({count:1}),/no verificado/);
+ const active=restored.begin('tide-2');assert.throws(()=>restored.restoreVerified(r.token),/activo/);restored.abandon();
+ for(const bad of [
+  {v:2,engine:'astral-v900-1',missions:[]},
+  {v:1,engine:'astral-v900-1',missions:[{id:'zenith',masks:[0]}]},
+  {v:1,engine:'astral-v900-1',missions:[{id:'tide-1',masks:[64]}]},
+  {v:1,engine:'astral-v900-1',missions:[{id:'tide-1',masks:[0]}]},
+  {v:1,engine:'astral-v900-1',missions:[{id:'tide-1',masks:[...p.masks,0]}]}
+ ]){
+  assert.throws(()=>{const q=createAstralPassportVerifier(JSON.stringify(bad));let z;do{z=q.step(600);}while(!z.done);});
+ }
+ assert.throws(()=>createAstralPassportVerifier(' '.repeat(ASTRAL_PASSPORT_LIMIT+1)),RangeError);
+ assert.equal(restored.summary().completed,1);assert.equal(restored.status('tide-1').receipt.origin,'passport');
 });

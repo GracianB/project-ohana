@@ -1,8 +1,8 @@
-import {ASTRAL_PATHS,ASTRAL_MISSIONS,astralMission,astralProgress} from './astral-odyssey.js';
-export function mountAstralMap(root,expedition,{onSelect,onGuide}={}){
- const doc=root.ownerDocument;let selected=null,busy=false;
+import {ASTRAL_PATHS,ASTRAL_MISSIONS,astralMission,astralProgress,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT} from './astral-odyssey.js';
+export function mountAstralMap(root,expedition,{onSelect,onGuide,onImportBusy}={}){
+ const doc=root.ownerDocument,win=doc.defaultView;let selected=null,busy=false,importing=false,disposed=false,verifier=null,raf=0;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- root.innerHTML='<header class="astral-mast"><span>V900 · ASTRAL ODYSSEY</span><strong>La familia de las estrellas</strong><p>Tres caminos, una constelación. El progreso de esta expedición dura mientras mantienes abierta la página.</p><progress max="10" value="0" aria-label="Misiones cumplidas"></progress><output aria-live="polite"></output></header><div class="astral-paths"></div><div class="astral-final"></div><div class="astral-selection"></div><div class="astral-actions"><button type="button" data-astral-free>Volver a batalla libre</button><button type="button" data-astral-guide>Ver una demostración táctica</button></div><p class="astral-note" role="status"></p>';
+ root.innerHTML='<header class="astral-mast"><span>V900 · ASTRAL ODYSSEY</span><strong>La familia de las estrellas</strong><p>Tres caminos, una constelación. El progreso dura durante esta sesión. El pasaporte permite conservarlo en un archivo local.</p><progress max="10" value="0" aria-label="Misiones cumplidas"></progress><output aria-live="polite"></output></header><div class="astral-paths"></div><div class="astral-final"></div><div class="astral-selection"></div><div class="astral-actions"><button type="button" data-astral-free>Volver a batalla libre</button><button type="button" data-astral-guide>Ver una demostración táctica</button></div><p class="astral-note" role="status"></p><details class="astral-passport"><summary>Pasaporte de la constelación</summary><p>Guarda únicamente las entradas de tus misiones cumplidas. La importación reconstruye cada recibo antes de incorporarlo; no modifica la campaña.</p><div class="astral-actions"><button type="button" data-astral-export>Guardar pasaporte</button><label class="astral-file-label">Restaurar pasaporte<input type="file" accept=".json,application/json" data-astral-import></label></div><p data-astral-file-status role="status"></p></details>';
  const $=s=>root.querySelector(s),note=$('.astral-note');
  function button(m){
   const state=expedition.status(m.id),b=el('button','astral-node');
@@ -23,9 +23,10 @@ export function mountAstralMap(root,expedition,{onSelect,onGuide}={}){
   const m=astralMission(selected),panel=$('.astral-selection');panel.replaceChildren();
   if(m){
    const status=expedition.status(m.id);panel.append(el('strong','',m.name),el('p','',m.subtitle));
-   const list=el('ul','');for(const g of m.goals)list.append(el('li','',g.label+' · '+g.target));panel.append(list,el('small','',status.attempts+' intentos de expedición · '+(status.completed?'recibo ganado en '+(status.receipt.ticks/60).toFixed(1)+' s':'sin recibo todavía')));
+   const list=el('ul','');for(const g of m.goals)list.append(el('li','',g.label+' · '+g.target));panel.append(list,el('small','',status.attempts+' intentos de expedición · '+(status.completed?(status.receipt.origin==='passport'?'recibo restaurado en ':'recibo ganado en ')+(status.receipt.ticks/60).toFixed(1)+' s':'sin recibo todavía')));
   }else panel.append(el('p','','Selecciona una estrella disponible para preparar su misión.'));
   $('[data-astral-free]').disabled=busy||!selected;$('[data-astral-guide]').disabled=busy||!selected;
+  $('[data-astral-export]').disabled=busy||!s.completed;$('[data-astral-import]').disabled=busy;
   if(focus){const next=[...root.querySelectorAll('[data-mission]')].find(b=>b.dataset.mission===focus);if(next&&!next.disabled)next.focus({preventScroll:true});}
  }
  function choose(id,notify=true){
@@ -36,9 +37,34 @@ export function mountAstralMap(root,expedition,{onSelect,onGuide}={}){
   if(b.dataset.mission)choose(b.dataset.mission);
   else if(b.hasAttribute('data-astral-free'))choose(null);
   else if(b.hasAttribute('data-astral-guide'))onGuide?.(selected);
+  else if(b.hasAttribute('data-astral-export')){
+   const url=win.URL.createObjectURL(new win.Blob([JSON.stringify(expedition.passport())],{type:'application/json'}));
+   const a=el('a');a.href=url;a.download='ohana-astral-passport.json';doc.body.append(a);a.click();a.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),2000);
+   $('[data-astral-file-status]').textContent='Pasaporte preparado · '+expedition.summary().completed+' misiones.';
+  }
  };
- root.addEventListener('click',click);render();
- return {choose,selected:()=>selected,busy(value){busy=!!value;render();},refresh:render,note(value){note.textContent=value;},destroy(){root.removeEventListener('click',click);}};
+ const file=$('[data-astral-import]'),fileStatus=$('[data-astral-file-status]');
+ const done=text=>{if(disposed)return;importing=false;busy=false;verifier=null;file.value='';fileStatus.textContent=text;onImportBusy?.(false);render();};
+ const change=async()=>{
+  const selectedFile=file.files?.[0];if(!selectedFile||busy||disposed)return;
+  importing=true;busy=true;onImportBusy?.(true);render();fileStatus.textContent='Verificando el pasaporte…';
+  try{
+   if(selectedFile.size>ASTRAL_PASSPORT_LIMIT)throw Error('Pasaporte demasiado grande.');
+   const json=await selectedFile.text();if(disposed)return;
+   verifier=createAstralPassportVerifier(json);
+   const batch=()=>{
+    raf=0;if(disposed||!importing)return;
+    try{
+     const r=verifier.step(360);
+     if(!r.done){fileStatus.textContent='Reconstruyendo '+r.processed+'/'+r.total+' entradas…';raf=win.requestAnimationFrame(batch);return;}
+     const added=expedition.restoreVerified(r.token);done('Pasaporte verificado · '+added+' nuevas estrellas restauradas. Las anteriores se conservan.');
+    }catch(error){done('Pasaporte rechazado · '+error.message);}
+   };
+   raf=win.requestAnimationFrame(batch);
+  }catch(error){done('Pasaporte rechazado · '+error.message);}
+ };
+ root.addEventListener('click',click);file.addEventListener('change',change);render();
+ return {choose,selected:()=>selected,busy(value){busy=!!value||importing;render();},refresh:render,note(value){note.textContent=value;},destroy(){disposed=true;verifier?.cancel();win.cancelAnimationFrame(raf);root.removeEventListener('click',click);file.removeEventListener('change',change);}};
 }
 export function renderAstralGoals(root,mission,run,mode){
  root.hidden=!mission;if(!mission)return;

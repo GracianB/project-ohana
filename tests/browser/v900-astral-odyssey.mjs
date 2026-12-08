@@ -37,8 +37,10 @@ try{
    await p.keyboard.down(dir);
    try{await p.waitForFunction(()=>document.querySelector('#battle-prism').textContent.startsWith('E ·'),null,{timeout:15000});}
    finally{await p.keyboard.up(dir);}
+   // A real short key press is latched until the next simulation tick.
    await p.keyboard.press('e');
-   await p.waitForFunction(()=>document.querySelector('#battle-intent').textContent.startsWith('Contrato cumplido'),null,{timeout:10000});
+   try{await p.waitForFunction(()=>document.querySelector('#battle-intent').textContent.startsWith('Contrato cumplido'),null,{timeout:10000});}
+   catch(error){await p.screenshot({path:out+'/prism-input-failure.png'});console.log('PRISM INPUT DIAGNOSTIC',await p.locator('#battle-intent').innerText(),await p.locator('#battle-prism').innerText(),await p.locator('#battle-stats').innerText());throw error;}
    assert.equal(await progress(),1);assert.equal(await node('tide-1').getAttribute('data-complete'),'true');assert.equal(await node('tide-2').isDisabled(),false);
    assert.equal(await node('zenith').isDisabled(),true);
    await p.screenshot({path:out+'/earned-star.png'});
@@ -46,6 +48,18 @@ try{
    assert.equal(await progress(),1);assert.equal(await node('tide-3').isDisabled(),true);
    await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});
    await p.locator('.atlas-astral').click();assert.equal(await progress(),1,'session expedition survives closing the dialog');
+   await map.locator('.astral-passport summary').click();const download=p.waitForEvent('download');await map.locator('[data-astral-export]').click();
+   const passport=await download;await passport.saveAs(out+'/earned-passport.json');
+   const saved=JSON.parse(await fs.readFile(out+'/earned-passport.json','utf8'));assert.deepEqual(saved.missions.map(m=>m.id),['tide-1']);
+   await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});await p.reload();
+   await p.locator('.atlas-welcome .oi-enter').click();await p.locator('.atlas-astral').click();assert.equal(await progress(),0);
+   await map.locator('.astral-passport summary').click();
+   await map.locator('[data-astral-import]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({v:1,engine:'astral-v900-1',missions:[{id:'zenith',masks:[0]}]}))});
+   await p.waitForFunction(()=>document.querySelector('[data-astral-file-status]').textContent.includes('rechazado'));assert.equal(await progress(),0);
+   await map.locator('[data-astral-import]').setInputFiles(out+'/earned-passport.json');
+   await p.waitForFunction(()=>document.querySelector('[data-astral-file-status]').textContent.includes('verificado'));
+   assert.equal(await progress(),1);assert.equal(await node('tide-2').isDisabled(),false);assert.equal(await node('zenith').isDisabled(),true);
+   await p.screenshot({path:out+'/restored-passport.png'});
   }else{
    await p.locator('#battle-start').click();
    const b=p.locator('[data-battle="right"]');await b.scrollIntoViewIfNeeded();const box=await b.boundingBox(),cdp=await ctx.newCDPSession(p);

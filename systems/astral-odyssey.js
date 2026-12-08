@@ -1,6 +1,6 @@
 // V900 · ASTRAL ODYSSEY. Independent session expedition over the original
 // four-phase battle simulation. No writes to campaign, profile or localStorage.
-import {createBattleLab,advanceBattleLab,battleSnapshot} from './quimera-observatory-battle.js';
+import {createBattleLab,advanceBattleLab,battleSnapshot,BATTLE_LIMIT} from './quimera-observatory-battle.js';
 import {QUIMERA_ANCHORS} from './quimera-arena.js';
 import {WORLD1_FLOOR as F} from './world1-rooms.js';
 const goal=(metric,target,label)=>Object.freeze({metric,target,label});
@@ -23,6 +23,8 @@ export const ASTRAL_MISSIONS=Object.freeze([
  define('zenith','final','Cénit de los tres cielos','Los tres caminos se reúnen. Vence a Quimera con vida de Explorador.',['aurora-3','tide-3','ember-3'],'normal',638,[goal('victory',1,'Victoria real')])
 ]);
 const missions=new Map(ASTRAL_MISSIONS.map(m=>[m.id,m]));
+const verifiedPassports=new WeakMap();
+export const ASTRAL_PASSPORT_LIMIT=600000;
 export const astralMission=id=>missions.get(id)||null;
 export function astralMetrics(run){
  const s=battleSnapshot(run);
@@ -36,7 +38,7 @@ export function astralSatisfied(mission,run){
  return !!mission&&run.difficulty===mission.difficulty&&run.seed===mission.seed&&run.game.player.health>0&&astralProgress(mission,run).every(g=>g.done);
 }
 export function createAstralExpedition(){
- const receipts=new Map(),attempts=new Map();let active=null;
+ const receipts=new Map(),attempts=new Map(),tapes=new Map();let active=null;
  const available=id=>{const m=missions.get(id);return !!m&&m.requires.every(key=>receipts.has(key));};
  return {
   available,
@@ -53,8 +55,20 @@ export function createAstralExpedition(){
    active=null;
    const s=battleSnapshot(run),old=receipts.get(m.id);
    if(old)return Object.freeze({id:m.id,new:false,receipt:old});
-   const receipt=Object.freeze({id:m.id,ticks:s.ticks,health:s.health,damage:s.bossMax-s.bossHP,hits:s.hits,accuracy:s.accuracy,metrics:Object.freeze(astralMetrics(run))});
-   receipts.set(m.id,receipt);return Object.freeze({id:m.id,new:true,receipt});
+   const receipt=Object.freeze({id:m.id,origin:'live',ticks:s.ticks,health:s.health,damage:s.bossMax-s.bossHP,hits:s.hits,accuracy:s.accuracy,metrics:Object.freeze(astralMetrics(run))});
+   receipts.set(m.id,receipt);tapes.set(m.id,Object.freeze([...run.inputs]));return Object.freeze({id:m.id,new:true,receipt});
+  },
+  passport(){return Object.freeze({v:1,engine:'astral-v900-1',missions:Object.freeze(ASTRAL_MISSIONS.filter(m=>tapes.has(m.id)).map(m=>Object.freeze({id:m.id,masks:tapes.get(m.id)})))});},
+  restoreVerified(token){
+   if(active)throw Error('Termina el intento activo antes de importar.');
+   const proof=verifiedPassports.get(token);if(!proof)throw Error('Pasaporte no verificado.');
+   let added=0;
+   for(const {id,masks,receipt} of proof){
+    if(receipts.has(id))continue;
+    if(!available(id))throw Error('Dependencia de pasaporte inválida.');
+    receipts.set(id,Object.freeze({...receipt,origin:'passport'}));tapes.set(id,masks);added++;
+   }
+   return added;
   },
   status(id){return Object.freeze({id,available:available(id),completed:receipts.has(id),attempts:attempts.get(id)||0,receipt:receipts.get(id)||null});},
   summary(){return Object.freeze({completed:receipts.size,total:ASTRAL_MISSIONS.length,zenith:receipts.has('zenith'),paths:Object.freeze(ASTRAL_PATHS.map(p=>Object.freeze({id:p.id,completed:ASTRAL_MISSIONS.filter(m=>m.path===p.id&&receipts.has(m.id)).length,total:3}))) });}
@@ -113,4 +127,41 @@ export function createAstralGuide(id,{reduceMotion=false}={}){
 export function astralInput(mask){
  if(!Number.isInteger(mask)||mask<0||mask>63)throw RangeError('Invalid astral input');
  return {left:!!(mask&1),right:!!(mask&2),jump:!!(mask&4),attack:!!(mask&8),interact:!!(mask&16),drop:!!(mask&32)};
+}
+
+// Import is bounded, versioned and all-or-nothing. The only accepted
+// restoration token is created after replaying every contract in order.
+// This is local integrity checking, not anti-cheat or an authenticated record.
+export function createAstralPassportVerifier(json){
+ if(typeof json!=='string'||json.length>ASTRAL_PASSPORT_LIMIT)throw RangeError('Pasaporte demasiado grande.');
+ const raw=JSON.parse(json);
+ if(raw?.v!==1||raw.engine!=='astral-v900-1'||!Array.isArray(raw.missions)||raw.missions.length>ASTRAL_MISSIONS.length)throw Error('Formato de pasaporte incompatible.');
+ const list=[],seen=new Set();let order=-1;
+ for(const entry of raw.missions){
+  const m=missions.get(entry?.id),position=ASTRAL_MISSIONS.indexOf(m);
+  if(!m||position<=order||!m.requires.every(id=>seen.has(id))||!Array.isArray(entry.masks)||!entry.masks.length||entry.masks.length>BATTLE_LIMIT||
+     Array.from(entry.masks).some(v=>!Number.isInteger(v)||v<0||v>63))throw Error('Misión o entradas de pasaporte inválidas.');
+  order=position;seen.add(m.id);list.push({id:m.id,masks:Object.freeze([...entry.masks])});
+ }
+ const staging=createAstralExpedition(),proof=[];let index=0,run=null,cancelled=false,token=null;
+ const total=list.reduce((n,v)=>n+v.masks.length,0);let processed=0;
+ return {
+  cancel(){cancelled=true;},
+  step(budget=360){
+   if(!Number.isInteger(budget)||budget<1||budget>600)throw RangeError('Passport budget');
+   if(cancelled)return {done:true,cancelled:true};
+   if(token)return {done:true,token,processed,total};
+   while(budget-->0&&index<list.length){
+    const row=list[index];if(!run)run=staging.begin(row.id);
+    advanceBattleLab(run,astralInput(row.masks[run.ticks]));processed++;
+    const receipt=staging.observe(run);
+    if(receipt){
+     if(run.ticks!==row.masks.length)throw Error('Entradas posteriores al recibo de '+row.id);
+     proof.push(Object.freeze({...row,receipt:receipt.receipt}));index++;run=null;
+    }else if(run.outcome||run.ticks>=row.masks.length)throw Error('No se cumple el contrato '+row.id);
+   }
+   if(index===list.length){token=Object.freeze({count:proof.length});verifiedPassports.set(token,Object.freeze([...proof]));return {done:true,token,processed,total};}
+   return {done:false,processed,total};
+  }
+ };
 }

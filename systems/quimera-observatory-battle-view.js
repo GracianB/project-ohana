@@ -121,13 +121,14 @@ export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralEx
  $('difficulty').value='normal';
  for(const v of PRACTICE_VARIANTS){const o=doc.createElement('option');o.value=String(v.seed);o.textContent=v.name;$('seed').append(o);}
  $('seed').value='638';
- const keys=new Set(),held=new Map(),buttonKeys=new Set(),cleanup=[];
+ const keys=new Set(),held=new Map(),buttonKeys=new Set(),edgeKeys=new Set(),cleanup=[];
+ const latch=k=>{if(['jump','attack','interact','drop'].includes(k))edgeKeys.add(k);};
  let run=null,tape=null,playback=null,raf=0,last=0,acc=0,running=false,disposed=false,pad=null,status='',review=null,reviewFrame=0,reviewReady=false,branchTick=null,originalTape=null,originalSnapshot=null,mode='free',guide=null,guideFrame=0,demoMasks=null,reviewScene=null;
  const astral=mountAstralMap($('astral-map'),expedition,{onSelect:id=>{
   const m=astralMission(id);if(m){$('difficulty').value=m.difficulty;$('seed').value=String(m.seed);}prepare();
- },onGuide:prepareGuide});
+ },onGuide:prepareGuide,onImportBusy:value=>{$('start').disabled=value;$('replay').disabled=value||!originalTape;lockSettings(value);}});
  const on=(t,e,f,opts)=>{t.addEventListener(e,f,opts);cleanup.push(()=>t.removeEventListener(e,f,opts));};
- const clear=()=>{keys.clear();held.clear();buttonKeys.clear();pad=null;};
+ const clear=()=>{keys.clear();held.clear();buttonKeys.clear();edgeKeys.clear();pad=null;};
  const active=v=>{running=v;dialog.dataset.practiceActive=String(v);};
  const cancelReview=()=>{win.cancelAnimationFrame(reviewFrame);reviewFrame=0;review=null;reviewReady=false;reviewScene=null;};
  const cancelGuide=()=>{guide?.cancel();guide=null;win.cancelAnimationFrame(guideFrame);guideFrame=0;demoMasks=null;};
@@ -201,7 +202,7 @@ export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralEx
   const i=battlePadIntent(current,pad);pad=i.state;return i;
  }
  function input(i){
-  const all=new Set([...keys,...held.values(),...buttonKeys]);
+  const all=new Set([...keys,...held.values(),...buttonKeys,...edgeKeys]);edgeKeys.clear();
   return Object.fromEntries(['left','right','jump','attack','interact','drop'].map(k=>[k,all.has(k)||!!i[k]]));
  }
  function loop(now){
@@ -237,7 +238,7 @@ export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralEx
   $('debrief').hidden=true;$('comparison').hidden=true;$('replay').disabled=!originalTape;$('start').textContent=astral.selected()?'Jugar misión':'Iniciar batalla';render();message('Preparado · Núcleo abierto al iniciar.');
  }
  function launch(){
-  active(true);lockSettings(true);astral.busy(true);$('debrief').hidden=true;$('comparison').hidden=true;$('pause').disabled=false;$('finish').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});render();raf=win.requestAnimationFrame(loop);
+  active(true);lockSettings(true);astral.busy(true);$('debrief').hidden=true;$('comparison').hidden=true;$('pause').disabled=false;$('finish').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});if(mode==='mission'||mode==='demo')canvas.scrollIntoView({block:'center',behavior:'instant'});render();raf=win.requestAnimationFrame(loop);
  }
  function start(recording=null){
   halt();cancelReview();cancelGuide();expedition.abandon();branchTick=null;setOrigin();playback=recording;
@@ -280,14 +281,14 @@ export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralEx
  on($('fork'),'click',fork);
  on($('lessons'),'click',event=>{const b=event.target.closest('button[data-scenario]');if(!b||running||!run.outcome)return;onPractice?.({scenario:b.dataset.scenario,seed:Number(b.dataset.seed),fromBattle:true});});
  const keyMap={a:'left',d:'right',w:'jump',' ':'jump',j:'attack',e:'interact',s:'drop',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'drop'};
- on(canvas,'keydown',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();e.stopPropagation();keys.add(k);}});
+ on(canvas,'keydown',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();e.stopPropagation();if(running&&!e.repeat)latch(k);keys.add(k);}});
  on(canvas,'keyup',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();keys.delete(k);}});
- on(canvas,'blur',()=>keys.clear());
+ on(canvas,'blur',()=>{keys.clear();edgeKeys.clear();});
  for(const b of root.querySelectorAll('[data-battle]')){
   const k=b.dataset.battle,release=e=>held.delete(e.pointerId);
-  on(b,'pointerdown',e=>{if(!running)return;e.preventDefault();held.set(e.pointerId,k);b.setPointerCapture?.(e.pointerId);});
+  on(b,'pointerdown',e=>{if(!running)return;e.preventDefault();latch(k);held.set(e.pointerId,k);b.setPointerCapture?.(e.pointerId);});
   for(const e of ['pointerup','pointercancel','lostpointercapture'])on(b,e,release);
-  on(b,'keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();buttonKeys.add(k);}});
+  on(b,'keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)latch(k);buttonKeys.add(k);}});
   on(b,'keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();buttonKeys.delete(k);}});
   on(b,'blur',()=>buttonKeys.delete(k));
  }
