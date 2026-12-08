@@ -1,6 +1,7 @@
 const VERSION = "ohana-835";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
+  "./systems/quimera-observatory-v638.js?v=" + VERSION,
   "./assets/worlds/kilo-a1/arroyo.webp",
   "./assets/worlds/kilo-a1/corteza.webp",
   "./assets/worlds/kilo-a1/dosel.webp",
@@ -555,6 +556,7 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "systems/quimera-observatory-v638.js": "979eb790ac7aff8d271af722d59ea4dca78d1879",
   "systems/nacar-race.js": "acb478d99ea1e876035813aab0e4b10a32a2bbea",
   "systems/ocean-journal.js": "ebbd22db1537a58a28edb07863e8d2b1e6d581c6",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
@@ -628,9 +630,9 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "c80e7db4e50154bb1b7d5cf36fc931c70fad54f9",
+  "systems/hoku-atlas.js": "538950ec93f5260a02453ad3e6afd2644bc49f14",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
-  "hoku-atlas.css": "3e9fa00f3a94cfd9790167e58bed6625a14c8f1a",
+  "hoku-atlas.css": "7a9db6c6d0d008737379b96728315e95424a091a",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",

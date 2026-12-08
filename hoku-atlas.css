@@ -486,3 +486,23 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 .ocean-journal-section li span{color:#b4e6d9;text-align:right;font-size:12px}
 .ocean-journal-section li small{grid-column:1/-1;color:#c1d9d9;font-size:12px;line-height:1.5}
 @media(max-width:480px){.ocean-journal-section li{grid-template-columns:1fr}.ocean-journal-section li span{text-align:left}}
+
+/* V638 REBORN · responsive, isolated practice chamber. */
+#hoku-atlas .atlas-observatory{margin:12px 0 0;width:100%;min-height:44px;text-align:left;color:#f7d8a1}
+#hoku-atlas .observatory-dialog{width:min(930px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;scrollbar-width:thin}
+#atlas-observatory-content{display:grid;gap:10px;min-width:0;color:#e3efed;font-size:14px}
+#atlas-observatory-content p{margin:0;line-height:1.45}
+.observatory-intro,.observatory-help{color:#c3d6dc;font-size:13px}
+#atlas-observatory-content label{font-weight:600;color:#f6dfa9}
+#observatory-scenario{width:100%;min-width:0;min-height:44px;border:1px solid #6b9baf;border-radius:8px;background:#152f45;color:#fff4dc;padding:8px;font:inherit}
+#observatory-tip{color:#f3d9a8}
+.observatory-stats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;color:#bde8df;font-variant-numeric:tabular-nums}
+#observatory-canvas{display:block;width:100%;height:auto;max-height:42dvh;object-fit:contain;background:#101a37;border:1px solid #63828f;border-radius:10px;box-sizing:border-box;touch-action:none}
+#observatory-status{min-height:2.9em;color:#e9dfbc}
+.observatory-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.observatory-controls button{min-height:44px;min-width:0;padding:7px 4px;color:#e6f4f1;background:#17394d;border:1px solid #6e9aab;border-radius:9px;font:600 13px sans-serif;touch-action:none;overflow-wrap:anywhere}
+.observatory-controls button:disabled{opacity:.5}
+.observatory-controls button:active{background:#356779}
+#observatory-start{background:#30675e;color:#fff}
+#atlas-observatory-content :focus-visible{outline:2px solid #fff0b0;outline-offset:2px}
+@media(max-width:480px){#hoku-atlas .observatory-dialog{padding:14px}#hoku-atlas .observatory-dialog h2{font-size:23px;margin-bottom:12px}#atlas-observatory-content{gap:7px;font-size:12px}.observatory-controls button{font-size:12px}.observatory-help{font-size:11px}}

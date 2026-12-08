@@ -1,0 +1,159 @@
+// V638 REBORN · isolated rehearsal of the production Quimera encounter.
+// Never imports saves, campaign progression, rewards, networking or the live game.
+// Movement is deliberately a simplified training avatar, not a hero's full kit.
+import {createFusionBoss,updateFusionBoss,updateFusionProjectilesOnly,drawFusionBoss,drawFusionAttackTelegraphs,FUSION_ATTACKS,FUSION_PHASE_ATTACKS,FUSION_SPECIALS} from './fusion-boss.js';
+import {ATTACK_CARDS,world1BossFilterDamage,createWorld1BossDirector,updateWorld1BossDirector} from './world1-boss.js';
+import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from './world1-rooms.js';
+
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const ratios=[0,.95,.6,.35,.1];
+const specialTips={eco:'No permanezcas bajo las marcas de los meteoritos.',erupcion:'Salta el barrido bajo; permanece abajo durante el alto.',rota:'Salta los ecos bajos y deja que los altos pasen por encima.'};
+export const REHEARSAL_SCENARIOS=Object.freeze([
+ ...Object.entries(FUSION_PHASE_ATTACKS).flatMap(([phase,ids])=>ids.map(attack=>Object.freeze({id:phase+'-'+attack,phase:Number(phase),attack,name:FUSION_ATTACKS[attack].name,tip:ATTACK_CARDS[attack]}))),
+ ...Object.entries(FUSION_SPECIALS).map(([phase,s])=>Object.freeze({id:'special-'+phase,phase:Number(phase),special:s.id,name:s.name,tip:specialTips[s.id]}))
+]);
+export const REHEARSAL_LIMIT=900;
+
+export function createRehearsal(id,{seed=638,reduceMotion=false}={}){
+ const scenario=REHEARSAL_SCENARIOS.find(s=>s.id===id);
+ if(!scenario)throw new RangeError('Unknown Quimera rehearsal: '+id);
+ const boss=createFusionBoss(seed);
+ const phase=scenario.special?scenario.phase-1:scenario.phase;
+ boss.phase=phase;boss.hp=Math.floor(boss.max*ratios[scenario.phase]);
+ const b=boss._fusion;
+ b.mode='rest';b.rest=1;b.restMax=1;
+ if(scenario.attack){b.deck=[scenario.attack];b.deckPhase=phase;}
+ const player={x:boss.x-420,y:F-48,w:32,h:48,vx:0,vy:0,grounded:true,health:100,maxHealth:100};
+ const game={boss,player,reduceMotion:!!reduceMotion,world1Boss:createWorld1BossDirector(boss)};
+ const run={scenario,game,ticks:0,hits:0,damage:0,sources:{},started:false,finished:false,timedOut:false,jumpHeld:false};
+ // Start the authentic warning or phase special immediately, before the
+ // learner moves. No enemy reinforcements: this is one isolated pattern.
+ advanceRehearsal(run,{});
+ return run;
+}
+export function advanceRehearsal(run,input={}){
+ if(run.finished)return run;
+ const g=run.game,p=g.player,e=g.boss,b=e._fusion;
+ const direction=Number(!!input.right)-Number(!!input.left);
+ p.vx=direction*7;
+ if(input.jump&&!run.jumpHeld&&p.grounded){p.vy=-12.8;p.grounded=false;}
+ run.jumpHeld=!!input.jump;
+ p.x=clamp(p.x+p.vx,A.left+8,A.right-p.w-8);
+ if(!p.grounded){p.vy+=.42;p.y+=p.vy;if(p.y+p.h>=F){p.y=F-p.h;p.vy=0;p.grounded=true;}}
+ const hurt=(amount,source)=>{
+  const accepted=world1BossFilterDamage(g,amount);
+  if(!accepted)return;
+  run.hits++;run.damage+=accepted;
+  const key=String(source||'Quimera');run.sources[key]=(run.sources[key]||0)+1;
+ };
+ run.ticks++;
+ // Once the selected pattern has ended, let real projectiles finish instead
+ // of allowing the boss to draw a second attack from its production deck.
+ if(run.started&&b.mode==='rest')updateFusionProjectilesOnly(e,g,hurt);
+ else updateFusionBoss(e,g,{hurtPlayer:hurt});
+ updateWorld1BossDirector(g);
+ if(b.mode!=='rest')run.started=true;
+ if(run.started&&b.mode==='rest'&&b.shots.length===0)run.finished=true;
+ if(run.ticks>=REHEARSAL_LIMIT&&!run.finished){run.finished=true;run.timedOut=true;}
+ return run;
+}
+export function rehearsalSnapshot(run){
+ const b=run.game.boss._fusion;
+ return {id:run.scenario.id,phase:run.game.boss.phase,mode:b.mode,attack:b.attack,special:b.special?.id||null,ticks:run.ticks,hits:run.hits,damage:run.damage,finished:run.finished,timedOut:run.timedOut,clean:run.finished&&!run.timedOut&&run.hits===0,shots:b.shots.length};
+}
+export function paintRehearsal(ctx,run,width,height){
+ const {game:g,ticks:t}=run,e=g.boss,p=g.player,b=e._fusion;
+ const scale=Math.min(width/1550,height/620),worldW=width/scale,worldH=height/scale;
+ const center=(p.x+p.w/2+e.x+e.w/2)/2;
+ const cam={x:clamp(center-worldW/2,A.left,A.right-worldW),y:F-worldH+50};
+ ctx.save();ctx.clearRect(0,0,width,height);
+ const sky=ctx.createLinearGradient(0,0,0,height);sky.addColorStop(0,'#101a37');sky.addColorStop(1,'#294c61');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+ ctx.scale(scale,scale);
+ // World-anchored stars and pillars are deliberately static in reduced motion.
+ for(let i=0;i<36;i++){const x=A.left+i*143-cam.x,y=45+(i*137)%330;ctx.fillStyle=i%3?'#a6c8d14d':'#f6d69d';ctx.fillRect(x,y,2,2);}
+ const floor=F-cam.y;ctx.fillStyle='#192e46';ctx.fillRect(0,floor,worldW,worldH-floor);
+ ctx.fillStyle='#9dc4ce';ctx.fillRect(0,floor,worldW,3);
+ for(let x=Math.floor(cam.x/100)*100;x<cam.x+worldW;x+=100){ctx.fillStyle='#395467';ctx.fillRect(x-cam.x,floor+5,1,25);}
+ if(b.mode==='warn')drawFusionAttackTelegraphs(ctx,e,cam,t,g.reduceMotion);
+ drawFusionBoss(ctx,e,cam,t,g.reduceMotion);
+ const x=p.x+p.w/2-cam.x,y=p.y+p.h/2-cam.y;
+ ctx.fillStyle='#85dfcc';ctx.strokeStyle='#e7fff3';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-p.w/2,y-p.h/2,p.w,p.h,8);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#20384c';ctx.fillRect(x-8,y-6,5,7);ctx.fillRect(x+3,y-6,5,7);
+ ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(x,y-33,5,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+
+export function mountQuimeraObservatory(root,dialog){
+ const doc=root.ownerDocument,win=doc.defaultView;
+ root.innerHTML=`
+ <p class="observatory-intro">Aprende las señales de la Quimera sin arriesgar tu partida. Practicas con un avatar sencillo; los ataques, avisos y colisiones son los del jefe real. No se conceden recompensas ni desbloqueos.</p>
+ <label for="observatory-scenario">Simulación · posibles detalles de la batalla final</label>
+ <select id="observatory-scenario"></select>
+ <p id="observatory-tip"></p>
+ <div class="observatory-stats"><span id="observatory-progress">0 de 29 practicados</span><span id="observatory-score">0 impactos · 0,0 s</span></div>
+ <canvas id="observatory-canvas" width="960" height="390" tabindex="0" aria-label="Arena de entrenamiento. Flechas izquierda y derecha para moverte, espacio para saltar."></canvas>
+ <p id="observatory-status" role="status" aria-live="polite">Elige un ataque e inicia el ensayo.</p>
+ <div class="observatory-controls" aria-label="Controles de entrenamiento">
+  <button type="button" data-move="left" aria-label="Mover a la izquierda">←</button>
+  <button type="button" data-move="jump" aria-label="Saltar">↑ Saltar</button>
+  <button type="button" data-move="right" aria-label="Mover a la derecha">→</button>
+  <button type="button" id="observatory-start">Iniciar ensayo</button>
+  <button type="button" id="observatory-pause" disabled>Pausa</button>
+  <button type="button" id="observatory-next">Siguiente ataque</button>
+ </div>
+ <p class="observatory-help">Teclado: A/D o flechas; W, ↑ o espacio para saltar. Mantén pulsados los controles táctiles para desplazarte. Las marcas de esta sesión desaparecen al cerrar.</p>`;
+ const $=id=>root.querySelector('#observatory-'+id),select=$('scenario'),canvas=$('canvas'),ctx=canvas.getContext('2d');
+ const reduced=!!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const results=new Map(),held=new Set(),keys=new Set(),pointerInputs=new Map();
+ let frame=0,last=0,acc=0,run=null,running=false,disposed=false,lastStatus='';
+ const on=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);return()=>target.removeEventListener(type,fn,opts);};
+ const cleanup=[];
+ for(const phase of [1,2,3,4,'special']){
+  const group=doc.createElement('optgroup');group.label=phase==='special'?'Movimientos especiales':'Fase '+phase;
+  for(const s of REHEARSAL_SCENARIOS.filter(s=>phase==='special'?s.special:!s.special&&s.phase===phase)){
+   const option=doc.createElement('option');option.value=s.id;option.textContent=(s.special?'Fase '+s.phase+' · ':'')+s.name;group.append(option);
+  }select.append(group);
+ }
+ const status=text=>{if(lastStatus!==text){$('status').textContent=text;lastStatus=text;}};
+ const clear=()=>{held.clear();keys.clear();pointerInputs.clear();};
+ const stop=()=>{running=false;win.cancelAnimationFrame(frame);frame=0;last=0;acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';};
+ const inputs=()=>({left:held.has('left')||keys.has('left'),right:held.has('right')||keys.has('right'),jump:held.has('jump')||keys.has('jump')});
+ const refresh=()=>{
+  const snap=rehearsalSnapshot(run);
+  $('score').textContent=snap.hits+' impactos · '+(snap.ticks/60).toFixed(1).replace('.',',')+' s';
+  const clean=[...results.values()].filter(Boolean).length;
+  $('progress').textContent=results.size+' de '+REHEARSAL_SCENARIOS.length+' practicados · '+clean+' sin impactos';
+  paintRehearsal(ctx,run,canvas.width,canvas.height);
+  if(snap.finished){
+   if(!snap.timedOut)results.set(snap.id,!!results.get(snap.id)||snap.clean);
+   status(snap.timedOut?'Ensayo interrumpido. Reinicia.':snap.clean?'¡Impecable! Has esquivado el patrón completo.':'Ensayo completado · '+snap.hits+' impactos. Puedes repetir.');
+   $('progress').textContent=results.size+' de '+REHEARSAL_SCENARIOS.length+' practicados · '+[...results.values()].filter(Boolean).length+' sin impactos';
+  }else if(running)status(snap.mode==='warn'?'Aviso · '+run.scenario.tip:snap.mode==='special'?'Especial · '+run.scenario.tip:snap.mode==='rest'?'Últimos proyectiles · sigue atento.':'Ataque activo · esquiva.');
+ };
+ const prepare=()=>{stop();run=createRehearsal(select.value,{reduceMotion:reduced});$('tip').textContent=run.scenario.tip;$('start').textContent='Iniciar ensayo';refresh();status('Preparado · '+run.scenario.name);};
+ const loop=now=>{
+  if(!running||disposed||!dialog.open)return;
+  if(!last)last=now;
+  acc+=Math.min(100,Math.max(0,now-last));last=now;
+  let steps=0;while(acc>=1000/60&&steps++<6&&!run.finished){advanceRehearsal(run,inputs());acc-=1000/60;}
+  refresh();
+  if(run.finished){stop();$('start').textContent='Repetir ensayo';return;}
+  frame=win.requestAnimationFrame(loop);
+ };
+ const begin=()=>{if(disposed)return;stop();run=createRehearsal(select.value,{reduceMotion:reduced});running=true;$('start').textContent='Reiniciar';$('pause').disabled=false;canvas.focus({preventScroll:true});refresh();frame=win.requestAnimationFrame(loop);};
+ const pause=()=>{if(!run||run.finished)return;if(running){running=false;win.cancelAnimationFrame(frame);frame=0;clear();last=0;acc=0;$('pause').textContent='Continuar';status('Ensayo en pausa.');}else{running=true;last=0;acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});frame=win.requestAnimationFrame(loop);}};
+ cleanup.push(on(select,'change',prepare),on($('start'),'click',begin),on($('pause'),'click',pause),on($('next'),'click',()=>{select.selectedIndex=(select.selectedIndex+1)%select.options.length;prepare();}));
+ const keyMap={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump'};
+ cleanup.push(on(canvas,'keydown',e=>{const k=keyMap[e.key];if(k){e.preventDefault();e.stopPropagation();keys.add(k);}}),on(canvas,'keyup',e=>{const k=keyMap[e.key];if(k){e.preventDefault();keys.delete(k);}}),on(canvas,'blur',()=>keys.clear()));
+ for(const button of root.querySelectorAll('[data-move]')){
+  const move=button.dataset.move;
+  const release=e=>{pointerInputs.delete(e.pointerId);if(![...pointerInputs.values()].includes(move))held.delete(move);};
+  cleanup.push(on(button,'pointerdown',e=>{if(!running)return;e.preventDefault();pointerInputs.set(e.pointerId,move);held.add(move);button.setPointerCapture?.(e.pointerId);}),on(button,'pointerup',release),on(button,'pointercancel',release),on(button,'lostpointercapture',release),
+   on(button,'keydown',e=>{if((e.key===' '||e.key==='Enter')&&running){e.preventDefault();held.add(move);}}),on(button,'keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();held.delete(move);}}),on(button,'blur',()=>held.delete(move)));
+ }
+ cleanup.push(on(win,'blur',()=>{clear();if(running)pause();}),on(doc,'visibilitychange',()=>{if(doc.hidden&&running)pause();}));
+ const destroy=()=>{if(disposed)return;stop();disposed=true;for(const fn of cleanup)fn();};
+ cleanup.push(on(dialog,'close',destroy,{once:true}));
+ select.value=REHEARSAL_SCENARIOS[0].id;prepare();
+ return destroy;
+}

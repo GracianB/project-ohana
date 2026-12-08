@@ -1,4 +1,5 @@
 import {paintOceanJournal} from './ocean-journal.js';
+import {mountQuimeraObservatory} from './quimera-observatory-v638.js';
 import {ROSTER} from '../characters/roster.js';
 import {drawFamilyActor,drawFramedFamilyActor} from './family-actor.js';
 import {saveStore,canonId} from './save.js';
@@ -512,6 +513,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
           <p id="atlas-form-name"></p>
         </details>
         <button type="button" class="atlas-setting atlas-ocean-journal" data-atlas-dialog="ocean-journal" hidden>Bitácora de mareas · descubrimientos y marcas</button>
+        <button type="button" class="atlas-setting atlas-observatory" data-atlas-dialog="observatory">✦ Observatorio de Quimera · ensayos sin riesgo</button>
         <p id="atlas-feedback" role="status" aria-live="polite"></p>
       </section>
     </div>
@@ -525,6 +527,12 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
       <p class="atlas-eyebrow">NÁCAR · CUADERNO DE EXPLORACIÓN</p>
       <h2 id="ocean-journal-title">Bitácora de mareas</h2>
       <div id="atlas-ocean-journal-content"></div>
+    </dialog>
+    <dialog class="atlas-dialog observatory-dialog" id="atlas-observatory-dialog" aria-labelledby="observatory-title">
+      <button type="button" class="atlas-dialog-close" aria-label="Cerrar observatorio">×</button>
+      <p class="atlas-eyebrow">OHANA · V638 REBORN</p>
+      <h2 id="observatory-title">Observatorio del eclipse</h2>
+      <div id="atlas-observatory-content"></div>
     </dialog>
     <dialog class="atlas-dialog" id="atlas-online-dialog">
       <button type="button" class="atlas-dialog-close" aria-label="Cerrar multijugador">×</button>
@@ -595,7 +603,8 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   host.querySelector('.atlas-back').onclick=()=>step?move(step-1):onHome?.();host.querySelector('.atlas-home').onclick=()=>onHome?.();
   $('atlas-destinations').onclick=e=>{const button=e.target.closest('[data-atlas-room]');if(!button)return;if(button.getAttribute('aria-disabled')==='true'){$('atlas-feedback').textContent='El Corazón se abre al recuperar los diez sellos.';return;}room=button.dataset.atlasRoom;const owner=cards().find(c=>c.room===room)?.hero;if(owner&&owner!==hero&&!(hero==='ia'&&room==='w1-yomi')){hero=owner;form=0;select?.(hero);}update();};
   $('atlas-forms').onclick=e=>{const b=e.target.closest('[data-atlas-form]');if(!b||b.disabled)return;form=Number(b.dataset.atlasForm);update();};
-  for(const b of host.querySelectorAll('[data-atlas-dialog]'))b.onclick=()=>{const dialog=$('atlas-'+b.dataset.atlasDialog+'-dialog');if(b.dataset.atlasDialog==='ocean-journal')paintOceanJournal($('atlas-ocean-journal-content'),saveStore.read());dialog.showModal();};
+  let destroyObservatory=null;
+  for(const b of host.querySelectorAll('[data-atlas-dialog]'))b.onclick=()=>{const dialog=$('atlas-'+b.dataset.atlasDialog+'-dialog');if(b.dataset.atlasDialog==='ocean-journal')paintOceanJournal($('atlas-ocean-journal-content'),saveStore.read());if(b.dataset.atlasDialog==='observatory'){destroyObservatory?.();destroyObservatory=mountQuimeraObservatory($('atlas-observatory-content'),dialog);}dialog.showModal();};
   for(const b of host.querySelectorAll('.atlas-dialog-close'))b.onclick=()=>b.closest('dialog').close();
   host.querySelector('[data-atlas-action="album"]').onclick=()=>doc.getElementById('btn-festival-title')?.click();
   $('atlas-memory').onclick=()=>{$('atlas-settings-dialog').close();doc.getElementById('btn-family-memory')?.click();};
@@ -622,5 +631,5 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   },true);
   const stop=animate($('atlas-stage'),(c,w,h,t)=>{drawAtlasSky(c,w,h,t,hero,form);const cv=$('atlas-stage');cv.dataset.paintedHero=hero;cv.dataset.paintedForm=String(form);},()=>menuPaintAllowedInDocument(doc));
   const observer=new MutationObserver(()=>{if(menuPaintAllowedInDocument(doc))update();});observer.observe(doc.body,{attributes:true,attributeFilter:['class']});update();
-  return{choose,destroy(){stop();observer.disconnect();removeEventListener('ohana-title-hero',external);removeEventListener('ohana-atlas-open',open);removeEventListener('ohana-atlas-continue',resume);host.remove();}};
+  return{choose,destroy(){destroyObservatory?.();stop();observer.disconnect();removeEventListener('ohana-title-hero',external);removeEventListener('ohana-atlas-open',open);removeEventListener('ohana-atlas-continue',resume);host.remove();}};
 }

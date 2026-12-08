@@ -1,0 +1,11 @@
+# V638 REBORN · Observatorio del eclipse
+
+An independent candidate based on HOME PR #517, not a downgrade of the cache version or a production release.
+
+- 26 authored phase/attack pairs and 3 phase specials, from the production Quimera tables.
+- Rehearsal uses the same boss update, warning rendering, projectiles, collision and fairness director. The player avatar has simplified training movement; no claim of full hero physics or a real campaign victory.
+- One selected attack per run, including residual projectiles. No reinforcements, loot, unlocks, health changes in the campaign or network access.
+- Session-only results, no persistent writes. Keyboard and touch movement, pause, restart, next pattern and reduced motion.
+- CI tests cover all 29 patterns, deterministic reduced motion, actual damage, range, completion and separate sessions; browser tests cover three viewport sizes and storage isolation.
+
+Release gate: candidate runtime fingerprints must be updated atomically. No change to public release version. CI and screenshots must pass before integration. No publication or merge performed by this branch.
