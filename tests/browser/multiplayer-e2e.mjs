@@ -401,6 +401,38 @@ try {
     assert.equal(await hostPage.evaluate(async id=>{const {onlineCoop}=await import('/systems/online-coop.js');const g=onlineCoop._combatGame,e=g.enemies.find(e=>e._coopSyncId===id),hp=e?.hp;g.enemies=g.enemies.filter(e=>e._coopSyncId!==id);return hp;},id),488,'guest damage must be applied once on the host');
   }
   console.log("multiplayer: enemy replication and authoritative guest impact verified");
+  // Arm before casting. A successful sample must be an actual committed
+  // deserialization of an incoming direct FX frame, not an injected state.
+  const armDuetWitness=page=>page.evaluate(async()=>{
+    const {onlineCoop:o}=await import('/systems/online-coop.js');
+    const {familyDuetDefinition}=await import('/systems/family-duets.js');
+    const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');
+    const original=o.receiveDirectEvent,proof={samples:[],raw:0,committed:0,last:null};
+    window.__homeDuetWitness=proof;
+    window.__homeDuetRestore=()=>{o.receiveDirectEvent=original;};
+    o.receiveDirectEvent=function(game,event){
+      const outcome=original.call(this,game,event);
+      if(event.kind!=='effects')return outcome;
+      const frame=event.payload,fx=game.coopPeerEffects;
+      for(const key of ['familyDuet','michiDuet','kiloDuet','chispinDuet','stitchoDuet']){
+        const raw=frame?.[key],s=fx?.[key];if(!raw)continue;
+        proof.raw++;proof.last={key,frame:frame.frameNo,committedFrame:fx?.frameNo,age:raw.age};
+        if(!s||fx.frameNo!==frame.frameNo||fx.scope!==frame.scope||s.originX!==raw.originX)continue;
+        proof.committed++;
+        const hero=key==='familyDuet'?s.hero:o.remote?.characterId;
+        const ally=key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[hero];
+        if(s.surprise===true&&s.age>=0&&s.age<120){
+          proof.samples.push({key,hero,ally,originX:s.originX,remoteHero:o.remote?.characterId});
+          if(proof.samples.length>64)proof.samples.shift();
+        }
+      }
+      return outcome;
+    };
+  });
+  const matchDuet=(page,expected)=>page.evaluate(expected=>!!window.__homeDuetWitness?.samples.some(s=>
+    s.key===expected.key&&s.hero===expected.hero&&s.ally===expected.partner&&
+    s.originX===expected.originX&&s.remoteHero===expected.hero),expected);
+  await armDuetWitness(guestPage);
   // V301: the teammate receives Kilo's real in-world U, without a fullscreen overlay.
   const hostU=await hostPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');
@@ -413,10 +445,7 @@ try {
   });
   let duetDelivered=false;
   for(let i=0;i<30;i++){
-    duetDelivered=await guestPage.evaluate(async expected=>{
-      const {onlineCoop}=await import('/systems/online-coop.js');const key=expected.key;const s=onlineCoop._combatGame.coopPeerEffects?.[key];const {familyDuetDefinition}=await import('/systems/family-duets.js');const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');const ally=key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[expected.hero];
-      return !!s&&s.age>=0&&s.age<120&&(key!=='familyDuet'||s.hero===expected.hero)&&ally===expected.partner&&s.surprise===true&&s.originX===expected.originX&&onlineCoop.remote?.characterId===expected.hero;
-    },hostU);
+    duetDelivered=await matchDuet(guestPage,hostU);
     if(duetDelivered)break;await guestPage.waitForTimeout(50);
   }
   if(!duetDelivered){
@@ -425,9 +454,11 @@ try {
       const {familyDuetDefinition}=await import('/systems/family-duets.js');
       const d=fx?.[expected.key];return {remoteHero:o.remote?.characterId,room:o._combatGame.roomId,remoteWorld:o.remoteWorld,active:o.direct?.active,frame:fx?.frameNo,duet:d?{hero:d.hero,ally:familyDuetDefinition(d)?.ally,age:d.age,surprise:d.surprise,originX:d.originX}:null};
     },hostU);
-    console.error('HOST U VISUAL PROOF',JSON.stringify({expected:hostU,received:debug}));
+    console.error('HOST U VISUAL PROOF',JSON.stringify({expected:hostU,received:debug,witness:await guestPage.evaluate(()=>window.__homeDuetWitness)}));
   }
   assert.ok(duetDelivered,'Host surprise U never arrived over the live WebRTC channel');
+  await guestPage.evaluate(()=>window.__homeDuetRestore());
+  await armDuetWitness(hostPage);
   // Verify a real guest U travelling back to the host too.
   const guestInitialSend=await guestPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');const {useAbility,supremeOf}=await import('/systems/abilities.js');
@@ -447,12 +478,7 @@ try {
     const deadline=Date.now()+3000;
     let guestDuetDelivered=false;
     do {
-      guestDuetDelivered=await hostPage.evaluate(async expected=>{
-        const {onlineCoop}=await import('/systems/online-coop.js');
-        const key=expected.key;
-        const s=onlineCoop._combatGame.coopPeerEffects?.[key];const {familyDuetDefinition}=await import('/systems/family-duets.js');const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');const ally=key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[expected.hero];
-        return !!s&&s.age>=0&&s.age<120&&(key!=='familyDuet'||s.hero===expected.hero)&&ally===expected.partner&&s.surprise===true&&s.originX===expected.originX&&onlineCoop.remote?.characterId===expected.hero;
-      },guestInitialSend);
+      guestDuetDelivered=await matchDuet(hostPage,guestInitialSend);
       if(guestDuetDelivered)break;
       if(Date.now()<deadline)await hostPage.waitForTimeout(50);
     }while(Date.now()<deadline);
@@ -474,11 +500,12 @@ try {
     });
     const details=await Promise.allSettled([inspect(hostPage),inspect(guestPage)]);
     console.error('OHANA U GUEST TO HOST DIAGNOSTICS',JSON.stringify({
-      guestInitialSend,host:details[0].status==='fulfilled'?details[0].value:String(details[0].reason),
+      guestInitialSend,witness:await hostPage.evaluate(()=>window.__homeDuetWitness),host:details[0].status==='fulfilled'?details[0].value:String(details[0].reason),
       guest:details[1].status==='fulfilled'?details[1].value:String(details[1].reason)}));
     throw error;
   }
-  console.log("multiplayer: bidirectional U echoes verified");
+  await hostPage.evaluate(()=>window.__homeDuetRestore());
+  console.log("multiplayer: bidirectional U echoes verified by incoming FX witness");
   // V304: three real Michi casts preserve the same visual effects on the peer.
   if(hostCharacter==='cat'){
     // Arm the guest before casting: normal peer FX snapshots expire after

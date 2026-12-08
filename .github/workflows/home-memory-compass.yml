@@ -1,0 +1,37 @@
+name: HOME · Michi memory compass
+on:
+  pull_request:
+    branches: [main, 'feat/home-v836-acceptance']
+    paths:
+      - 'systems/michi-memory-guide.js'
+      - 'systems/michi-sanctuary.js'
+      - 'systems/world1-collect.js'
+      - 'play-interface.css'
+      - 'tests/michi-memory-guide.test.js'
+      - 'tests/browser/home-memory-compass.mjs'
+      - '.github/workflows/home-memory-compass.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/michi-memory-guide.test.js
+      - run: npm run release:check
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/home-memory-compass.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: michi-memory-compass
+          path: test-results/home/memory-compass
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,3 +1,5 @@
+ohana-836 · Candidato HOME: brújula opcional de recuerdos de Michi, progreso por zona, pasajes y mecanismos auténticos, secretos bloqueados y álbum sin adelantar los fragmentos. Disponible tras sello y 25 recuerdos, sin escrituras de progreso. Pendiente de CI.
+
 ohana-835 · Candidato HOME: parciales acumulados por aro, comparación con la misma vuelta récord, persistencia compatible con tiempos antiguos y cancelación al tomar corrientes de transporte. Sin registros ficticios ni mezcla de parciales. Validación pendiente.
 
 ohana-834 · Candidato HOME: navegación con mando aislada por pantalla, diálogo y dispositivo; requiere soltar botones tras conexión y cambio de contexto, evita activar dos acciones simultáneas y excluye destinos bloqueados. Validación pendiente.
