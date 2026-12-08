@@ -461,3 +461,14 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 @media(min-width:641px) and (max-height:479px){
  .atlas-confirm{position:relative;bottom:auto}
 }
+
+/* HOME compact Atlas: reserve the action rail instead of letting it intercept
+   the hit targets under a sticky overlay. Scroll only the content pane. */
+@media(max-width:640px){
+ body.hoku-atlas-on #char-select #hoku-atlas{height:100dvh;min-height:0}
+ .atlas-header,.atlas-steps{flex-shrink:0}
+ .atlas-main{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px}
+ .atlas-stage-wrap{flex:0 0 235px}
+ .atlas-choice{flex:0 0 auto;min-height:0}
+ .atlas-confirm{position:relative;bottom:auto;flex:0 0 auto}
+}

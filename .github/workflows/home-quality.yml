@@ -2,7 +2,7 @@ name: HOME · Independent acceptance lanes
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'feat/operation-home-quality']
     paths:
       - '**.js'
       - '**.mjs'
@@ -61,6 +61,8 @@ jobs:
             test-results/home/reports/*.json
             test-results/home/cast/*.png
             test-results/home/cast/report.json
+            test-results/home/atlas-layout/*.png
+            test-results/home/atlas-layout/report.json
             test-results/v500/*.png
             test-results/v639/*.png
             test-results/v507/michi-route-debug.json
