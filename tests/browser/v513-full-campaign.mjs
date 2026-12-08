@@ -313,6 +313,8 @@ try{
  await page.screenshot({path:'test-results/v600/campaign-return-selection.png'});
  // Starting a different hero must retain discoveries independently of the
  // last active-hero save, not merely within this one continuous page.
+ const earnedGuardian=await page.evaluate(async()=>{const {saveStore}=await import('/systems/save.js');return saveStore.read()?.clearedEncounters?.['w1-cat']?.includes('w1-cat-astral-v1')===true;});
+ assert.ok(earnedGuardian,'actual Michi guardian encounter must be recorded before revisits');
  for(const hero of order){
   await page.evaluate(hero=>{localStorage.removeItem('ohana-resume');window.__OHANA_E2E.startWorld1(hero);},hero);
   const revisit=await state(),expedition=await page.evaluate(()=>window.__OHANA_E2E.expeditionState());
@@ -321,6 +323,8 @@ try{
    assert.equal(revisit.world1.done,4,'all four earned instruments survive selecting another chapter');
    assert.equal(revisit.world1.sealed,true);assert.ok(revisit.world1Seals.includes('kilo'));
   }else assert.equal(expedition.done.length,3,hero+' discoveries survive chapter selection');
+  if(hero==='cat')assert.equal(await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated),true,'earned sanctuary guardian survives switching chapters');
+  assert.equal(await page.evaluate(async()=>{const {saveStore}=await import('/systems/save.js');return saveStore.read()?.clearedEncounters?.['w1-cat']?.includes('w1-cat-astral-v1')===true;}),true,'chapter selection must not erase the earned guardian record');
  }
  await page.context().storageState({path:'test-results/v600/earned-campaign-storage.json'});
  await fs.writeFile('test-results/v600/full-campaign.json',JSON.stringify({difficulty:'normal',journal,finalDeaths:deaths,phases:[...phases],films:[...filmsSeen],won:true,combatReport:s.combatReport,errors},null,2));

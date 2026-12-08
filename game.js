@@ -1184,6 +1184,16 @@ try {
   }
 } catch (e) {}
 }
+// A solo chapter revisit keeps actual cleared-encounter evidence from the
+// validated save for already sealed chapters. Never infer a new boss win from
+// a seal or copy HP, XP, unearned rooms, online or legacy state.
+if(!resume&&!onlineMode&&!game._e2eLegacyStart){
+ const prior=saveStore.read();
+ for(const hero of game.world1Seals){
+  const id='w1-'+hero,cleared=prior?.clearedEncounters?.[id];
+  if(Array.isArray(cleared)&&cleared.length)game.clearedEncounters[id]=[...cleared];
+ }
+}
 // Atlas chapter starts retain the earned Observatorio fighter along with the campaign seals.
 if(!resume&&!onlineMode&&game.world1Seals.includes('yomi')&&saveStore.read()?.secrets?.['w1-yomi']?.includes(IA_OBSERVATORY_SEAL)){
  game.secrets['w1-yomi']=[IA_OBSERVATORY_SEAL];

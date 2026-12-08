@@ -405,11 +405,11 @@ try {
   const hostU=await hostPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');
     const {useAbility,supremeOf}=await import('/systems/abilities.js');const game=onlineCoop._combatGame;
-    game.player.uSurprise=true;game.player.cds[supremeOf(game.player.id).id]=0;if(!useAbility(game,3))throw Error("Actual U cast failed");onlineCoop.lastEffectsSentAt=0;onlineCoop.sendPeerEffects(game,true);
+    game.player.uSurprise=true;game.player.cds[supremeOf(game.player.id).id]=0;if(!useAbility(game,3))throw Error("Actual U cast failed");onlineCoop.lastEffectsSentAt=0;const sent=onlineCoop.sendPeerEffects(game,true);
     if(document.querySelector('#supreme-cinema.show'))throw Error('U opened fullscreen cinema');
     const key=game._familyDuet?'familyDuet':game.player.id==='cat'?'michiDuet':game.player.id+'Duet';const state=game['_'+key];
     if(!state||state.surprise!==true||!Number.isFinite(state.originX))throw Error('Host surprise U fixture did not produce its real visual state');
-    return {hero:game.player.id,key,partner:game.player.uPartner,originX:state.originX};
+    return {hero:game.player.id,key,partner:game.player.uPartner,originX:state.originX,sent,age:state.age,scope:onlineCoop.combatEpoch,pendingCombo:!!onlineCoop.pendingVisualCombo,eventChannel:onlineCoop.direct?.eventChannel?.readyState};
   });
   let duetDelivered=false;
   for(let i=0;i<30;i++){
@@ -425,7 +425,8 @@ try {
       const {familyDuetDefinition}=await import('/systems/family-duets.js');
       const d=fx?.[expected.key];return {remoteHero:o.remote?.characterId,room:o._combatGame.roomId,remoteWorld:o.remoteWorld,active:o.direct?.active,frame:fx?.frameNo,duet:d?{hero:d.hero,ally:familyDuetDefinition(d)?.ally,age:d.age,surprise:d.surprise,originX:d.originX}:null};
     },hostU);
-    console.error('HOST U VISUAL PROOF',JSON.stringify({expected:hostU,received:debug}));
+    const sender=await hostPage.evaluate(async()=>{const {onlineCoop:o}=await import('/systems/online-coop.js');const g=o._combatGame;return {scope:o.combatEpoch,sequence:o.effectSequence,pendingCombo:!!o.pendingVisualCombo,reliableDuet:!!o._reliableDuetSource,age:g._familyDuet?.age??null,partner:g.player.uPartner,room:g.roomId,remoteWorld:o.remoteWorld,eventChannel:o.direct?.eventChannel?.readyState,eventBuffered:o.direct?.eventChannel?.bufferedAmount};});
+    console.error('HOST U VISUAL PROOF',JSON.stringify({expected:hostU,received:debug,sender}));
   }
   assert.ok(duetDelivered,'Host surprise U never arrived over the live WebRTC channel');
   // Verify a real guest U travelling back to the host too.
