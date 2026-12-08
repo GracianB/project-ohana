@@ -1,3 +1,5 @@
+ohana-835 · Candidato HOME: parciales acumulados por aro, comparación con la misma vuelta récord, persistencia compatible con tiempos antiguos y cancelación al tomar corrientes de transporte. Sin registros ficticios ni mezcla de parciales. Validación pendiente.
+
 ohana-834 · Candidato HOME: navegación con mando aislada por pantalla, diálogo y dispositivo; requiere soltar botones tras conexión y cambio de contexto, evita activar dos acciones simultáneas y excluye destinos bloqueados. Validación pendiente.
 
 ohana-833 · Candidato HOME: bitácora de mareas en el Atlas, con cinco perlas, ecos, rutas, récords, corrientes y refugios de la partida guardada; lectura sin modificar progresión. Pendiente de CI.

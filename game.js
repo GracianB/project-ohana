@@ -1038,7 +1038,7 @@ game.combatFx?.clear();
 game.experience?.reset();
 game.experience?.mount();
 game.player = makePlayer(def);
-game._chosenStartForm=null;game._startFormChoice=null;game._aquariumMichi=null;game.nacarTimes={};
+game._chosenStartForm=null;game._startFormChoice=null;game._aquariumMichi=null;game.nacarTimes={};game.nacarSplits={};
 if (!resume&&!onlineMode&&typeof globalThis.__ohanaStartForm === "number") {
   const chosenForm = Math.max(0, Math.min(4, globalThis.__ohanaStartForm));
   game.player.evo = chosenForm;
@@ -1151,7 +1151,7 @@ try {
   if (u) {
     game._startFormChoice=u.startFormChoice||null;
     game._aquariumMichi=u.aquariumReturn||null;
-    game.nacarTimes=u.nacarTimes||{};
+    game.nacarTimes=u.nacarTimes||{};game.nacarSplits=u.nacarSplits||{};
     game.player.evo = u.evo;
     game.player.xp = u.xp;
     // V313 saves contained one U EXP value. Migrate it to the equipped

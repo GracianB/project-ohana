@@ -1,4 +1,4 @@
-const VERSION = "ohana-834";
+const VERSION = "ohana-835";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -29,6 +29,7 @@ const PRECACHE = [
   "./assets/photobooth/yomi.webp",
   "./characters/art/ia.js?v=" + VERSION,
   "./systems/nacar-chapter.js?v=" + VERSION,
+  "./systems/nacar-race.js?v=" + VERSION,
   "./systems/ocean-journal.js?v=" + VERSION,
   "./systems/remate-art.js?v=" + VERSION,
   "./systems/nacar-room.js?v=" + VERSION,
@@ -554,7 +555,8 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/ocean-journal.js": "1884f003170d6ec1796aa50bf41ea48f544296e5",
+  "systems/nacar-race.js": "acb478d99ea1e876035813aab0e4b10a32a2bbea",
+  "systems/ocean-journal.js": "ebbd22db1537a58a28edb07863e8d2b1e6d581c6",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
   "assets/worlds/kilo-a1/corteza.webp": "0bd93fb68bc2e7ba6a2bd3719bc5aaffd22bc9de",
   "assets/worlds/kilo-a1/dosel.webp": "5f629a66bc5bbb4c07bb6eae887ff253e7712e20",
@@ -582,10 +584,10 @@ const PRECACHE_REVISIONS = {
   "assets/photobooth/ia.webp": "7b89dab352d2547ded31d1d57af1efce0b3d5093",
   "assets/photobooth/yomi.webp": "0e440f6d8867eac6e81982a1685aa6ba0f5d25f1",
   "characters/art/ia.js": "8bb3eca84e2336edbdc7d4e14cf077fb119bdf9c",
-  "systems/nacar-chapter.js": "6c12746f97b6a9bd00ed97df9d91f473d105e8cf",
+  "systems/nacar-chapter.js": "70444f946d56bc44e87c7f8abb332c0543444f58",
   "systems/remate-art.js": "496aad35ac84504bf5b2f12cc91dd93421f87af4",
   "systems/nacar-room.js": "8324409a7576e1fe98df59ee03678f89a4bf8086",
-  "worlds/nacar-seabed.js": "95ce17da1599b7f1d339d14d194e635f90010d5a",
+  "worlds/nacar-seabed.js": "43ad3d755bbf5e058e611d770bcfd3b9ea2af843",
   "systems/michi-adventure.js": "1a78a910a2336e49990192260d48c149caf9159a",
   "worlds/michi-adventure-art.js": "1636aabb4493316763af546204ad067449d27e2f",
   "engine/foes/michi-sanctuary-fauna.js": "29f7d4f1e736410ca703e9198a242e1b46a86812",
@@ -847,7 +849,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "2082ce5f7f4019e2547431c360cd37f2ee23b133",
+  "index.html": "932b0d9bbd942d95694995b740debdcd848e386f",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -873,7 +875,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "a99df3f168aba71f62f0027fe933e88afe922d7c",
+  "game.js": "c0296d2e91dc559ececa08fe7cc27ff9db047234",
   "characters/art/_template.js": "3b988ab8c3f7b71c3b6cc83358acea551572e58f",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",
@@ -1065,7 +1067,7 @@ const PRECACHE_REVISIONS = {
   "systems/rain.js": "02c82578fd89f44120a607b21138c6ca62fe2be2",
   "systems/runtime-state.js": "7848eaa377179a12c6aa7af522aebbf80f173ebf",
   "systems/runtime.js": "3451fd3e34141e3098a6fb7f9e74cbd4ab948ea7",
-  "systems/save.js": "721b1dbb5c575a5aa113ccd9b5fa3893f6b4c39e",
+  "systems/save.js": "b532fdf8eb1436411ac66f9a0194e1aea9371e1f",
   "systems/surprises.js": "9ac680c25713258f8e828eb396bf7f659ce390da",
   "systems/title-fx.js": "f394d4642051f290c2964e8c919fea24e2020242",
   "systems/title.js": "0316439f5f7b735b55fe0297b651620173c4fc68",

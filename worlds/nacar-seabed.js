@@ -1,3 +1,4 @@
+import {raceComparison,formatRaceDelta} from '../systems/nacar-race.js';
 import {drawOceanPassage} from './michi-adventure-art.js';
 import {nacarCoreOpen,pearlOpen,nacarDiscovered,nacarDiscoveryAvailable,nacarBossPattern,activeNacarRoute,nacarRouteAvailable,NACAR_ATTACK_NAMES,ANEMONE_ARENA,anemonePressure} from '../systems/nacar-chapter.js';
 import {drawSeaStar} from '../characters/art/nacar.js';
@@ -230,8 +231,11 @@ function drawSwimRoutes(c,g,cam,t){
   }
   const seconds=Math.max(0,(route.limit-(g.world1.tick-run.started))/60);
   const x=(g.viewW||1600)/2;
-  c.fillStyle='#102b3de8';c.fillRect(x-110,104,220,28);
+  const delta=raceComparison(run,route,g.nacarTimes,g.nacarSplits);
+  c.fillStyle='#102b3de8';c.fillRect(x-110,104,220,delta?48:28);
   c.fillStyle='#f6edd0';c.fillText((run.ring+1)+' / '+route.rings.length+'  ·  '+seconds.toFixed(1)+' s',x,122);
+  if(delta){c.fillStyle=delta.delta<=0?'#bdf6dd':'#ffd7af';c.fillText('Aro '+delta.ring+' · '+formatRaceDelta(delta.delta),x,142);}
+
  }
  c.restore();
 }

@@ -1,3 +1,4 @@
+import {recordRaceFinish} from './nacar-race.js';
 import {applyChapterXpFloor,XP_NEED} from './xp.js';
 const near=(p,x,y,r=88)=>Math.hypot(p.x+p.w/2-x,p.y+p.h/2-y)<r;
 export const NACAR_BOSS_ID='w1-nacar-anemone-v1';
@@ -28,6 +29,7 @@ function useDiscovery(g,discovery){
  if(!nacarDiscoveryAvailable(g,discovery))return true;
  const player=g.player;
  if(discovery.kind==='shortcut'){
+  if(activeNacarRoute(g)){g.world1.swimRoute=null;g.showOceanDiscovery?.('Ruta cancelada','Las corrientes de transporte no cuentan para los récords de natación.');}
   player.x=discovery.toX-player.w/2;
   player.y=discovery.toY-player.h/2;
   player.vx=0;
@@ -63,7 +65,7 @@ function useSwimRoute(g,route){
   g.world1.swimRoute=null;
   return true;
  }
- g.world1.swimRoute={id:route.id,ring:0,started:g.world1.tick};
+ g.world1.swimRoute={id:route.id,ring:0,started:g.world1.tick,splits:[]};
  g.showOceanDiscovery?.(route.name,'Cruza los aros iluminados en orden. Puedes volver al inicio para abandonar la prueba.');
  return true;
 }
@@ -73,13 +75,16 @@ function updateSwimRoute(g){
  if(!active)return;
  const {run,route}=active;
  const elapsed=g.world1.tick-run.started;
- if(g.player?.dead||elapsed>=route.limit){
+ if(!g.player||g.player.dead||g.onlineAdventure||g.onlineVersus||!Number.isInteger(elapsed)||elapsed<0||elapsed>=route.limit||!Number.isInteger(run.ring)||run.ring<0||run.ring>=route.rings.length){
   g.world1.swimRoute=null;
   if(!g.player?.dead)g.showOceanDiscovery?.(route.name,'Se apagaron los aros. Puedes volver a intentarlo desde el inicio.');
   return;
  }
  const [x,y]=route.rings[run.ring];
  if(!near(g.player,x,y,44))return;
+ run.splits||=[];
+ if(elapsed<=0||elapsed<=(run.splits.at(-1)||0))return;
+ run.splits.push(elapsed);
  run.ring++;
  if(run.ring<route.rings.length){
   g.onWorld1Beat?.('station','nacar');
@@ -88,13 +93,14 @@ function updateSwimRoute(g){
  g.world1.swimRoute=null;
  const isFast=elapsed<=route.fast;
  const times=g.nacarTimes||={};
- const best=!times[route.id]||elapsed<times[route.id];
- if(best)times[route.id]=Math.max(1,elapsed);
+ const splits=g.nacarSplits||={};
+ const {accepted,best}=recordRaceFinish(times,splits,route,elapsed,run.splits);
+ if(!accepted)return;
  const finished='course-'+route.id;
  const record=finished+'-gold';
  if(!nacarDiscovered(g,finished))remember(g,'w1-nacar-discovery-'+finished);
  if(isFast&&!nacarDiscovered(g,record))remember(g,'w1-nacar-discovery-'+record);
- if(best)g.save?.();
+ g.save?.();
  const result=isFast?'Marca de oro':'Ruta completada';
  g.showOceanDiscovery?.(route.name,result+' · '+(elapsed/60).toFixed(1)+' s'+(best?' · Récord personal':''));
 }
@@ -102,7 +108,7 @@ function updateSwimRoute(g){
 export function nacarInteraction(g){
  if(!nacarChapter(g)||!g.player||g.player.dead)return null;
  const p=g.player;
- if(!g.onlineAdventure){
+ if(!g.onlineAdventure&&!g.onlineVersus){
   const route=g.roomDef.swimRoutes?.find(r=>nacarRouteAvailable(g,r)&&near(p,r.x,r.y,62));
   if(route)return{kind:'course',route};
   const discovery=g.roomDef.discoveries?.find(d=>
