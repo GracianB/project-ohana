@@ -560,7 +560,7 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/quimera-observatory-guide.js": "1c99c6e5754f7e8d4ba1a9db5f7e30d5d8269558",
+  "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
   "systems/quimera-observatory-pad.js": "cd31aa5502ede7e74bbac510a827c509acb30ab7",
   "systems/quimera-observatory-analysis.js": "25f8c9b7cc107a598592c0fe747e54ce62c59594",
   "systems/quimera-observatory-circuits.js": "f628fdc4bac7548fa7cabc95ff27fe3aa0d124f4",

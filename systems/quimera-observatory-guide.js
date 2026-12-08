@@ -29,6 +29,18 @@ for(const offset of [5,20,40,58])add('jump-'+offset,'Salto sin desplazamiento',r
 add('low-beam','Salta el barrido inferior y espera debajo del superior',r=>({jump:r.game.boss._fusion.special?.t===121}));
 add('low-beam-left','Evita columnas y el barrido inferior',r=>({left:r.ticks<130,jump:r.game.boss._fusion.special?.t===121}));
 add('low-beam-right','Evita columnas y el barrido inferior',r=>({right:r.ticks<130,jump:r.game.boss._fusion.special?.t===121}));
+// Phase specials have long, authored warning/active windows. Test several
+// timings rather than assuming a jump is safe; the real collision engine
+// decides. Stationary paired jumps leave the high echoes unchallenged.
+for(const t of [124,125,126,127,128]){
+ add('low-sweep-'+t,'Salta el barrido inferior y aterriza antes del superior',r=>({jump:r.game.boss._fusion.special?.t===t}));
+}
+for(const t of [182,184,186,188,190]){
+ add('echo-pairs-'+t,'Salta las parejas de ecos bajos; espera los altos',r=>{
+  const time=r.game.boss._fusion.special?.t;
+  return {jump:time===t||time===t+90||time===t+180};
+ });
+}
 export const GUIDE_POLICY_COUNT=policies.length;
 export function createGuideSearch(id,{create,advance,tape,seed=638}){
  let tried=0,best=null,done=false;

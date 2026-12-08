@@ -151,7 +151,8 @@ for(const scenario of REHEARSAL_SCENARIOS)test('verified demonstration · '+scen
  while(!replay.finished)advanceRehearsalTape(replay,b.tape);
  assert.equal(replay.hits,b.hits);assert.equal(replay.damage,b.damage);
  assert.equal(replay.ticks,b.ticks);assert.equal(replay.timedOut,false);
- if(b.hits===0)assert.equal(rehearsalSnapshot(replay).clean,true);
+ assert.equal(b.hits,0,'every baseline scenario must have a verified clean demonstration');
+ assert.equal(rehearsalSnapshot(replay).clean,true);
  console.log('GUIDE PROOF',scenario.id,b.hits,b.policy,result.tried);
 });
 test('demonstration search is bounded and deterministic; lightning finds a real clean tape',()=>{
@@ -161,4 +162,15 @@ test('demonstration search is bounded and deterministic; lightning finds a real 
  const b=second.step(GUIDE_POLICY_COUNT);
  assert.deepEqual(a,b);assert.equal(a.best.hits,0);
  assert.equal(a.best.tape.id,'1-rayos');assert.ok(a.best.tape.masks.some(Boolean));
+});
+
+test('three alternate deterministic seeds retain a clean demonstration for every scenario',()=>{
+ for(const seed of [0,20261208,0xffffffff])for(const scenario of REHEARSAL_SCENARIOS){
+  const search=createGuideSearch(scenario.id,{...guideAdapter,seed});
+  const result=search.step(GUIDE_POLICY_COUNT);
+  assert.equal(result.done,true);assert.equal(result.best?.hits,0,scenario.id+' seed '+seed);
+  const replay=openRehearsalTape(result.best.tape);
+  while(!replay.finished)advanceRehearsalTape(replay,result.best.tape);
+  assert.equal(replay.hits,0);assert.equal(replay.seed,seed);
+ }
 });
