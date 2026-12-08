@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {chromium} from 'playwright';import {startServer} from './server.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
 import {collectMichiOnPage} from './michi-collection-controls.mjs';
-import {planThermalMemory} from './thermal-memory-controls.mjs';
+import {planThermalMemory,planLowDragonMemory} from './thermal-memory-controls.mjs';
 const server=await startServer(0);let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/chromium'});
@@ -38,7 +38,7 @@ try{
   const placements=await page.evaluate(async hero=>{const {WORLD1_ROOMS}=await import('/systems/world1-rooms.js'),{world1CollectPlacements}=await import('/systems/world1-collect.js');return world1CollectPlacements(WORLD1_ROOMS['w1-'+hero]);},hero);
   const terrain=await page.evaluate(()=>window.__OHANA_E2E.roomTraversal().terraces);
   const roomGeometry=await page.evaluate(async hero=>{const r=(await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-'+hero];return {thermals:r.thermals||[],platforms:r.plats.map(([x,y,w,h])=>({x,y,w,h}))};},hero);
-  let found=await read(hero),target=null,attempt=0,deaths=0,lastCount=found.length;
+  let found=await read(hero),target=null,attempt=0,deaths=0,lastCount=found.length,descent=null;
   for(let i=0;i<20000&&found.length<100;i++){
    assert.equal(s.roomId,'w1-'+hero,'collection must not accidentally leave the chapter');
    if(s.hp<=0){assert.ok(++deaths<=15,hero+' normal retry limit');await page.evaluate(()=>window.__OHANA_E2E.respawn());await films();s=await step(30);}
@@ -47,9 +47,11 @@ try{
     const options=placements.filter(it=>!found.includes(it.id));
     if(!options.length)break;
     options.sort((a,b)=>(Math.abs(a.x-cx)+Math.abs(a.y-cy)*1.4)-(Math.abs(b.x-cx)+Math.abs(b.y-cy)*1.4));
-    target=options[attempt>300&&options.length>1?1:0];attempt=0;
+    target=options[attempt>300&&options.length>1?1:0];attempt=0;descent=null;
    }attempt++;
-   const thermal=hero==='dragon'?(found.length>=75?planThermalMemory(p,target,roomGeometry.thermals,roomGeometry.platforms):null):null;
+   const groundRoute=hero==='dragon'&&found.length>=50?planLowDragonMemory(p,target,roomGeometry.thermals,roomGeometry.platforms,descent):null;
+   descent=groundRoute?.stage==='descend-shaft'?groundRoute:null;
+   const thermal=groundRoute||(hero==='dragon'&&found.length>=75?planThermalMemory(p,target,roomGeometry.thermals,roomGeometry.platforms):null);
    let dx=(thermal?.x??target.x)-cx,dy=(thermal?.y??target.y)-cy;
    const support=terrain.find(tr=>p.x+p.w>tr.x&&p.x<tr.x+tr.w&&Math.abs(p.y+p.h-tr.y)<12);
    if(!thermal&&support&&dy>30){
@@ -68,10 +70,13 @@ try{
     if(dy< -24&&Math.abs(dx)<220&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps)){await page.keyboard.down('w');jump=true;}
    }
    // Defend with real, cooldown-limited attacks; the saved bosses stay defeated.
-   if(i%8===0){await page.keyboard.press('j');await page.keyboard.press('h');}
+   if(i%8===0){await page.keyboard.press('j');if(!groundRoute)await page.keyboard.press('h');}
    if(s.hp<s.maxHealth*.7&&i%50===0){await page.keyboard.press('l');await page.keyboard.press('u');}
    const n=jump?16:Math.abs(dx)>12?Math.max(1,Math.min(12,Math.floor(Math.abs(dx)/8))):8;
-   s=await step(n);
+   // A planned descent stays on the same basalt floor, so the automatic
+   // bank/pit jumper must not turn it back into an ascent.
+   if(groundRoute){await page.evaluate(n=>window.__OHANA_E2E.step(n),n);await page.clock.runFor(16);s=await page.evaluate(()=>window.__OHANA_E2E.state());}
+   else s=await step(n);
    if(found.length>=lastCount+10){lastCount=found.length;console.log('COLLECTION',JSON.stringify({hero,found:found.length,i,x:Math.round(s.player.x),target:target.id,deaths}));}
    if(i%100===0)await context.storageState({path:checkpoint});
    if(i%500===0){await page.screenshot({path:`test-results/v600/${hero}-collection-debug.png`});console.log('COLLECT STATE',JSON.stringify({hero,i,found:found.length,target,thermal,player:s.player}));}

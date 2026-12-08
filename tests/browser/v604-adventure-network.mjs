@@ -40,7 +40,15 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||chro
  for(const p of pages)await p.evaluate(async()=>{window.__ohanaNetwork=(await import('/systems/online-coop.js')).onlineCoop;});
  for(const p of pages)await finishStory(p);
  for(const p of pages)assert.deepEqual(await p.evaluate(()=>{const game=window.__ohanaNetwork._combatGame;return{seals:game.world1Seals,discoveries:game.expedition?.done||[]};}),{seals:[],discoveries:[]},'solo seals and discoveries must not unlock a fresh cooperative room');
- await g.getByRole('button',{name:'Usar a Kilo',exact:true}).click();await g.waitForFunction(()=>window.__ohanaNetwork._combatGame.player.id==='kilo');await h.waitForFunction(()=>window.__ohanaNetwork.remote?.characterId==='kilo');await g.waitForTimeout(1300);await g.getByRole('button',{name:'Volver a Stitcho',exact:true}).click();await g.waitForFunction(()=>window.__ohanaNetwork._combatGame.player.id==='stitcho');await h.waitForFunction(()=>window.__ohanaNetwork.remote?.characterId==='stitcho');console.log('PASS voluntary chapter-role swap and return to the chosen hero through real mobile controls');
+ // Observe the actual HTTP movement receipt before the role POST. No
+ // position, server state, character or progression is modified here.
+ const roleRequests=[],moveReceipts=[];
+ g.on('response',async response=>{try{
+  const req=response.request();if(req.method()!=='POST'||!req.url().includes('/.netlify/functions/'))return;
+  const body=req.postDataJSON();if(body.action==='move'&&response.ok()){const json=await response.json(),me=json.data?.players?.find(p=>p.isYou);if(me)moveReceipts.push({sequence:me.lastSequence,grounded:me.pose?.grounded,room:me.worldRoomId});}
+ }catch{}});
+ g.on('request',req=>{try{if(req.method()==='POST'&&req.url().includes('/.netlify/functions/')){const body=req.postDataJSON();if(body.action==='role')roleRequests.push({hero:body.characterId,attempt:body.attemptEpoch,epoch:body.roleEpoch});}}catch{}});
+ await g.getByRole('button',{name:'Usar a Kilo',exact:true}).click();await g.waitForFunction(()=>window.__ohanaNetwork._combatGame.player.id==='kilo');await h.waitForFunction(()=>window.__ohanaNetwork.remote?.characterId==='kilo');await g.waitForTimeout(1300);await g.getByRole('button',{name:'Volver a Stitcho',exact:true}).click();await g.waitForFunction(()=>window.__ohanaNetwork._combatGame.player.id==='stitcho');await h.waitForFunction(()=>window.__ohanaNetwork.remote?.characterId==='stitcho');assert.deepEqual(roleRequests.map(r=>r.hero),['kilo','stitcho'],'one authenticated role request per deliberate click');assert.ok(moveReceipts.some(r=>r.room==='w1-kilo'&&r.grounded!==false),'actual grounded move receipts');console.log('PASS voluntary chapter-role swap and return to the chosen hero through real mobile controls',JSON.stringify({roleRequests,groundedReceipts:moveReceipts.filter(r=>r.grounded!==false).length}));
 
  // Fixture places the guest on the authored note. The production puzzle
  // requires its real hold interval; no done flag, XP or server state is injected.
