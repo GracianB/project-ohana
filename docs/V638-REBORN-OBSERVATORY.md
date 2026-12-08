@@ -21,3 +21,5 @@ Fifth pass: gamepad movement, jump and pause with a neutral rearm on connection/
 Sixth pass: bounded deterministic demonstration search over authored movement policies. Every displayed result is replayed through the real isolated simulation; if no clean route is found, the best observed hit count is shown honestly. Demonstrations neither count toward mastery nor overwrite the player's tape. Search is sliced across animation frames and cancelled on close, mode change or restart.
 
 Seventh pass: special-movement timing candidates and a hard clean-demonstration gate across the baseline and three alternate seeds. The gate must actually pass before claiming universal clean coverage; no physics, warnings, hitboxes or damage limits are modified to satisfy it.
+
+Eighth pass: four selectable practice seeds and a 116-cell session-only mastery ledger. The ledger keeps each pattern/seed pair's last and best actual attempt, and distinguishes circuit scores and demonstrations from free-practice records. Some attacks are seed-independent; 116 is the count of verified combinations, not 116 distinct mechanics.

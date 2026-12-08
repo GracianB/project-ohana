@@ -100,6 +100,23 @@ try{
    assert.equal(await page.locator('#observatory-replay').isDisabled(),true);
    assert.match(await page.locator('#observatory-guide-note').innerText(),/no cuenta para tu dominio/);
    await page.screenshot({path:out+'/verified-guide.png'});
+   // Independent seed receipts: the original seed keeps its replay, a new
+   // variant starts empty and a demonstration cannot populate either ledger.
+   await select.selectOption('1-rayos');const oldProgress=await page.locator('#observatory-progress').innerText();
+   assert.equal(await page.locator('#observatory-best').isDisabled(),false);
+   await page.locator('#observatory-variant').selectOption('0');
+   assert.match(await page.locator('#observatory-progress').innerText(),/^0 de 29/);
+   assert.equal(await page.locator('#observatory-replay').isDisabled(),true);
+   await page.locator('#observatory-start').click();
+   await page.waitForFunction(()=>document.querySelector('#observatory-progress').textContent.startsWith('1 de 29'),null,{timeout:10000});
+   assert.match(await page.locator('#observatory-personal').innerText(),/1 intentos/);
+   await page.locator('#observatory-best').click();
+   await page.waitForFunction(()=>document.querySelector('#observatory-status').textContent.startsWith('Repetición completada'),null,{timeout:10000});
+   assert.match(await page.locator('#observatory-personal').innerText(),/1 intentos/);
+   await page.locator('#observatory-variant').selectOption('638');
+   assert.equal(await page.locator('#observatory-progress').innerText(),oldProgress);
+   assert.match(await page.locator('#observatory-total').innerText(),/2\/116/);
+   await page.screenshot({path:out+'/variants.png'});
   }
   await page.getByRole('button',{name:'Cerrar observatorio'}).click();assert.equal(await modal.isVisible(),false);
   assert.deepEqual(await saved(),before,'rehearsal must not write campaign or profile storage');

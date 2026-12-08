@@ -174,3 +174,25 @@ test('three alternate deterministic seeds retain a clean demonstration for every
   assert.equal(replay.hits,0);assert.equal(replay.seed,seed);
  }
 });
+
+import {PRACTICE_VARIANTS,createPracticeRecords} from '../systems/quimera-observatory-records.js';
+test('four practice variants keep best and latest actual attempts separate, with no duplicate credit',()=>{
+ const ledger=createPracticeRecords(),play=(seed,escape)=>{const run=createRehearsal('1-rayos',{seed});while(!run.finished)advanceRehearsal(run,{left:escape&&run.ticks<15});return run;};
+ const clean=play(638,true),hit=play(638,false),other=play(0,false);
+ assert.equal(ledger.record(clean,rehearsalTape(clean)),true);assert.equal(ledger.record(clean,rehearsalTape(clean)),false);
+ assert.equal(ledger.record(hit,rehearsalTape(hit)),true);assert.equal(ledger.record(other,rehearsalTape(other)),true);
+ assert.equal(ledger.read('1-rayos',638).attempts,2);assert.equal(ledger.read('1-rayos',638).best.hits,0);
+ assert.ok(ledger.read('1-rayos',638).last.hits>0);assert.ok(ledger.read('1-rayos',0).best.hits>0);
+ assert.deepEqual(ledger.summary(638),{played:1,clean:1,total:29,allPlayed:2,allClean:1,allTotal:116});
+ const foreign=play(12345,true);assert.equal(ledger.record(foreign,rehearsalTape(foreign)),false);
+ assert.equal(ledger.record(createRehearsal('1-rayos'),null),false);
+});
+test('all 116 scenario-seed receipts are independently indexed and reset with a new session',()=>{
+ const ledger=createPracticeRecords();
+ for(const {seed} of PRACTICE_VARIANTS)for(const scenario of REHEARSAL_SCENARIOS){
+  const run=createRehearsal(scenario.id,{seed});while(!run.finished)advanceRehearsal(run);
+  assert.ok(ledger.record(run,rehearsalTape(run)));
+ }
+ for(const {seed} of PRACTICE_VARIANTS){const s=ledger.summary(seed);assert.equal(s.played,29);assert.equal(s.allPlayed,116);}
+ assert.equal(createPracticeRecords().summary(638).allPlayed,0);
+});
