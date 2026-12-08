@@ -1,0 +1,49 @@
+name: HOME · Nácar pearl atlas
+on:
+  pull_request:
+    branches: ['feat/home-v836-acceptance']
+    paths:
+      - 'systems/nacar-room.js'
+      - 'systems/world1-collect.js'
+      - 'tests/nacar-memory-layout.test.js'
+      - 'tests/browser/ocean-memory-navigation.mjs'
+      - 'tests/browser/nacar-earned-album.mjs'
+      - '.github/workflows/home-nacar-album.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/nacar-memory-layout.test.js tests/nacar-memory-reward.test.js tests/nacar-discoveries.test.js
+      - run: npm run release:check
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/v801-ocean-journey.mjs
+      - run: node tests/browser/nacar-earned-album.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nacar-earned-album
+          path: |
+            test-results/nacar-album/
+            test-results/v801/ocean-journey.json
+            test-results/v801/ocean-victory.png
+          if-no-files-found: warn
