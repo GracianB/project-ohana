@@ -433,23 +433,45 @@ try {
   }
   async function duetWitness(page,expected){
     // Strict sender-to-receiver elapsed time, not the duration of a slow RPC.
-    const options={timeout:3000,polling:50};
-    try{
-      await page.waitForFunction(e=>window.__ohanaDuetProof?.some(p=>
-        p.key===e.key&&p.hero===e.hero&&p.partner===e.partner&&p.originX===e.originX&&p.scope===e.scope&&
-        p.receivedAt>=e.castAt&&p.receivedAt-e.castAt<=3000),expected,options);
-    }catch(error){if(error.name!=='TimeoutError')throw error;}
-    return page.evaluate(e=>window.__ohanaDuetProof?.find(p=>
+    const read=()=>page.evaluate(e=>window.__ohanaDuetProof?.find(p=>
       p.key===e.key&&p.hero===e.hero&&p.partner===e.partner&&p.originX===e.originX&&p.scope===e.scope&&
       p.receivedAt>=e.castAt&&p.receivedAt-e.castAt<=3000)||null,expected);
+    // Inspect the main world directly, with no background rAF polling. A
+    // delayed read is fine; the receiver's immutable timestamp is the gate.
+    let proof;do{proof=await read();if(proof)return proof;
+      if(Date.now()<expected.castAt+3000)await page.waitForTimeout(50);
+    }while(Date.now()<expected.castAt+3000);
+    return read();
   }
   async function disarmDuetWitness(page){
     await page.evaluate(()=>{window.__ohanaRestoreDuetWitness?.();delete window.__ohanaRestoreDuetWitness;delete window.__ohanaDuetProof;});
   }
+  // Separate transport readiness from the strict three-second delivery
+  // measurement. The test deliberately breaks RTC earlier; a cast on a
+  // disconnected sender is a relay/recovery case, not a direct-lane proof.
+  async function awaitDirectCastReady(label){
+    const read=page=>page.evaluate(async()=>{
+      const {onlineCoop:o}=await import('/systems/online-coop.js'),d=o.direct,g=o._combatGame;
+      return {active:!!d?.active,session:d?.sessionId||null,room:g?.roomId,remoteWorld:o.remoteWorld,
+        pose:d?.poseChannel?.readyState,event:d?.eventChannel?.readyState,received:d?.receivedSeq||0,
+        fresh:performance.now()-(o.lastDirectPoseAt||0)<1500};
+    });
+    let states;const deadline=Date.now()+30000;
+    do{
+      states=await Promise.all([read(hostPage),read(guestPage)]);
+      if(states.every(s=>s.active&&s.session&&s.room===s.remoteWorld&&s.pose==='open'&&s.event==='open'&&s.received>0&&s.fresh)&&states[0].session===states[1].session){
+        console.log('DIRECT CAST READY',label,JSON.stringify(states));return states[0].session;
+      }
+      await hostPage.waitForTimeout(100);
+    }while(Date.now()<deadline);
+    throw Error(label+' direct link did not become ready: '+JSON.stringify(states));
+  }
   await armDuetWitness(guestPage);
+  await awaitDirectCastReady('host U');
   const hostU=await hostPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');
     const {useAbility,supremeOf}=await import('/systems/abilities.js');const game=onlineCoop._combatGame;
+    if(!onlineCoop.direct?.active||onlineCoop.direct.eventChannel?.readyState!=='open')throw Error('Host U lost direct transport before cast');
     game.player.uSurprise=true;game.player.cds[supremeOf(game.player.id).id]=0;const castAt=Date.now();if(!useAbility(game,3))throw Error("Actual U cast failed");onlineCoop.lastEffectsSentAt=0;const sent=onlineCoop.sendPeerEffects(game,true);
     if(document.querySelector('#supreme-cinema.show'))throw Error('U opened fullscreen cinema');
     const key=game._familyDuet?'familyDuet':game.player.id==='cat'?'michiDuet':game.player.id+'Duet';const state=game['_'+key];
@@ -473,9 +495,12 @@ try {
   await disarmDuetWitness(guestPage);
   // Verify a real guest U travelling back to the host too.
   await armDuetWitness(hostPage);
+  await awaitDirectCastReady('guest U');
   const guestInitialSend=await guestPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');const {useAbility,supremeOf}=await import('/systems/abilities.js');
-    const g=onlineCoop._combatGame;g.player.uSurprise=true;g.player.cds[supremeOf(g.player.id).id]=0;
+    const g=onlineCoop._combatGame;
+    if(!onlineCoop.direct?.active||onlineCoop.direct.eventChannel?.readyState!=='open')throw Error('Guest U lost direct transport before cast');
+    g.player.uSurprise=true;g.player.cds[supremeOf(g.player.id).id]=0;
     const castAt=Date.now();
     if(!useAbility(g,3))throw Error('Guest U failed');
     const key=g._familyDuet?'familyDuet':g.player.id==='cat'?'michiDuet':g.player.id+'Duet';
