@@ -78,6 +78,9 @@ try{
     const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');
     const arrival=michiZoneAtArrival(sanctuary,michiPassage);
     target=needsBridge?bridge.x:michiPassage.toX;
+    if(!needsBridge&&Math.abs(center-target)<210&&foot<michiPassage.toFloor-100){
+     await page.keyboard.up('w');await page.keyboard.down('s');s=await step(16);await page.keyboard.up('s');continue;
+    }
     if(needsBridge&&Math.abs(center-target)<55&&Math.abs(foot-bridge.floor)<80){
      await page.keyboard.press('e');s=await step(12);continue;
     }
@@ -118,7 +121,7 @@ try{
   if((catNodeJump||catRouteJump)&&!aboveEcho){await page.keyboard.down('w');jumpHeld=true;}
   if(hero==='cat'&&station&&!michiPassage&&Math.abs(dx)<300&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps&&p.y+p.h>station.y+45)){await page.keyboard.down('w');jumpHeld=true;}
   if(hero==='dragon'&&!thermal&&s.evo>=1&&Math.abs(p.x+p.w/2-3050)<120){await page.keyboard.down('w');jumpHeld=true;}
-  if(near&&(!(near.chapterBoss||near.michiBoss)||b?.phase==='rest')){
+  if(near&&!node&&(!(near.chapterBoss||near.michiBoss)||b?.phase==='rest')){
    await page.keyboard.press('h');await page.keyboard.press('j');
    if(s.evo>=1&&i%18===0&&hero!=='dragon')await page.keyboard.press('k');
    if(s.evo>=2&&i%12===0)await page.keyboard.press('l');
@@ -126,10 +129,13 @@ try{
    if(s.evo>=3&&i%15===0)await page.keyboard.press('i');
    if(s.evo===4&&s.finisherCharge>=100)await page.keyboard.press('p');
   }
-  if(b?.phase==='warn'&&!station&&i%3===0){await page.keyboard.down('w');jumpHeld=true;}
-  if(aboveEcho||p.grounded&&p.y<1000&&hero!=='cat')await page.keyboard.down('s');else await page.keyboard.up('s');
+  if(b?.phase==='warn'&&!station&&i%3===0&&(hero!=='cat'||b.attack===0)){await page.keyboard.down('w');jumpHeld=true;}
+  const aboveBoss=hero==='cat'&&!station&&!michiPassage&&!michiDefeated&&michiBoss&&p.y+p.h/2<michiBoss.y+michiBoss.h/2-150;
+  const descend=aboveEcho||aboveBoss;
+  if(descend){await page.keyboard.up('w');jumpHeld=false;}
+  if(descend||p.grounded&&p.y<1000&&hero!=='cat')await page.keyboard.down('s');else await page.keyboard.up('s');
   if(b?.phase==='warn'&&b.clock>=30&&!station)await page.screenshot({path:`test-results/v507/${hero}-boss-warning-${b.attack}.png`});
-  s=await step(Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);await page.keyboard.up('d');await page.keyboard.up('a');if(aboveEcho)await page.keyboard.up('s');if(jumpHeld){await page.keyboard.up('w');s=await step(1);}
+  s=await step(node&&jumpHeld?16:Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);await page.keyboard.up('d');await page.keyboard.up('a');if(descend)await page.keyboard.up('s');if(jumpHeld){await page.keyboard.up('w');s=await step(1);}
   if(!resumed&&s.world1.done===2){await page.evaluate(()=>{localStorage.setItem('ohana-resume','1');window.__OHANA_E2E.startWorld1('kilo');});s=await step(600);assert.equal(s.hero,hero);assert.equal(s.world1.done,2);resumed=true;await page.locator('#game').focus();
    if(hero==='cat'){
     const foot=s.player.y+s.player.h,center=s.player.x+s.player.w/2;

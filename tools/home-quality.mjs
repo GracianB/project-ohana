@@ -32,7 +32,10 @@ export const LANES={
  ],
  campaign:[
   task('continuous-campaign','tests/browser/v513-full-campaign.mjs',30),
-  task('earned-release-polish','tests/browser/v623-release-polish.mjs',8,['continuous-campaign'])
+  task('earned-release-polish','tests/browser/v623-release-polish.mjs',8,['continuous-campaign']),
+  task('all-earned-memories','tests/browser/v513-all-memories.mjs',55,['continuous-campaign']),
+  task('reward-replays','tests/browser/v600-reward-replays.mjs',12,['all-earned-memories']),
+  task('memory-save','tests/browser/v513-memory-save.mjs',12,['all-earned-memories'])
  ],
  ocean:[
   task('ocean-journey','tests/browser/v801-ocean-journey.mjs',20),
@@ -50,9 +53,7 @@ export const LANES={
   task('rigs','tests/browser/home-fusion-art.mjs',12)
  ],
  performance:[
-  task('performance','tests/browser/v513-performance.mjs',15),
-  task('reward-replays','tests/browser/v600-reward-replays.mjs',12),
-  task('memory-save','tests/browser/v513-memory-save.mjs',12)
+  task('performance','tests/browser/v513-performance.mjs',15)
  ],
  together:[
   task('local-room','tests/browser/multiplayer-e2e.mjs',10),

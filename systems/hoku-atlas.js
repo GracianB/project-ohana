@@ -1,3 +1,4 @@
+import {paintOceanJournal} from './ocean-journal.js';
 import {ROSTER} from '../characters/roster.js';
 import {drawFamilyActor,drawFramedFamilyActor} from './family-actor.js';
 import {saveStore,canonId} from './save.js';
@@ -503,6 +504,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
           <p id="atlas-mastery"></p>
           <p id="atlas-form-name"></p>
         </details>
+        <button type="button" class="atlas-setting atlas-ocean-journal" data-atlas-dialog="ocean-journal" hidden>Bitácora de mareas · descubrimientos y marcas</button>
         <p id="atlas-feedback" role="status" aria-live="polite"></p>
       </section>
     </div>
@@ -511,6 +513,12 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
       <div class="atlas-summary"><strong id="atlas-summary-hero"></strong><span id="atlas-summary-route"></span></div>
       <button type="button" class="atlas-primary" id="atlas-next">Elegir destino <span>→</span></button>
     </footer>
+    <dialog class="atlas-dialog ocean-journal-dialog" id="atlas-ocean-journal-dialog" aria-labelledby="ocean-journal-title">
+      <button type="button" class="atlas-dialog-close" aria-label="Cerrar bitácora">×</button>
+      <p class="atlas-eyebrow">NÁCAR · CUADERNO DE EXPLORACIÓN</p>
+      <h2 id="ocean-journal-title">Bitácora de mareas</h2>
+      <div id="atlas-ocean-journal-content"></div>
+    </dialog>
     <dialog class="atlas-dialog" id="atlas-online-dialog">
       <button type="button" class="atlas-dialog-close" aria-label="Cerrar multijugador">×</button>
       <p class="atlas-eyebrow">MEJOR EN COMPAÑÍA</p>
@@ -568,6 +576,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     $('atlas-next').innerHTML=(step===0?'Elegir destino':step===1?'Elegir forma':'Entrar en '+(destination?.roomName||'su capítulo'))+' <span>→</span>';
     $('atlas-mastery').textContent=`Destino · ${destination?.roomName||''}`;$('atlas-form-name').textContent=def.forms[form].name;
     $('atlas-details').hidden=step===1;
+    host.querySelector('.atlas-ocean-journal').hidden=hero!=='nacar';
     drawDestinations(destinations,progress.seals.length);
     drawForms(def,max);
   }
@@ -579,7 +588,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   host.querySelector('.atlas-back').onclick=()=>step?move(step-1):onHome?.();host.querySelector('.atlas-home').onclick=()=>onHome?.();
   $('atlas-destinations').onclick=e=>{const button=e.target.closest('[data-atlas-room]');if(!button)return;if(button.getAttribute('aria-disabled')==='true'){$('atlas-feedback').textContent='El Corazón se abre al recuperar los diez sellos.';return;}room=button.dataset.atlasRoom;const owner=cards().find(c=>c.room===room)?.hero;if(owner&&owner!==hero&&!(hero==='ia'&&room==='w1-yomi')){hero=owner;form=0;select?.(hero);}update();};
   $('atlas-forms').onclick=e=>{const b=e.target.closest('[data-atlas-form]');if(!b||b.disabled)return;form=Number(b.dataset.atlasForm);update();};
-  for(const b of host.querySelectorAll('[data-atlas-dialog]'))b.onclick=()=>{const dialog=$('atlas-'+b.dataset.atlasDialog+'-dialog');dialog.showModal();};
+  for(const b of host.querySelectorAll('[data-atlas-dialog]'))b.onclick=()=>{const dialog=$('atlas-'+b.dataset.atlasDialog+'-dialog');if(b.dataset.atlasDialog==='ocean-journal')paintOceanJournal($('atlas-ocean-journal-content'),saveStore.read());dialog.showModal();};
   for(const b of host.querySelectorAll('.atlas-dialog-close'))b.onclick=()=>b.closest('dialog').close();
   host.querySelector('[data-atlas-action="album"]').onclick=()=>doc.getElementById('btn-festival-title')?.click();
   $('atlas-memory').onclick=()=>{$('atlas-settings-dialog').close();doc.getElementById('btn-family-memory')?.click();};

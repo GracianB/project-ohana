@@ -23,7 +23,7 @@ const origin=`http://127.0.0.1:${server.address().port}`;
 const browserName=process.env.OHANA_TEST_BROWSER||"chromium";
 const hostCharacter=process.env.OHANA_TEST_HOST||"kilo";
 const guestCharacter=process.env.OHANA_TEST_GUEST||"cat";
-const selection=id=>{const hero=ROSTER.find(r=>r.id===id);if(!hero)throw Error("Unknown test hero "+id);return "Seleccionar a "+hero.name;};
+const selection=id=>{const hero=ROSTER.find(r=>r.id===id);if(!hero)throw Error("Unknown test hero "+id);return "Seleccionar a "+(id==="cat"?"Michi":hero.name);};
 const lateIce=process.env.OHANA_TEST_LATE_ICE==="1";
 const browserType=browserName==="firefox"?firefox:chromium;
 // Two distinct browser contexts represent two simultaneously active devices,
@@ -125,13 +125,13 @@ try {
   await hostPage.goto(origin+"/multiplayer.html");
   console.log(`multiplayer ${browserName}: lobby loaded${lateIce?" / late ICE":""}`);
   await hostPage.getByRole("button", { name: "Crear sala" }).click();
-  await hostPage.locator("#room-code").waitFor();
-  roomId = await hostPage.locator("#room-code").innerText();
+  await hostPage.waitForFunction(()=>/^[A-HJ-NP-Z2-9]{6}$/.test(document.querySelector("#room-code")?.textContent.trim()));
+  roomId = (await hostPage.locator("#room-code").innerText()).trim();
   await hostPage.getByRole("button", { name: selection(hostCharacter), exact: true }).click();
   await hostPage.getByRole("button", { name: "Listo", exact: true }).click();
 
-  await guestPage.goto(origin+"/multiplayer.html");
-  await guestPage.locator("#room-input").fill(roomId);
+  await guestPage.goto(origin+"/multiplayer.html?room="+encodeURIComponent(roomId));
+  await guestPage.waitForFunction(code=>document.getElementById("room-input")?.value===code,roomId);
   await guestPage.getByRole("button", { name: "Unirse" }).click();
   await guestPage.getByRole("button", { name: selection(guestCharacter), exact: true }).click();
   await guestPage.getByRole("button", { name: "Listo", exact: true }).click();

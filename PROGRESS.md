@@ -1,3 +1,5 @@
+ohana-833 · Candidato HOME: bitácora de mareas en el Atlas, con cinco perlas, ecos, rutas, récords, corrientes y refugios de la partida guardada; lectura sin modificar progresión. Pendiente de CI.
+
 ohana-832 · Candidato HOME: recupera la porción de ida y vuelta de Pizza, tres campos de remate temporizados y la línea de marcas de IA, conservando el remate P de IA y la caída lunar de Michi de main. Pruebas de combate añadidas; pendiente de CI.
 
 ohana-831 · Candidato HOME: previsión de aterrizaje de meteoros con cruce discreto de plataformas, indicador de alcance fijo y cuenta atrás visible, sin modificar daño ni trayectorias. Validación pendiente.

@@ -472,3 +472,17 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
  .atlas-choice{flex:0 0 auto;min-height:0}
  .atlas-confirm{position:relative;bottom:auto;flex:0 0 auto}
 }
+
+/* HOME · Ocean journal is a read-only, accessible modal. It never changes selection. */
+#hoku-atlas .atlas-ocean-journal{margin:12px 0 0;width:100%;min-height:44px;text-align:left;color:#c5f5ec}
+#hoku-atlas .atlas-ocean-journal[hidden]{display:none}
+#hoku-atlas .ocean-journal-dialog{width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 28px);overflow:auto;box-sizing:border-box;scrollbar-width:thin}
+.ocean-journal-intro{color:#c6e7dc;line-height:1.55}
+.ocean-journal-section{margin:20px 0 0}
+.ocean-journal-section h3{margin:0 0 10px;color:#edcf98;font-size:15px;font-weight:600}
+.ocean-journal-section ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.ocean-journal-section li{padding:10px 12px;border:1px solid #a0dedb26;background:#153748;border-radius:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;line-height:1.35}
+.ocean-journal-section li strong{font-weight:550;min-width:0;overflow-wrap:anywhere}
+.ocean-journal-section li span{color:#b4e6d9;text-align:right;font-size:12px}
+.ocean-journal-section li small{grid-column:1/-1;color:#c1d9d9;font-size:12px;line-height:1.5}
+@media(max-width:480px){.ocean-journal-section li{grid-template-columns:1fr}.ocean-journal-section li span{text-align:left}}
