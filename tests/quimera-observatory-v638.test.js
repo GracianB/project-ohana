@@ -140,3 +140,25 @@ test('practice controller applies dead zone, opposing direction cancellation and
  a=practicePadIntent(pad([1]),a.state);assert.equal(a.pause,false);
  a=practicePadIntent(pad(),a.state);a=practicePadIntent(pad([9]),a.state);assert.equal(a.pause,true);
 });
+
+import {createGuideSearch,GUIDE_POLICY_COUNT} from '../systems/quimera-observatory-guide.js';
+const guideAdapter={create:createRehearsal,advance:advanceRehearsal,tape:rehearsalTape};
+for(const scenario of REHEARSAL_SCENARIOS)test('verified demonstration · '+scenario.id,()=>{
+ const search=createGuideSearch(scenario.id,guideAdapter);
+ let result;do{result=search.step(3);}while(!result.done);
+ assert.ok(result.tried<=GUIDE_POLICY_COUNT);assert.ok(result.best?.tape);
+ const b=result.best,replay=openRehearsalTape(b.tape);
+ while(!replay.finished)advanceRehearsalTape(replay,b.tape);
+ assert.equal(replay.hits,b.hits);assert.equal(replay.damage,b.damage);
+ assert.equal(replay.ticks,b.ticks);assert.equal(replay.timedOut,false);
+ if(b.hits===0)assert.equal(rehearsalSnapshot(replay).clean,true);
+ console.log('GUIDE PROOF',scenario.id,b.hits,b.policy,result.tried);
+});
+test('demonstration search is bounded and deterministic; lightning finds a real clean tape',()=>{
+ const first=createGuideSearch('1-rayos',guideAdapter),second=createGuideSearch('1-rayos',guideAdapter);
+ assert.throws(()=>first.step(0),RangeError);
+ let a;do{a=first.step(1);}while(!a.done);
+ const b=second.step(GUIDE_POLICY_COUNT);
+ assert.deepEqual(a,b);assert.equal(a.best.hits,0);
+ assert.equal(a.best.tape.id,'1-rayos');assert.ok(a.best.tape.masks.some(Boolean));
+});

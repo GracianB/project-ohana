@@ -3,7 +3,8 @@ on:
   pull_request:
     branches: [main, 'feat/home-v836-acceptance']
     paths:
-      - 'systems/quimera-observatory-v638.js'
+      - 'systems/quimera-observatory-*.js'
+      - 'game.js'
       - 'systems/hoku-atlas.js'
       - 'systems/fusion-boss.js'
       - 'systems/world1-boss.js'

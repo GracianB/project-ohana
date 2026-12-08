@@ -17,3 +17,5 @@ Third pass: six narrative circuits (four phase circuits, the three specials and 
 Fourth pass: tick-exact spatial path, event timeline, frame seek (including backwards reconstruction), impact navigation and movement metrics. Review is isolated from live scoring. Compact screens now use a closer camera and retain a boss direction cue when it is off-screen. Replay validation rejects sparse tapes.
 
 Fifth pass: gamepad movement, jump and pause with a neutral rearm on connection/resume, suppression of Atlas menu navigation during active simulation, and a synthetic Gamepad API browser contract proving actual movement and pause/resume. Physical hardware remains untested.
+
+Sixth pass: bounded deterministic demonstration search over authored movement policies. Every displayed result is replayed through the real isolated simulation; if no clean route is found, the best observed hit count is shown honestly. Demonstrations neither count toward mastery nor overwrite the player's tape. Search is sliced across animation frames and cancelled on close, mode change or restart.

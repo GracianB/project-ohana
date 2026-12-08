@@ -91,6 +91,15 @@ try{
    await page.keyboard.press('End');const final=await page.locator('#observatory-seek-label').innerText();
    assert.notEqual(initial.match(/x (\d+)/)?.[1],final.match(/x (\d+)/)?.[1],'real gamepad changed the recorded position');
    await sample([],0,false);await page.locator('#observatory-review summary').click();
+   // A clean computed demonstration is not a player result or a substitute
+   // for the original replay. Use an unplayed pattern and verify no mastery.
+   await select.selectOption('4-red');const prior=await page.locator('#observatory-progress').innerText();
+   await page.locator('#observatory-guide').click();
+   await page.waitForFunction(()=>document.querySelector('#observatory-status').textContent.startsWith('Demostración completada'),null,{timeout:15000});
+   assert.equal(await page.locator('#observatory-progress').innerText(),prior);
+   assert.equal(await page.locator('#observatory-replay').isDisabled(),true);
+   assert.match(await page.locator('#observatory-guide-note').innerText(),/no cuenta para tu dominio/);
+   await page.screenshot({path:out+'/verified-guide.png'});
   }
   await page.getByRole('button',{name:'Cerrar observatorio'}).click();assert.equal(await modal.isVisible(),false);
   assert.deepEqual(await saved(),before,'rehearsal must not write campaign or profile storage');
