@@ -60,7 +60,7 @@ test("V62 keeps innate fastest speed/jump, powers and the newborn unchanged",()=
 test("V62 performance is bounded and real Chromium captures verify stage 3",()=>{
   const body=src.split("function drawStellarUnicorn(")[1].split("function draw(ctx, pose, R)")[0];
   assert.doesNotMatch(body,/Math\.random|setTimeout|setInterval|requestAnimationFrame|new Image|fetch\(/);
-  assert.match(browser,/for\(const form of \[0,1,2,3,4\]\)/);
+  assert.match(browser,/for\(const form of unlockedForms\)/);
   assert.match(browser,/01k-cuerno-stellar-unicorn-adult/);
   assert.match(browser,/09h-cuerno-stellar-real-play/);
   for(const state of ["idle","run","jump","cast","attack","hurt","victory"])
