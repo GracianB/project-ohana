@@ -17,6 +17,16 @@ export function heroCounterplay(enemy,player,{role:enemyRole='',distance=Infinit
  // Pizza is dangerous when rolling into the opponent's personal space.
  if(id==='pizza'&&vx>4&&distance<185&&enemyRole==='ARTILLERY')
   return choice('RETREAT','PIZZA_BOUNCE');
+ // Stitcho's grounded plasma roll is a committed lane: ranged foes give
+ // ground while agile hunters cut across the route, not directly behind him.
+ if(id==='stitcho'&&player._abilMove==='roll'&&player.grounded!==false&&vx>=4&&distance<420){
+  if(enemyRole==='ARTILLERY')return choice('RETREAT','STITCHO_ROLL');
+  if(role(enemyRole,['DIVER','SKIRMISHER','AMBUSHER']))return choice('FLANK','STITCHO_ROLL');
+ }
+ // Kilo's sustained solar flight draws flyers into a visible interception arc.
+ // The encounter budget still limits simultaneous attacks and committed moves persist.
+ if(id==='kilo'&&player._kiloFlightMode==='solar'&&Number(player._kiloFlightT)>0&&player.grounded===false&&
+    distance<480&&enemyRole==='DIVER')return choice('FLANK','KILO_SOLAR_DUEL');
  // Agile heroes force hunters to intercept their path rather than chase
  // their old position. The attack coordinator still caps simultaneity.
  if(['cuerno','chispin','stitcho','frita'].includes(id)&&vx>=5&&distance<460&&

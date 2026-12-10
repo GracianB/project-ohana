@@ -53,7 +53,7 @@ test("V60 form names and gameplay still preserve innate speed and jump",()=>{
   assert.deepEqual(cuerno.abilities,["gleam","gallop","rainbow"]);
 });
 test("V74 browser audits the lone horn, round face and first four-hoof Potro",()=>{
-  assert.match(visual,/for\(const form of \[0,1,2,3,4\]\)/);
+  assert.match(visual,/for\(const form of unlockedForms\)/);
   assert.match(visual,/01j-cuerno-destello-first-metamorphosis/);
   assert.match(visual,/09g-cuerno-naciente-gameplay/);
 });

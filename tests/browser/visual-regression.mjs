@@ -94,7 +94,7 @@ try {
     mode:el.dataset.openingMode || '',
     complete:document.body.classList.contains('intro-complete')
   }));
-  assert.equal(openingState.cast, 10, '00-opening-family: V45 no expone los 10 héroes');
+  assert.equal(openingState.cast, 12, '00-opening-family: V45 no expone los 12 héroes');
   assert.equal(openingState.shown, true, '00-opening-family: bienvenida no visible');
   assert.equal(openingState.ready, true, '00-opening-family: entrada no preparada');
   assert.equal(openingState.complete, false, '00-opening-family: avanza sola al carrusel');
@@ -582,7 +582,7 @@ try {
       scrollWidth: document.documentElement.scrollWidth,
     };
   });
-  assert.equal(titleLayout.visible.length, 10, '01-character-select: faltan héroes en la nueva cuadrícula');
+  assert.equal(titleLayout.visible.length, 12, '01-character-select: faltan héroes en la nueva cuadrícula');
   assert.ok(titleLayout.selected.left >= -2 && titleLayout.selected.right <= titleLayout.width + 2, '01-character-select: héroe fuera del panel');
   assert.ok(titleLayout.title.left >= -2 && titleLayout.title.right <= titleLayout.width + 2, '01-character-select: cabecera fuera del viewport');
   assert.ok(titleLayout.controls.top >= titleLayout.title.bottom, '01-character-select: controles invaden el campamento');
@@ -615,10 +615,14 @@ try {
   for(const def of selectorRoster){
     await page.locator('[data-atlas-step="0"]').click();await page.locator(`.char-card[data-id="${def.id}"]`).click();await page.locator('[data-atlas-step="2"]').click();
     assert.equal(await page.locator('#hoku-atlas').getAttribute('data-hero'),def.id);
-    // Force a genuine change before inspecting the baby; no hidden QA override.
-    await previewForm(4);const hashes=new Set();let cuernoLastGrowth=0;
-    for(const form of [0,1,2,3,4]){
-      const image=await previewForm(form);hashes.add(image.hash);
+    // Exercise only earned forms; the Atlas must never preview a locked form
+    // as selectable or alter the saved campaign while inspecting the roster.
+    const unlockedForms=await page.locator('#atlas-forms .atlas-form:not(:disabled)').evaluateAll(buttons=>buttons.map(b=>Number(b.dataset.atlasForm)));
+    assert.ok(unlockedForms.length>=1,def.id+': the starting form must remain selectable');
+    if(unlockedForms.length<5){const locked=page.locator('[data-atlas-form="4"]');assert.equal(await locked.isDisabled(),true,def.id+': an unearned form must stay locked');}
+    const hashes=new Set();let cuernoLastGrowth=0;
+    for(const form of unlockedForms){
+      const image=Number(await page.locator('#hoku-atlas').getAttribute('data-form'))===form?await cropFeatured():await previewForm(form);hashes.add(image.hash);
       assert.equal(await page.locator('#atlas-form-name').textContent(),def.names[form]);
       assert.ok(def.hp[form]>0,'the selected production form has valid health');
       assert.ok(image.pixels>10,'selector: visible featured actor is empty');
@@ -637,7 +641,7 @@ try {
         if(form===4)await capture(page,'01m-cuerno-aurora-final');
       }
     }
-    assert.equal(hashes.size,5,def.id+': five forms must change the actual visible Canvas');
+    assert.equal(hashes.size,unlockedForms.length,def.id+': each earned form must change the actual visible Canvas');
   }
   assert.equal(await page.evaluate(()=>localStorage.getItem('ohana')),selectorSave,'previewing all forms must not change the campaign save');
   // The old Cuerno pose/spell art audit remains an explicit renderer fixture.

@@ -1,4 +1,4 @@
-const VERSION = "ohana-802";
+const VERSION = "ohana-804";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -620,7 +620,7 @@ const PRECACHE_REVISIONS = {
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "a0a0b1203883dd6316e09ab3d7c6a70730c8dbb0",
   "systems/hoku-atlas-model.js": "43a9455fc619f88e4475e9dfc5710d4d804e748a",
-  "hoku-atlas.css": "0ef238b023cd00c5eccd3a906dcbc67fae442075",
+  "hoku-atlas.css": "96dc77c97dc0b7b3785191c962d7b79afbb258fd",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -699,7 +699,7 @@ const PRECACHE_REVISIONS = {
   "systems/chapter-expedition-v2.js": "029124d1032e429df2fdab6e791f19d54003905e",
   "systems/memory-rewards-v2.js": "1e05028207ff79facac051d6396fb5e9a9a0ed41",
   "systems/adventure-guide-v2.js": "2d7c5fa6c731649e23bb05856ac295d18b3bfea6",
-  "systems/enemy-hero-counterplay.js": "3ed7df907f0a349cdb92aab12c7e539ad566ca78",
+  "systems/enemy-hero-counterplay.js": "97ba8d24e1b25377b02d60061489ec45d9cbfeab",
   "characters/identity-v2.js": "4bdf2dc067e73efc3807c4bbc072d4ba2b1bc7e3",
   "characters/anatomical-stride.js": "3a0bb654e3f7d8cc65c28a6c86f07c5bf0169b1d",
   "systems/chapter-encounters.js": "457d07ff55d9fa992e81cefc66a7a80451a4c9f7",
@@ -808,7 +808,7 @@ const PRECACHE_REVISIONS = {
   "systems/island-springs.js": "c1244e0a82b4ae7db6e4ae66ffa04bc6b1f3437f",
   "worlds/nest-sanctuary.js": "52360cb2eb2d50e4020f8453dbe6a67546465f3d",
   "characters/power-performance.js": "846e40efc495f310b6c4694d67f2254bee348dea",
-  "systems/room-adventures.js": "d6d6ecc71fa637cea44185badadc53cf51358cd8",
+  "systems/room-adventures.js": "2fdfd3784d2cb5fbec0ae21e081c6261bb7914b0",
   "systems/enemy-champions.js": "f72880201ac8b48c66707484e7e7f683f75f1c75",
   "characters/art/chispin-boss.js": "bbc51f322d783e84dbb9a5409262f73ace4dec7d",
   "systems/evolution-attacks.js": "f236e8d07bc6e4e5e31abf89de82eb8d528aef64",
@@ -839,7 +839,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "f4e38bbd79c52baa3fb5b8c4b7d931c2ab9abd07",
+  "index.html": "349aadedc2df18aeff7c76c1cf850a4cde1bdc22",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",

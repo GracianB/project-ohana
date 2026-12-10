@@ -1,3 +1,7 @@
+## ohana-804 · La Grieta de la Aurora
+
+Nueva aventura opcional en el hub: runas aéreas ordenadas, resonancia extra por vuelo solar de Kilo o roll de Stitcho y dos oleadas con élite anunciada. Los enemigos interceptan el vuelo solar y ceden terreno o cortan el paso ante el roll, sin alterar daño ni presupuesto de ataques; la nueva medalla no pisa el progreso histórico del sendero. Caché sincronizada `ohana-804`. Validación local: 2.060 pruebas unitarias y release gate aprobadas; Chromium E2E, capítulos de Kilo/Stitcho y selector visual focalizado aprobados. La matriz visual completa se detuvo por un timeout de 30 s al capturar `16-enemy-species-evolution`; no se presenta como aprobada.
+
 ohana-802 · Paso entre el acuario de Michi y el fondo marino.
 
 ohana-801 · **12 personajes · 5 formas · 10 salas de campaña y un capítulo submarino adicional.**

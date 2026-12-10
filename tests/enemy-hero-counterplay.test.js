@@ -37,6 +37,16 @@ test('V2: airborne dragon and Yomi ping have separate, finite readable responses
  assert.equal(ping[0].aiHeroRead,'YOMI_PING');
  assert.equal(enemyDirectorSnapshot(ping)[0].heroRead,'YOMI_PING');
 });
+
+test('V3: Stitcho roll creates a readable ranged opening and Kilo solar flight draws a flyer intercept',()=>{
+ const artillery=[e('ufo',0,460)];directEnemyEncounter(artillery,p('stitcho',{vx:6,grounded:true,_abilMove:'roll'}),'w1-stitcho',30);
+ assert.equal(artillery[0].aiHeroRead,'STITCHO_ROLL');assert.equal(artillery[0].aiIntent,'RETREAT');
+ const interceptor=[e('gaviota',1,500)];directEnemyEncounter(interceptor,p('kilo',{grounded:false,_kiloFlightMode:'solar',_kiloFlightT:180}),'w1-kilo',40);
+ assert.equal(interceptor[0].aiHeroRead,'KILO_SOLAR_DUEL');assert.equal(interceptor[0].aiIntent,'FLANK');
+ const spent=[e('gaviota',2,500)];directEnemyEncounter(spent,p('kilo',{grounded:false,_kiloFlightMode:'solar',_kiloFlightT:0}),'w1-kilo',41);
+ assert.notEqual(spent[0].aiHeroRead,'KILO_SOLAR_DUEL');
+});
+
 test('V2: active windups are committed, unknown heroes never receive secret counters',()=>{
  const committed=e('cangrejo',0,460);committed.telegraph=true;
  assert.equal(heroCounterplay(committed,p('dino',{vy:9,grounded:false}),{role:'BRUISER',distance:100,committed:true}),null);
