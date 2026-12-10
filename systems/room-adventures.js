@@ -5,7 +5,7 @@ import {campaignRole} from './campaign-enemies.js';
 
 const TAU=Math.PI*2;
 export const ADVENTURES=Object.freeze({
- hub:{name:'El sendero de las luciérnagas',kind:'race',color:'#e7e99a'},
+ hub:{name:'La Grieta de la Aurora',kind:'rift',foes:['phosquito','ufo','murcielago'],color:'#9deaff',medalKey:'hub-aurora-rift'},
  beach:{name:'La guardia de las mareas',kind:'battle',foes:['cangrejo','gaviota','planta'],color:'#7fe1ee'},
  jungle:{name:'La carrera de las copas',kind:'race',color:'#b5ef8c'},
  cave:{name:'El eco despierta',kind:'battle',foes:['murcielago','arana','cucaracho'],color:'#c1afff'},
@@ -34,8 +34,9 @@ export function enterAdventure(g){
  const floor=ground[0],x=floor.x+Math.min(floor.w-90,480);
  const candidates=ledges.filter(p=>p.x+p.w/2>x-80);
  const path=(candidates.length>=3?candidates:ledges).slice(0,6).map(p=>({x:p.x+p.w/2,y:p.y-38,taken:false}));
- const a={...def,room:g.roomId,x,y:floor.y,phase:g.adventureMedals[g.roomId]?'won':'ready',
-  path,index:0,left:0,wave:0,pending:[],spawned:[],rewarded:!!g.adventureMedals[g.roomId],clock:0};
+ const medalKey=def.medalKey||g.roomId;
+ const a={...def,room:g.roomId,medalKey,x,y:floor.y,phase:g.adventureMedals[medalKey]?'won':'ready',
+  path,index:0,left:0,wave:0,pending:[],spawned:[],rewarded:!!g.adventureMedals[medalKey],clock:0};
  // Generous travel allowance includes horizontal travel and repeated jumps.
  a.duration=Math.max(40*60,Math.ceil(path.reduce((n,p,i)=>n+distance(p,i?path[i-1]:a),0)/2.1)+path.length*90);
  g.adventure=a;return a;
@@ -44,7 +45,7 @@ export function enterAdventure(g){
 export function adventurePrompt(g){
  const a=g.adventure,p=g.player;if(!a||!p||p.dead)return '';
  if(a.phase==='ready'&&Math.hypot(center(p).x-a.x,p.y+p.h-a.y)<110)
-  return 'E · '+a.name+' · '+(a.kind==='race'?'carrera de anillos':'reto de combate');
+  return 'E · '+a.name+' · '+(a.kind==='rift'?'runas, vuelo y guardián':a.kind==='race'?'carrera de anillos':'reto de combate');
  return '';
 }
 
@@ -64,17 +65,18 @@ function queueWave(g,a){
 
 export function interactAdventure(g){
  if(!adventurePrompt(g))return false;
- const a=g.adventure;a.index=0;a.path.forEach(p=>p.taken=false);a.left=a.duration;a.wave=0;
- if(a.kind==='race'){a.phase='racing';notify(g,'¡SIGUE LOS ANILLOS!');}
+ const a=g.adventure;a.index=0;a.path.forEach(p=>p.taken=false);a.left=a.duration;a.wave=0;a.attuned=0;
+ if(a.kind==='race'||a.kind==='rift'){a.phase='racing';notify(g,a.kind==='rift'?'¡CRUZA LAS RUNAS DE LA AURORA!':'¡SIGUE LOS ANILLOS!');}
  else queueWave(g,a);
  return true;
 }
 
 function reward(g,a){
  if(a.rewarded)return;
- a.rewarded=true;a.phase='won';g.adventureMedals[g.roomId]=true;
- const xp=28+(g.player.evo||0)*8;
- addPlayerXp(g.player,xp);addScore(g,650);
+ a.rewarded=true;a.phase='won';g.adventureMedals[a.medalKey||g.roomId]=true;
+ const harmony=a.kind==='rift'?Math.min(4,a.attuned||0):0;
+ const xp=28+(g.player.evo||0)*8+harmony*6;
+ addPlayerXp(g.player,xp);addScore(g,650+harmony*75);
  g.fx?.emit?.(a.x,a.y-40,{color:a.color,count:18,size:4,speed:3,life:30,star:true});
  notify(g,'¡RETO COMPLETADO! +'+xp+' XP');
 }
@@ -92,8 +94,9 @@ export function updateAdventure(g){
   const ring=a.path[a.index];
   if(ring&&distance(center(p),ring)<Math.max(42,p.h*.65)){
    ring.taken=true;a.index++;
+   if(a.kind==='rift'&&((p.id==='kilo'&&p._kiloFlightT>0)||(p.id==='stitcho'&&(p._abilMove==='roll'||Math.abs(Number(p.vx)||0)>=5))))a.attuned=(a.attuned||0)+1;
    g.fx?.emit?.(ring.x,ring.y,{color:a.color,count:8,size:3,speed:2,life:16});
-   if(a.index===a.path.length)reward(g,a);
+   if(a.index===a.path.length){if(a.kind==='rift'){queueWave(g,a);notify(g,'¡LA GRIETA RESPONDE! · DEFIENDE EL NÚCLEO');}else reward(g,a);}
   }
  }
  if(a.phase==='warning'||a.phase==='fighting'){
@@ -122,7 +125,7 @@ export function updateAdventure(g){
 
 export function adventureSnapshot(g){
  const a=g.adventure;return a?{room:a.room,name:a.name,kind:a.kind,phase:a.phase,x:a.x,y:a.y,index:a.index,
-  total:a.path.length,left:a.left,wave:a.wave,pending:a.pending.length,enemies:a.spawned.filter(live).length,
+  total:a.path.length,left:a.left,wave:a.wave,attuned:a.attuned||0,pending:a.pending.length,enemies:a.spawned.filter(live).length,
   path:a.path.map(({x,y})=>({x,y})),medals:Object.keys(g.adventureMedals||{}).length}:null;
 }
 
@@ -131,17 +134,19 @@ export function drawAdventure(ctx,g,cam,t){
  const a=g.adventure;if(!a||a.room!==g.roomId)return;
  ctx.save();try{
   const x=a.x-cam.x,y=a.y-cam.y,tick=g.reduceMotion?0:t;
-  ctx.fillStyle='#253e48';ctx.strokeStyle=a.color;ctx.lineWidth=2;
+  ctx.fillStyle=a.kind==='rift'?'#172a55':'#253e48';ctx.strokeStyle=a.color;ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(x-23,y);ctx.lineTo(x-17,y-28);ctx.lineTo(x+17,y-28);ctx.lineTo(x+23,y);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle=a.rewarded?'#f6d887':a.color;diamond(ctx,x,y-47+Math.sin(tick*.045)*3,15);ctx.fill();ctx.stroke();
+  if(a.kind==='rift'){ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#e6c9ff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-52+Math.sin(tick*.045)*3,30,10,tick*.004,0,TAU);ctx.stroke();ctx.restore();}
+  ctx.fillStyle=a.rewarded?'#f6d887':a.color;diamond(ctx,x,y-47+Math.sin(tick*.045)*3,a.kind==='rift'?19:15);ctx.fill();ctx.stroke();
   ctx.textAlign='center';ctx.font='700 11px Outfit, sans-serif';ctx.fillStyle='#fff2d2';ctx.strokeStyle='#102737';ctx.lineWidth=4;
   const label=a.rewarded?'★ RETO COMPLETADO':a.name;
   ctx.strokeText(label,x,y-78);ctx.fillText(label,x,y-78);
   if(a.phase==='racing'){
    for(let i=a.index;i<a.path.length;i++){
     const ring=a.path[i],rx=ring.x-cam.x,ry=ring.y-cam.y;
-    ctx.globalAlpha=i===a.index?1:.28;ctx.strokeStyle=a.color;ctx.lineWidth=i===a.index?4:2;
-    ctx.beginPath();ctx.ellipse(rx,ry,23,29,0,0,TAU);ctx.stroke();
+    ctx.globalAlpha=i===a.index?1:.28;ctx.strokeStyle=i===a.index&&a.kind==='rift'?'#fff2a6':a.color;ctx.lineWidth=i===a.index?4:2;
+    ctx.beginPath();ctx.ellipse(rx,ry,a.kind==='rift'?26:23,a.kind==='rift'?34:29,a.kind==='rift'?Math.sin(tick*.02)*.12:0,0,TAU);ctx.stroke();
+    if(a.kind==='rift'){ctx.beginPath();ctx.ellipse(rx,ry,11,17,0,0,TAU);ctx.stroke();}
     ctx.fillStyle='#fff4d8';ctx.font='700 13px Outfit, sans-serif';ctx.fillText(String(i+1),rx,ry+5);
    }ctx.globalAlpha=1;
   }
@@ -151,7 +156,7 @@ export function drawAdventure(ctx,g,cam,t){
    ctx.fillStyle=a.color;ctx.fillText(s.elite?'¡ÉLITE!':'!',sx,sy-34);
   }
   if(['racing','warning','fighting'].includes(a.phase)){
-   const text=a.kind==='race'?`${a.index}/${a.path.length} anillos · ${Math.ceil(a.left/60)} s`:`Oleada ${a.wave+1}/2 · ${a.pending.length+a.spawned.filter(live).length} enemigos`;
+   const text=a.phase==='racing'?(a.kind==='rift'?`RUNAS ${a.index}/${a.path.length} · RESONANCIA ${a.attuned||0} · ${Math.ceil(a.left/60)} s`:`${a.index}/${a.path.length} anillos · ${Math.ceil(a.left/60)} s`):`Oleada ${a.wave+1}/2 · ${a.pending.length+a.spawned.filter(live).length} enemigos`;
    // This panel follows the viewport, while the beacon stays in the world.
    const width=g.viewW||ctx.canvas.clientWidth||ctx.canvas.width;
    ctx.globalAlpha=.94;ctx.fillStyle='#102e3b';ctx.fillRect(Math.max(10,width/2-140),150,280,31);

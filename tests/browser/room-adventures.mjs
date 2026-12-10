@@ -15,11 +15,16 @@ try{
   if(a.kind==='race'){
    for(const r of a.path)await page.evaluate(r=>window.__OHANA_E2E.setPlayer(r.x-15,r.y-20),r);
    state=await page.evaluate(()=>window.__OHANA_E2E.state());assert.equal(state.adventure.phase,'won',room);
+  }else if(a.kind==='rift'){
+   for(const r of a.path)await page.evaluate(r=>window.__OHANA_E2E.setPlayer(r.x-15,r.y-20),r);
+   state=await page.evaluate(()=>window.__OHANA_E2E.state());assert.equal(state.adventure.phase,'warning','hub rune route starts the guardian encounter');
+   state=await page.evaluate(()=>window.__OHANA_E2E.step(150));assert.ok(['fighting','warning'].includes(state.adventure.phase),'hub rift');
+   assert.ok(state.adventure.enemies>0,'hub rift spawns foes after a warning');
   }else{
    state=await page.evaluate(()=>window.__OHANA_E2E.step(150));assert.ok(['fighting','warning'].includes(state.adventure.phase),room);
    assert.ok(state.adventure.enemies>0,room);
   }
   assert.equal(state.runtimeFaults,0,room);await page.screenshot({path:'test-results/adventures/'+room+'.png'});
  }
- assert.deepEqual(errors,[]);console.log('PASS: nine rooms, E interactions, ordered races, telegraphed ambushes and no runtime faults');
+ assert.deepEqual(errors,[]);console.log('PASS: nine rooms, E interactions, ordered races, the hub Aurora Rift, telegraphed ambushes and no runtime faults');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
