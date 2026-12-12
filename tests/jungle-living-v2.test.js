@@ -110,3 +110,50 @@ test('reduceMotion still updates logic but does not require animation; snapshot 
   assert.equal(snap.moths, 6);
   assert.equal(snap.frogs, 3);
 });
+
+
+function centerOn(g,seed){
+  g.player.x=seed.x-g.player.w/2;
+  g.player.y=seed.y-g.player.h/2;
+}
+test('fern and vine proximity never grants rewards without interaction',()=>{
+  const g=makeGame('stitcho');enterJungleLiving(g);
+  for(const seed of g.jungleLiving.seeds.filter(s=>s.kind!=='canopy')){
+    centerOn(g,seed);
+    for(let i=0;i<120;i++)updateJungleLiving(g);
+    assert.equal(seed.found,false);
+    assert.equal(g.score,0);
+    assert.equal(g.player.xp,0);
+    assert.equal(g._saved,undefined);
+  }
+});
+test('canopy observation reveals before collection and rewards only once',()=>{
+  const g=makeGame();enterJungleLiving(g);
+  const seed=g.jungleLiving.seeds[0];centerOn(g,seed);
+  assert.equal(interactJungleLiving(g),true);
+  assert.equal(seed.revealed,true);
+  assert.equal(seed.found,false);
+  assert.equal(g.score,0);
+  updateJungleLiving(g);
+  assert.equal(seed.found,true);
+  assert.equal(g.score,75);
+  for(let i=0;i<120;i++)updateJungleLiving(g);
+  assert.equal(g.score,75);
+  enterJungleLiving(g);updateJungleLiving(g);
+  assert.equal(g.score,75);
+  assert.equal(g._saved,1);
+});
+test('dead players and stale room state cannot claim jungle seeds',()=>{
+  const g=makeGame('stitcho');enterJungleLiving(g);
+  const seed=g.jungleLiving.seeds[0];centerOn(g,seed);
+  seed.revealed=true;g.player.dead=true;g.player.vx=8;
+  updateJungleLiving(g);
+  assert.equal(interactJungleLiving(g),false);
+  assert.equal(jungleLivingAbility(g,g.player,0),false);
+  assert.equal(g.score,0);
+  g.player.dead=false;g.roomId='hub';
+  assert.equal(interactJungleLiving(g),false);
+  assert.equal(jungleLivingAbility(g,g.player,0),false);
+  assert.equal(jungleLivingPrompt(g),'');
+  assert.equal(g.score,0);
+});
