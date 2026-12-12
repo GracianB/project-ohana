@@ -735,7 +735,7 @@ const PRECACHE_REVISIONS = {
   "systems/dragon-trail.js": "323221dcf00d9bb785aa2b3ed0e2f17f57cc31ec",
   "systems/dragon-boss.js": "c189def685c305dbd053e08c3adfac5e42fcc7ac",
   "worlds/dragon-caldera.js": "a6c9d9e27a16c0eb8e190c1c480e240dc37ec272",
-  "systems/dino-room.js": "205e05765a82c462bfc3472d20a30b45a622382e",
+  "systems/dino-room.js": "a7520e867de3034d528dfbb1b93495f102d089a4",
   "systems/dino-trail.js": "b79b2662571b85d8b958e0657210d56846423845",
   "systems/dino-boss.js": "960342fd673bfa56e947e6e2430a1b71aceab5f6",
   "systems/dino-chapter.js": "20bdd94bc7098d8e068feead174dbbc95bcf69cc",
