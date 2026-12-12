@@ -1,4 +1,4 @@
-const VERSION = "ohana-901";
+const VERSION = "ohana-902";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/astral-odyssey.js?v=" + VERSION,
