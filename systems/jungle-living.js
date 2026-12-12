@@ -122,7 +122,7 @@ export function interactJungleLiving(g){
 
 export function jungleLivingAbility(g,p,index){
   const s=g.jungleLiving; if(!s||!p||p.dead||g.roomId!==ROOM) return false;
-  if(!isStitcho(g)) return false;
+  if(p!==g.player||!isStitcho(g)) return false;
   if(index!==0 && index!==1) return false; // Stitcho J/K interaction (ability-linked discovery)
   const px=p.x+p.w/2, py=p.y+p.h/2;
   const seed=nearestSeed(s,px,py,180);
