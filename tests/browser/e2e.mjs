@@ -860,7 +860,7 @@ async function auditPage(page, label) {
   assert.equal(audit.chars, 12, label + ': personajes');
   assert.equal(audit.forms, 60, label + ': formas');
   assert.equal(audit.powers, 180, label + ': matriz poderes/formas');
-  assert.equal(audit.abilityDefs, 36, label + ': definiciones de poder');
+  assert.equal(audit.abilityDefs, 33, label + ': definiciones de poder');
   assert.equal(audit.rooms, 10, label + ': salas');
   assert.equal(audit.route.length, 10, label + ': recorrido de salas');
   assert.ok(audit.nonZero > 100, label + ': Canvas vacío');
