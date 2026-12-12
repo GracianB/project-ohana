@@ -1,4 +1,4 @@
-const VERSION = "ohana-835";
+const VERSION = "ohana-901";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/astral-odyssey.js?v=" + VERSION,
@@ -565,9 +565,9 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/astral-odyssey.js": "15113d6e94ebd1c6f75453ba1de3da622f667df9",
-  "systems/astral-odyssey-view.js": "366831261faffe7b1bbaf4273b352ed60d39c71e",
-  "systems/quimera-observatory-battle-view.js": "1c3d87c491eee2ee618e3716c60d4406c459ed78",
+  "systems/astral-odyssey.js": "709b55c3c431cdf7480218841606498d7e9dc1cf",
+  "systems/astral-odyssey-view.js": "7babc6e51f55789848ac346eff1c99a13d7433b9",
+  "systems/quimera-observatory-battle-view.js": "9021a3a4065c52175c3878239094fe6359f063bb",
   "systems/quimera-observatory-battle.js": "fb1e8953dd6276ae615374e1f412baec3298704c",
   "systems/quimera-observatory-records.js": "dac0f1183efb42b70ca17a47d5b8e09e8590840d",
   "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
@@ -575,8 +575,6 @@ const PRECACHE_REVISIONS = {
   "systems/quimera-observatory-analysis.js": "25f8c9b7cc107a598592c0fe747e54ce62c59594",
   "systems/quimera-observatory-circuits.js": "f628fdc4bac7548fa7cabc95ff27fe3aa0d124f4",
   "systems/quimera-observatory-v638.js": "6a22958eea15473200bc369ff82a221d6a102665",
-  "systems/nacar-race.js": "acb478d99ea1e876035813aab0e4b10a32a2bbea",
-  "systems/ocean-journal.js": "ebbd22db1537a58a28edb07863e8d2b1e6d581c6",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
   "assets/worlds/kilo-a1/corteza.webp": "0bd93fb68bc2e7ba6a2bd3719bc5aaffd22bc9de",
   "assets/worlds/kilo-a1/dosel.webp": "5f629a66bc5bbb4c07bb6eae887ff253e7712e20",
@@ -605,6 +603,8 @@ const PRECACHE_REVISIONS = {
   "assets/photobooth/yomi.webp": "0e440f6d8867eac6e81982a1685aa6ba0f5d25f1",
   "characters/art/ia.js": "8bb3eca84e2336edbdc7d4e14cf077fb119bdf9c",
   "systems/nacar-chapter.js": "a8e34b3363b2b48dce7672c76c5ae7dec3553fcd",
+  "systems/nacar-race.js": "acb478d99ea1e876035813aab0e4b10a32a2bbea",
+  "systems/ocean-journal.js": "ebbd22db1537a58a28edb07863e8d2b1e6d581c6",
   "systems/remate-art.js": "496aad35ac84504bf5b2f12cc91dd93421f87af4",
   "systems/nacar-room.js": "8324409a7576e1fe98df59ee03678f89a4bf8086",
   "worlds/nacar-seabed.js": "43ad3d755bbf5e058e611d770bcfd3b9ea2af843",
@@ -650,7 +650,7 @@ const PRECACHE_REVISIONS = {
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "a2fb0713dc6446c6904f78bc0917bfe23760adec",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
-  "hoku-atlas.css": "0fff93fd287df04de04c28ad7970cad262b15770",
+  "hoku-atlas.css": "b489dd9f8997d1a9e522e46c659c7a98a078fb7a",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -869,7 +869,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "932b0d9bbd942d95694995b740debdcd848e386f",
+  "index.html": "d0b99dfbc28594dbabd09af44421af8c9cda9164",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",

@@ -1,3 +1,5 @@
+ohana-901 · LATIOS. Duelo de ecos contra la guía o la mejor marca de sesión en las diez misiones de Astral Odyssey. El pasaporte conserva la primera victoria.
+
 ohana-835 · Candidato HOME: parciales acumulados por aro, comparación con la misma vuelta récord, persistencia compatible con tiempos antiguos y cancelación al tomar corrientes de transporte. Sin registros ficticios ni mezcla de parciales. Validación pendiente.
 
 ohana-834 · Candidato HOME: navegación con mando aislada por pantalla, diálogo y dispositivo; requiere soltar botones tras conexión y cambio de contexto, evita activar dos acciones simultáneas y excluye destinos bloqueados. Validación pendiente.
