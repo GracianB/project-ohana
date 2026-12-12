@@ -144,7 +144,7 @@ export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralEx
   const m=astralMission(id);if(m){$('difficulty').value=m.difficulty;$('seed').value=String(m.seed);}prepare();
  },onGuide:prepareGuide,onRace:(id,type)=>{
   if(type==='guide')prepareGuide(id,true);
-  else start(null,{type,masks:expedition.best(id)});
+  else {const masks=type==='guest'?expedition.guest(id)?.masks:expedition.best(id);if(masks)start(null,{type,masks});}
  },onImportBusy:value=>{if(value)resetRace();$('start').disabled=value;$('replay').disabled=value||!originalTape;lockSettings(value);}});
  const on=(t,e,f,opts)=>{t.addEventListener(e,f,opts);cleanup.push(()=>t.removeEventListener(e,f,opts));};
  const clear=()=>{keys.clear();held.clear();buttonKeys.clear();edgeKeys.clear();pad=null;};
@@ -163,7 +163,7 @@ export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralEx
   let label=won?'✦ '+seconds(run.ticks):'Sin completar';
   if(won&&rival)label+=gap===0?' · Empate':gap<0?' · Ventaja de '+seconds(-gap):' · A '+seconds(gap)+' del eco';
   if(won&&won.record)label+=' · Mejor marca de sesión';
-  if(won&&!next)label+=' · ¡Constelación completa!';
+  if(won&&expedition.summary().zenith)label+=' · ¡Constelación completa!';
   $('clock').textContent=label;
   $('duel').hidden=false;
   $('rematch').hidden=!race&&!won;
@@ -190,7 +190,7 @@ export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralEx
   renderAstralGoals($('astral-goals'),astralMission(astral.selected()),run,mode);
   if(rival){
    $('duel').hidden=false;
-   $('clock').textContent='Tú '+seconds(run.ticks)+' · '+(race.type==='guide'?'Guía':'Marca')+' '+seconds(rival.limit)+(run.ticks>=rival.limit?' · Eco en meta':'');
+   $('clock').textContent='Tú '+seconds(run.ticks)+' · '+(race.type==='guide'?'Guía':race.type==='guest'?'Invitado':'Marca')+' '+seconds(rival.limit)+(run.ticks>=rival.limit?' · Eco en meta':'');
   }
   paint(run);
  }
@@ -326,7 +326,7 @@ export function mountBattleLab(root,dialog,{onPractice,expedition=createAstralEx
  on($('difficulty'),'change',prepare);on($('seed'),'change',prepare);on($('start'),'click',()=>start(null,rival?race:null));on($('pause'),'click',pause);on($('replay'),'click',()=>{if(originalTape)start(originalTape);});
  on($('rematch'),'click',()=>{
   const masks=expedition.best(astral.selected());
-  if(race?.type==='guide')start(null,race);
+  if(race?.type==='guide'||race?.type==='guest')start(null,race);
   else if(masks)start(null,{type:'best',masks});
  });
  on($('next'),'click',()=>{
