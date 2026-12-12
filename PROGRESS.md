@@ -3040,3 +3040,5 @@ Release candidate: Luciérnaga Lunar, Hada del Firmamento, Medusa de las Mareas,
 - Shared local echo challenges: export fastest live inputs; verify imported inputs with the original mission simulation before racing.
 - Guest echoes are separate from receipts, campaign, saves and live personal bests; one guest per mission, removable, session-only. No network or player identity.
 - Isolated draft atop V901; validation pending. No merge or deployment.
+
+- LATIAS refinement: up to five verified rivals per mission; exact-input deduplication, sorted ranking, explicit selection and removal, personal time comparison. Offline revision table updated from Git blob hashes. Validation pending on this revision.

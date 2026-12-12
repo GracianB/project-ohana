@@ -85,7 +85,12 @@ try{
    assert.equal(await node('tide-2').isDisabled(),true);assert.ok(await best.isDisabled());
    await map.locator('[data-echo-import]').setInputFiles({name:'bad-echo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({v:1,kind:'shared-echo',engine:'astral-v900-1',id:'tide-1',masks:[64]}))});
    await p.waitForFunction(()=>document.querySelector('[data-echo-status]').textContent.includes('rechazado'));
-   const guest=map.locator('[data-race="guest"]');assert.ok(await guest.isEnabled());
+   const guest=map.locator('[data-race="guest"]'),picker=map.locator('[data-echo-select]');assert.ok(await guest.isEnabled());
+   assert.equal(await picker.locator('option').count(),1);
+   await map.locator('[data-echo-import]').setInputFiles(out+'/shared-echo.json');
+   await p.waitForFunction(()=>document.querySelector('[data-echo-status]').textContent.includes('Eco verificado'));
+   assert.equal(await picker.locator('option').count(),1,'duplicate echo must not add another rival');
+   assert.match(await map.locator('[data-echo-comparison]').innerText(),/1\/5 ecos/);
    await guest.click();await p.waitForFunction(()=>document.querySelector('#battle-clock').textContent.includes('Invitado'));
    await p.screenshot({path:out+'/latias-guest.png'});await p.locator('#battle-finish').click();
    assert.equal(await progress(),0);await map.locator('[data-echo-remove]').click();assert.ok(await guest.isDisabled());

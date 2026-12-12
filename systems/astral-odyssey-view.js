@@ -1,8 +1,8 @@
-import {ASTRAL_PATHS,ASTRAL_MISSIONS,astralMission,astralProgress,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT,createAstralEchoVerifier,ASTRAL_ECHO_LIMIT} from './astral-odyssey.js';
+import {ASTRAL_PATHS,ASTRAL_MISSIONS,astralMission,astralProgress,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT,createAstralEchoVerifier,ASTRAL_ECHO_LIMIT,ASTRAL_GUEST_CAPACITY} from './astral-odyssey.js';
 export function mountAstralMap(root,expedition,{onSelect,onGuide,onRace,onImportBusy}={}){
  const doc=root.ownerDocument,win=doc.defaultView;let selected=null,busy=false,importing=false,disposed=false,verifier=null,raf=0;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- root.innerHTML='<header class="astral-mast"><span>V902 · LATIAS</span><strong>La familia de las estrellas</strong><p>Tres caminos, una constelación. El progreso dura durante esta sesión. El pasaporte permite conservarlo en un archivo local.</p><progress max="10" value="0" aria-label="Misiones cumplidas"></progress><output aria-live="polite"></output></header><div class="astral-paths"></div><div class="astral-final"></div><div class="astral-selection"></div><div class="astral-actions"><button type="button" data-astral-free>Volver a batalla libre</button><button type="button" data-astral-guide>Ver una demostración táctica</button></div><section class="astral-race"><strong>Duelo de ecos</strong><p>Persigue la silueta violeta. Solo tus acciones cuentan para ganar la estrella.</p><div class="astral-actions"><button type="button" data-race="guide">Competir con la guía</button><button type="button" data-race="best"></button></div><details class="astral-echo"><summary>Ecos viajeros · desafía a otra persona</summary><p>Comparte tu mejor intento en un archivo. El eco importado se verifica, no concede estrellas y solo vive en esta sesión.</p><div class="astral-actions"><button type="button" data-echo-export>Compartir mi marca</button><label class="astral-file-label">Importar eco<input type="file" accept=".json,application/json" data-echo-import></label><button type="button" data-race="guest">Competir con eco invitado</button><button type="button" data-echo-remove>Retirar eco</button></div><p data-echo-status role="status"></p></details></section><p class="astral-note" role="status"></p><details class="astral-passport"><summary>Pasaporte de la constelación</summary><p>Guarda únicamente las entradas de tus misiones cumplidas. La importación reconstruye cada recibo antes de incorporarlo; no modifica la campaña.</p><div class="astral-actions"><button type="button" data-astral-export>Guardar pasaporte</button><label class="astral-file-label">Restaurar pasaporte<input type="file" accept=".json,application/json" data-astral-import></label></div><p data-astral-file-status role="status"></p></details>';
+ root.innerHTML='<header class="astral-mast"><span>V902 · LATIAS</span><strong>La familia de las estrellas</strong><p>Tres caminos, una constelación. El progreso dura durante esta sesión. El pasaporte permite conservarlo en un archivo local.</p><progress max="10" value="0" aria-label="Misiones cumplidas"></progress><output aria-live="polite"></output></header><div class="astral-paths"></div><div class="astral-final"></div><div class="astral-selection"></div><div class="astral-actions"><button type="button" data-astral-free>Volver a batalla libre</button><button type="button" data-astral-guide>Ver una demostración táctica</button></div><section class="astral-race"><strong>Duelo de ecos</strong><p>Persigue la silueta violeta. Solo tus acciones cuentan para ganar la estrella.</p><div class="astral-actions"><button type="button" data-race="guide">Competir con la guía</button><button type="button" data-race="best"></button></div><details class="astral-echo"><summary>Ecos viajeros · desafía a otra persona</summary><p>Comparte tu mejor intento en un archivo. Guarda hasta cinco rivales por misión, ordenados por tiempo. Los ecos se verifican, no conceden estrellas y solo viven en esta sesión.</p><div class="astral-actions"><button type="button" data-echo-export>Compartir mi marca</button><label class="astral-file-label">Importar eco<input type="file" accept=".json,application/json" data-echo-import></label><label class="astral-guest-picker">Clasificación de ecos<select data-echo-select aria-label="Elegir eco invitado"></select></label><p data-echo-comparison></p><button type="button" data-race="guest">Competir con eco invitado</button><button type="button" data-echo-remove>Retirar eco</button></div><p data-echo-status role="status"></p></details></section><p class="astral-note" role="status"></p><details class="astral-passport"><summary>Pasaporte de la constelación</summary><p>Guarda únicamente las entradas de tus misiones cumplidas. La importación reconstruye cada recibo antes de incorporarlo; no modifica la campaña.</p><div class="astral-actions"><button type="button" data-astral-export>Guardar pasaporte</button><label class="astral-file-label">Restaurar pasaporte<input type="file" accept=".json,application/json" data-astral-import></label></div><p data-astral-file-status role="status"></p></details>';
  const $=s=>root.querySelector(s),note=$('.astral-note');
  function button(m){
   const state=expedition.status(m.id),b=el('button','astral-node');
@@ -31,7 +31,14 @@ export function mountAstralMap(root,expedition,{onSelect,onGuide,onRace,onImport
   $('[data-race="guide"]').disabled=busy||!m;
   personal.disabled=busy||!best;
   personal.textContent=best?'Batir mi marca · '+(best.length/60).toFixed(2)+' s':'Sin marca en esta sesión';
-  const guest=expedition.guest(selected),guestButton=$('[data-race="guest"]');
+  const guest=expedition.guest(selected),guestButton=$('[data-race="guest"]'),picker=$('[data-echo-select]'),list=expedition.guestList(selected);
+  picker.replaceChildren(...list.map((entry,i)=>{
+   const o=el('option','', (i+1)+'. Eco '+entry.key+' · '+(entry.ticks/60).toFixed(2)+' s');o.value=String(entry.key);return o;
+  }));
+  if(guest)picker.value=String(guest.key);
+  picker.disabled=busy||!list.length;
+  const delta=guest&&best?best.length-guest.ticks:null;
+  $('[data-echo-comparison]').textContent=list.length+'/'+ASTRAL_GUEST_CAPACITY+' ecos · '+(delta===null?'Aún sin comparación personal':delta===0?'Empate con tu marca':(Math.abs(delta)/60).toFixed(2)+' s '+(delta>0?'por detrás del eco':'por delante del eco'));
   guestButton.disabled=busy||!guest;guestButton.textContent=guest?'Competir con eco invitado · '+(guest.ticks/60).toFixed(2)+' s':'Sin eco invitado para esta misión';
   $('[data-echo-export]').disabled=busy||!best;$('[data-echo-import]').disabled=busy;$('[data-echo-remove]').disabled=busy||!guest;
   $('[data-astral-export]').disabled=busy||!s.completed;$('[data-astral-import]').disabled=busy;
@@ -61,7 +68,8 @@ export function mountAstralMap(root,expedition,{onSelect,onGuide,onRace,onImport
    $('[data-astral-file-status]').textContent='Pasaporte preparado · '+expedition.summary().completed+' misiones.';
   }
  };
- const file=$('[data-astral-import]'),echoFile=$('[data-echo-import]');
+ const file=$('[data-astral-import]'),echoFile=$('[data-echo-import]'),picker=$('[data-echo-select]');
+ const selectGuest=()=>{if(!busy&&expedition.selectEcho(selected,Number(picker.value)))render();};
  let fileStatus=$('[data-astral-file-status]'),activeFile=file;
  const done=text=>{if(disposed)return;importing=false;busy=false;verifier=null;activeFile.value='';fileStatus.textContent=text;onImportBusy?.(false);render();};
  const change=async(event)=>{
@@ -82,6 +90,7 @@ export function mountAstralMap(root,expedition,{onSelect,onGuide,onRace,onImport
       const guest=expedition.importEcho(r.token);
       done('Eco verificado · '+astralMission(guest.id).name+' · '+(guest.ticks/60).toFixed(2)+' s. No otorga estrellas.');
       if(expedition.available(guest.id))choose(guest.id);
+      else fileStatus.textContent+=' Se podrá competir al desbloquear la misión.';
      }else{
       const added=expedition.restoreVerified(r.token);done('Pasaporte verificado · '+added+' nuevas estrellas restauradas. Las anteriores se conservan.');
      }
@@ -90,8 +99,8 @@ export function mountAstralMap(root,expedition,{onSelect,onGuide,onRace,onImport
    raf=win.requestAnimationFrame(batch);
   }catch(error){done((echo?'Eco':'Pasaporte')+' rechazado · '+error.message);}
  };
- root.addEventListener('click',click);file.addEventListener('change',change);echoFile.addEventListener('change',change);render();
- return {choose,selected:()=>selected,busy(value){busy=!!value||importing;render();},refresh:render,note(value){note.textContent=value;},destroy(){disposed=true;verifier?.cancel();win.cancelAnimationFrame(raf);root.removeEventListener('click',click);file.removeEventListener('change',change);echoFile.removeEventListener('change',change);}};
+ root.addEventListener('click',click);file.addEventListener('change',change);echoFile.addEventListener('change',change);picker.addEventListener('change',selectGuest);render();
+ return {choose,selected:()=>selected,busy(value){busy=!!value||importing;render();},refresh:render,note(value){note.textContent=value;},destroy(){disposed=true;verifier?.cancel();win.cancelAnimationFrame(raf);root.removeEventListener('click',click);file.removeEventListener('change',change);echoFile.removeEventListener('change',change);picker.removeEventListener('change',selectGuest);}};
 }
 export function renderAstralGoals(root,mission,run,mode){
  root.hidden=!mission;if(!mission)return;

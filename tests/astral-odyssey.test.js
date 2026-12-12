@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createAstralGhost,ASTRAL_MISSIONS,ASTRAL_PATHS,astralMission,astralSatisfied,astralProgress,createAstralExpedition,createAstralGuide,astralInput,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT,createAstralEchoVerifier,ASTRAL_ECHO_LIMIT} from '../systems/astral-odyssey.js';
+import {createAstralGhost,ASTRAL_MISSIONS,ASTRAL_PATHS,astralMission,astralSatisfied,astralProgress,createAstralExpedition,createAstralGuide,astralInput,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT,createAstralEchoVerifier,ASTRAL_ECHO_LIMIT,ASTRAL_GUEST_CAPACITY} from '../systems/astral-odyssey.js';
 import {createBattleLab,advanceBattleLab,battleSnapshot} from '../systems/quimera-observatory-battle.js';
 const guide=id=>{const g=createAstralGuide(id);let r;do{r=g.step(600);}while(!r.done);return r;};
 test('ten missions, three independent paths and one final convergence form a closed DAG',()=>{
@@ -131,4 +131,28 @@ test('LATIAS: reject malformed, incompatible, incomplete and trailing inputs wit
  const failed=createAstralEchoVerifier(echoJSON(id,[0]));assert.throws(()=>failed.step());assert.throws(()=>failed.step());
  assert.throws(()=>createAstralGhost(id,[64]),RangeError);
  assert.equal(e.guest(id),original);assert.equal(e.summary().completed,0);
+});
+
+test('LATIAS collection: exact-input duplicates, capacity, ordering, selection and removal',()=>{
+ const e=createAstralExpedition(),id='tide-1',route=guide(id),entries=[];
+ // Produce distinct real routes by delaying at the initial position. Observe the first goal at each tick.
+ for(let delay=0;delay<=ASTRAL_GUEST_CAPACITY;delay++){
+  const run=createBattleLab(astralMission(id));
+  for(let i=0;i<delay;i++)advanceBattleLab(run,{});
+  for(const mask of route.masks){
+   advanceBattleLab(run,astralInput(mask));if(astralSatisfied(astralMission(id),run))break;
+  }
+  assert.ok(astralSatisfied(astralMission(id),run));
+  const token=verifyEcho(echoJSON(id,run.inputs));
+  if(delay===ASTRAL_GUEST_CAPACITY){assert.throws(()=>e.importEcho(token),/llena/);break;}
+  entries.push(e.importEcho(token));
+ }
+ assert.equal(e.guestList(id).length,ASTRAL_GUEST_CAPACITY);
+ assert.deepEqual(e.guestList(id).map(v=>v.ticks),entries.map(v=>v.ticks).sort((a,b)=>a-b));
+ assert.equal(e.importEcho(verifyEcho(echoJSON(id,entries[0].masks))),entries[0]);
+ assert.equal(e.guest(id),entries[0]);assert.equal(e.selectEcho(id,entries[3].key),true);
+ assert.equal(e.guest(id),entries[3]);assert.equal(e.selectEcho(id,999999),false);
+ e.begin(id);assert.equal(e.selectEcho(id,entries[0].key),false);assert.equal(e.removeEcho(id),false);e.abandon();
+ assert.equal(e.removeEcho(id),true);assert.equal(e.guestList(id).length,4);assert.equal(e.guest(id),entries[0]);
+ assert.ok(Object.isFrozen(e.guestList(id)));assert.equal(e.summary().completed,0);
 });

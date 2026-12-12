@@ -25,6 +25,7 @@ export const ASTRAL_MISSIONS=Object.freeze([
 const missions=new Map(ASTRAL_MISSIONS.map(m=>[m.id,m]));
 const verifiedPassports=new WeakMap(),verifiedEchoes=new WeakMap();
 export const ASTRAL_ECHO_LIMIT=180000;
+export const ASTRAL_GUEST_CAPACITY=5;
 export const ASTRAL_PASSPORT_LIMIT=600000;
 export const astralMission=id=>missions.get(id)||null;
 export function astralMetrics(run){
@@ -39,12 +40,18 @@ export function astralSatisfied(mission,run){
  return !!mission&&run.difficulty===mission.difficulty&&run.seed===mission.seed&&run.game.player.health>0&&astralProgress(mission,run).every(g=>g.done);
 }
 export function createAstralExpedition(){
- const best=new Map(),receipts=new Map(),attempts=new Map(),tapes=new Map(),guests=new Map();let active=null;
+ const best=new Map(),receipts=new Map(),attempts=new Map(),tapes=new Map(),guests=new Map();let active=null,nextGuestKey=1;
  const available=id=>{const m=missions.get(id);return !!m&&m.requires.every(key=>receipts.has(key));};
  return {
   available,
   best(id){return best.get(id)||null;},
-  guest(id){return guests.get(id)||null;},
+  guest(id){const pool=guests.get(id);return pool?.entries.find(e=>e.key===pool.selected)||null;},
+  guestList(id){return Object.freeze([...(guests.get(id)?.entries||[])].sort((a,b)=>a.ticks-b.ticks||a.key-b.key));},
+  selectEcho(id,key){
+   const pool=guests.get(id);
+   if(active||!pool||!pool.entries.some(e=>e.key===key))return false;
+   pool.selected=key;return true;
+  },
   exportEcho(id){
    const masks=best.get(id);if(!masks)return null;
    return Object.freeze({v:1,engine:'astral-v900-1',kind:'shared-echo',id,masks});
@@ -52,10 +59,21 @@ export function createAstralExpedition(){
   importEcho(token){
    if(active)throw Error('Termina el intento activo antes de importar.');
    const echo=verifiedEchoes.get(token);if(!echo)throw Error('Eco no verificado.');
-   // One explicitly imported challenger per mission. Neither passport nor best is touched.
-   guests.set(echo.id,echo);return echo;
+   // A bounded collection, with exact-input deduplication (not a claimed identity).
+   const pool=guests.get(echo.id)||{entries:[],selected:null};
+   const existing=pool.entries.find(e=>e.ticks===echo.ticks&&e.masks.every((v,i)=>v===echo.masks[i]));
+   if(existing){pool.selected=existing.key;return existing;}
+   if(pool.entries.length>=ASTRAL_GUEST_CAPACITY)throw Error('Colección llena: retira un eco antes de importar otro.');
+   const entry=Object.freeze({...echo,key:nextGuestKey++});
+   pool.entries.push(entry);pool.selected=entry.key;guests.set(echo.id,pool);return entry;
   },
-  removeEcho(id){if(active)return false;return guests.delete(id);},
+  removeEcho(id){
+   const pool=guests.get(id);if(active||!pool)return false;
+   pool.entries=pool.entries.filter(e=>e.key!==pool.selected);
+   if(!pool.entries.length)guests.delete(id);
+   else pool.selected=[...pool.entries].sort((a,b)=>a.ticks-b.ticks||a.key-b.key)[0].key;
+   return true;
+  },
   next(id){
    const pending=ASTRAL_MISSIONS.filter(m=>available(m.id)&&!receipts.has(m.id));
    return pending.find(m=>m.path===missions.get(id)?.path)||pending[0]||null;

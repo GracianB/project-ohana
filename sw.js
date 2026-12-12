@@ -565,9 +565,9 @@ const PRECACHE = [
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/astral-odyssey.js": "709b55c3c431cdf7480218841606498d7e9dc1cf",
-  "systems/astral-odyssey-view.js": "7babc6e51f55789848ac346eff1c99a13d7433b9",
-  "systems/quimera-observatory-battle-view.js": "9021a3a4065c52175c3878239094fe6359f063bb",
+  "systems/astral-odyssey.js": "e2ed16bc5094a5285bab1cb0eb9310afba945f46",
+  "systems/astral-odyssey-view.js": "7d20c867eec51bfa0b50f5d449ced8bdf83ac8ec",
+  "systems/quimera-observatory-battle-view.js": "f820f1e7b13a058bd187b3545a6a261217be3015",
   "systems/quimera-observatory-battle.js": "fb1e8953dd6276ae615374e1f412baec3298704c",
   "systems/quimera-observatory-records.js": "dac0f1183efb42b70ca17a47d5b8e09e8590840d",
   "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
@@ -650,7 +650,7 @@ const PRECACHE_REVISIONS = {
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "a2fb0713dc6446c6904f78bc0917bfe23760adec",
   "systems/hoku-atlas-model.js": "fa8b09432b2c06d92a4f78e409af6c3369c87fc5",
-  "hoku-atlas.css": "b489dd9f8997d1a9e522e46c659c7a98a078fb7a",
+  "hoku-atlas.css": "dc4ed178f158a49dbbcf06b8150385e47e6ad7e1",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -869,7 +869,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "d0b99dfbc28594dbabd09af44421af8c9cda9164",
+  "index.html": "1aee57a768bea3928a42ce70300f6e8bc7f91975",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
