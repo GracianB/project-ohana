@@ -1,5 +1,17 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
+
+function stripCRLF(buf){
+  // Byte-safe CRLF->LF normalization (no UTF-8 decode). Keeps hashes stable across Windows/Linux checkouts.
+  const out = Buffer.allocUnsafe(buf.length);
+  let j = 0;
+  for(let i=0;i<buf.length;i++){
+    const b = buf[i];
+    if(b===13 && i+1<buf.length && buf[i+1]===10) continue;
+    out[j++] = b;
+  }
+  return out.subarray(0,j);
+}
 import { ROSTER } from "../characters/roster.js";
 import { ROOMS } from "../systems/map.js";
 import {
@@ -89,7 +101,9 @@ else{
 const assetNames=[...new Set(precacheEntries.filter(name=>name!==".").map(name=>name.split(/[?#]/,1)[0]))];
 for(const path of assetNames) {
   if(!fs.existsSync("./"+path))continue;
-  const data=fs.readFileSync("./"+path);
+  const raw=fs.readFileSync("./"+path);
+  const isText=/\.(js|json|html|css|md|txt|svg)$/.test(path);
+  const data=isText&&raw.includes(13)?stripCRLF(raw):raw;
   const actual=createHash("sha1").update("blob "+data.length).update(Buffer.from([0])).update(data).digest("hex");
   if(revisions[path]!==actual)errors.push("V368: recurso cambió sin regenerar manifiesto: "+path);
 }

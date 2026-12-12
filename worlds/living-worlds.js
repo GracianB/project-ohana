@@ -1,4 +1,4 @@
-import { cachedGradient } from "../systems/canvas-gradient-cache.js";
+﻿import { cachedGradient } from "../systems/canvas-gradient-cache.js";
 
 import { ROOMS } from "../systems/map.js";
 
@@ -19,12 +19,14 @@ export const ROOM_ART = Object.freeze({
   boss:Object.freeze({hero:"dino",accent:"#c8f04a",secondary:"#ff8a5b",mood:"seismic"}),
 });
 
+export const LIVING_WORLD_ROOMS = Object.freeze(Object.keys(ROOM_ART));
+
 export function livingWorldSnapshot(roomId="",heroId=""){
   const art=ROOM_ART[roomId]||ROOM_ART.hub;
   return Object.freeze({roomId,hero:art.hero,mood:art.mood,affinity:String(heroId)===art.hero,accent:art.accent,secondary:art.secondary});
 }
 
-function visibleWorldX(cam,viewW,pad=220){return [Math.max(0,cam.x-pad),cam.x+viewW+pad];}
+function visibleWorldX(cam,viewW,pad=220){return [Math.max(0,(cam?.x||0)-pad),(cam?.x||0)+viewW+pad];}
 
 function petals(ctx,game,t,art,boost,viewW,viewH){
   const [a,b]=visibleWorldX(game.cam,viewW);
@@ -33,8 +35,8 @@ function petals(ctx,game,t,art,boost,viewW,viewH){
   for(let i=0;i<12;i++){
     const wx=a+unit(i*7.7+11)*(b-a);
     const base=unit(i*13.1+3)*viewH*.82+80;
-    const y=base+Math.sin(t*.018+i)*18-game.cam.y;
-    const x=wx-game.cam.x;
+    const y=base+Math.sin(t*.018+i)*18-(game.cam?.y||0);
+    const x=wx-(game.cam?.x||0);
     const s=2.4+unit(i*5.9)*3.2;
     ctx.globalAlpha=(.16+unit(i*2.1)*.3)*boost;
     ctx.fillStyle=i%3===0?art.secondary:art.accent;
@@ -221,6 +223,87 @@ const DRAW=Object.freeze({
   ridge:auroraRidge,space:voidSpace,reef:coralReef,volcano:thermalVolcano,boss:seismicBoss,
 });
 
+// Living ambient life: small room-native creatures/motes that drift and react gently to the player.
+// Deterministic, no state mutation, respects reduceMotion (t is forced to 0 by caller).
+function ambientLife(ctx,game,t,art,boost,viewW,viewH,roomId){
+  const p=game.player, cam=game.cam||{x:0,y:0};
+  const px=p?(p.x+(p.w||40)*.5-cam.x):viewW*.5;
+  const py=p?(p.y+(p.h||60)*.4-cam.y):viewH*.55;
+  const [a,b]=visibleWorldX(cam,viewW,120);
+  const count=6;
+  ctx.save();
+  for(let i=0;i<count;i++){
+    const seed=i*19.7 + roomId.length*13 + (roomId.charCodeAt(0)||0);
+    const wx=a+unit(seed+1)*(b-a);
+    const baseY=(0.16+unit(seed+2)*0.62)*viewH;
+    const driftX=Math.sin(t*0.012+seed)*26 + Math.sin(t*0.004+seed*.7)*10;
+    const driftY=Math.cos(t*0.015+seed*1.3)*12 - Math.abs(Math.sin(t*0.02+seed))*5;
+    let x=wx-cam.x+driftX;
+    let y=baseY+driftY;
+    const dx=x-px, dy=y-py, dist=Math.hypot(dx,dy)||1;
+    const scare=Math.max(0,1-dist/150);
+    x += (dx/dist)*scare*26;
+    y += (dy/dist)*scare*18 - scare*10;
+    const s=2.2+unit(seed+4)*2.2;
+    ctx.globalAlpha=(0.16+unit(seed+5)*0.2)*boost;
+    ctx.fillStyle=i%2?art.secondary:art.accent;
+    ctx.strokeStyle=i%2?art.accent:art.secondary;
+    ctx.lineWidth=1.1;
+
+    if(roomId==="hub"){ // butterflies/pollen
+      const flap=Math.sin(t*0.18+i)*s*.9;
+      ctx.beginPath();ctx.ellipse(x-flap,y,s*1.4,s*.8,-.5,0,TAU);ctx.fill();
+      ctx.beginPath();ctx.ellipse(x+flap,y,s*1.4,s*.8,.5,0,TAU);ctx.fill();
+      ctx.globalAlpha*=.8;ctx.fillStyle="#fff6d0";ctx.fillRect(x-.5,y-s*.3,1,s*.8);
+    } else if(roomId==="beach"){ // gull arcs / sand sprites
+      ctx.globalAlpha*=.9;
+      ctx.beginPath();ctx.arc(x,y,s*2.2,Math.PI*1.1,Math.PI*1.9);ctx.stroke();
+      ctx.beginPath();ctx.arc(x+s*2.1,y+.4,s*1.5,Math.PI*1.1,Math.PI*1.85);ctx.stroke();
+    } else if(roomId==="jungle"){ // fireflies
+      ctx.globalCompositeOperation="lighter";
+      const glowR=s*2.8 + Math.sin(t*0.08+i)*0.8;
+      ctx.globalAlpha*=0.35;ctx.fillStyle=art.secondary;ctx.beginPath();ctx.arc(x,y,glowR,0,TAU);ctx.fill();
+      ctx.globalAlpha=(0.16+unit(seed+5)*0.2)*boost*1.2;ctx.fillStyle="#f6ffe8";ctx.beginPath();ctx.arc(x,y,s*.5,0,TAU);ctx.fill();
+      ctx.globalCompositeOperation="source-over";
+    } else if(roomId==="cave"){ // floating wisps
+      ctx.globalCompositeOperation="lighter";
+      ctx.beginPath();ctx.arc(x,y,s*1.8,0,TAU);ctx.fill();
+      ctx.globalAlpha*=.45;ctx.beginPath();ctx.arc(x,y,s*2.8,0,TAU);ctx.fill();
+      ctx.globalAlpha=(0.16+unit(seed+5)*0.2)*boost*.7;ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(x,y,s*2.6,Math.PI*.2,Math.PI*1.1);ctx.stroke();
+      ctx.globalCompositeOperation="source-over";
+    } else if(roomId==="lab"){ // sparks
+      ctx.globalCompositeOperation="lighter";
+      ctx.beginPath();ctx.moveTo(x-s,y);ctx.lineTo(x,y-s*1.6);ctx.lineTo(x+s,y);ctx.lineTo(x,y+s*1.6);ctx.closePath();ctx.fill();
+      ctx.globalAlpha*=.6;ctx.strokeStyle="#fff9c0";ctx.strokeRect(x-s*.7,y-s*.7,s*1.4,s*1.4);
+      ctx.globalCompositeOperation="source-over";
+    } else if(roomId==="ridge"){ // wind feathers
+      ctx.rotate?.(0);
+      ctx.beginPath();ctx.moveTo(x-s*2,y);ctx.quadraticCurveTo(x,y-s*1.2,x+s*2,y+Math.sin(t*0.05+i)*1.5);ctx.quadraticCurveTo(x,y+s*.4,x-s*2,y);ctx.fill();
+    } else if(roomId==="space"){ // tiny orbiters
+      ctx.beginPath();ctx.arc(x,y,s*.9,0,TAU);ctx.fill();
+      ctx.globalAlpha*=.7;ctx.beginPath();ctx.ellipse(x,y,s*2.4,s*1.1,t*0.02+i,0,TAU);ctx.stroke();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x+Math.cos(t*0.05+i)*s*2.4,y+Math.sin(t*0.05+i)*s*1.1,s*.45,0,TAU);ctx.fill();
+    } else if(roomId==="reef"){ // fish/bubbles
+      const tail=Math.sin(t*0.12+i)*s*.8;
+      ctx.beginPath();ctx.ellipse(x,y,s*2.1,s*1.1,0,0,TAU);ctx.fill();
+      ctx.beginPath();ctx.moveTo(x-s*2,y);ctx.lineTo(x-s*3.2,y-tail);ctx.lineTo(x-s*3.2,y+tail);ctx.closePath();ctx.fill();
+      ctx.globalAlpha*=.8;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x+s*.8,y-s*.3,s*.35,0,TAU);ctx.fill();
+    } else if(roomId==="volcano"){ // ember motes
+      ctx.globalCompositeOperation="lighter";
+      ctx.fillStyle=i%2?"#ffb06a":"#ff6b3d";
+      ctx.beginPath();ctx.arc(x,y,s*.9,0,TAU);ctx.fill();
+      ctx.globalAlpha*=.5;ctx.strokeStyle="#ffd36a";ctx.beginPath();ctx.moveTo(x,y+s);ctx.lineTo(x+Math.sin(t*0.1+i)*2,y+s*3.2);ctx.stroke();
+      ctx.globalCompositeOperation="source-over";
+    } else { // boss: spores/seeds
+      ctx.beginPath();ctx.arc(x,y,s,0,TAU);ctx.fill();
+      ctx.globalAlpha*=.7;ctx.beginPath();
+      for(let k=0;k<4;k++){const a=k*TAU/4+t*0.01;ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*s*2.2,y+Math.sin(a)*s*2.2);} 
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 export function drawLivingWorld(ctx,game,t=0,viewW=1280,viewH=720){
   if(!ctx||!game)return;
   if(game.reduceMotion)t=0;
@@ -231,6 +314,7 @@ export function drawLivingWorld(ctx,game,t=0,viewW=1280,viewH=720){
   const boost=affinity?1.15:.7;
   const fn=DRAW[roomId]||DRAW.hub;
   fn(ctx,game,t,art,boost,viewW,viewH);
+  ambientLife(ctx,game,t,art,boost,viewW,viewH,roomId);
 
   if(affinity){
     ctx.save();

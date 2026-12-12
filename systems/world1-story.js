@@ -36,7 +36,7 @@ export const CHAPTER_ARRIVALS = Object.freeze({
     pan:280, pose:'glide'
   },
   dragon: {
-    title:'La última brasa', line:'Dragón acerca el hocico al brasero vacío. Si sopla despacio, quizá quede algo debajo de las cenizas.',
+    title:'Las últimas brasas', line:'Dragón acerca el hocico a los braseros vacíos. Si sopla despacio, quizá quede algo debajo de las cenizas.',
     task:'Enciende cuatro braseros', guide:'Usa J para prenderlos. Salta dentro de las térmicas para ganar altura y alcanzar al Guardián Ígneo.',
     pan:210, pose:'cast'
   },

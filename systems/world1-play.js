@@ -306,7 +306,10 @@ export function updateWorld1(g,hurt) {
       }
       break; }
     case "medusas":
-      for (const s of w.stations) if (!s.done && airborne && (!r.michiSanctuary||w.stations.filter(a=>a.id<s.id).every(a=>a.done)) && near(p, s.x, s.y, 48, 52)) complete(g, s, r.michiSanctuary?"FAROL":"MEDUSA");
+      // La criatura tiene un radio visual amplio: no exigimos una colisión de
+      // píxel durante un salto. J también proyecta la perla estelar, como
+      // anuncia la guía de Cat, y puede despertar una medusa a distancia.
+      for (const s of w.stations) if (!s.done && (!r.michiSanctuary||w.stations.filter(a=>a.id<s.id).every(a=>a.done)) && ((airborne && near(p, s.x, s.y, 96, 112)) || playerAttacking(g, s, 120))) complete(g, s, r.michiSanctuary?"FAROL":"MEDUSA");
       break;
     case "prismas":
       for (const s of w.stations) if (!s.done && near(p, s.x, s.y - 40, 50, 90)) {

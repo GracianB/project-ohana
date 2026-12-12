@@ -69,7 +69,21 @@ try{
     stage,s.world1.sealed,expedition?.done?.length||0);
    assert.ok(michiZone===destination||michiPassage,
     'Michi passage must be earned: '+michiZone+' → '+destination);
-   if(michiPassage){
+   if(michiPassage?.walkThrough){
+    const center=p.x+p.w/2,foot=p.y+p.h;
+    const garden=await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState());
+    const bridge=sanctuary.michiSanctuary.garden.mechanisms.find(q=>q.kind==='bridge');
+    const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');
+    const arrival=michiZoneAtArrival(sanctuary,michiPassage);
+    target=needsBridge?bridge.x:michiPassage.toX;
+    if(needsBridge&&Math.abs(center-target)<55&&Math.abs(foot-bridge.floor)<80){
+     await page.keyboard.press('e');s=await step(12);continue;
+    }
+    if(!needsBridge&&Math.abs(center-target)<100&&garden.zone===arrival){
+     michiZone=arrival;continue;
+    }
+    if(!needsBridge&&p.grounded&&Math.abs(center-target)>100)catNodeJump=true;
+   }else if(michiPassage){
     target=michiPassage.x;
     if(michiShouldDescendToArch(p,michiPassage)){
      await page.keyboard.up('w');await page.keyboard.down('s');
@@ -86,6 +100,8 @@ try{
       s=arrived;continue;
      }
     }
+    if(Math.abs(center-michiPassage.x)<95&&foot>michiPassage.floor+70&&
+       (p.grounded||p.vy>=0&&p.jumps<p.maxJumps))catNodeJump=true;
    }else if(node){
     const dy=node.y-(p.y+p.h/2),ndx=node.x-p.x-p.w/2;
     catNodeJump=(dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps))||
