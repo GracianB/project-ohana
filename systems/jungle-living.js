@@ -144,6 +144,7 @@ export function updateJungleLiving(g){
   const fast=speed>5.5;
   const stitcho=isStitcho(g);
   const reduce=!!g.reduceMotion;
+  const canopyWasRevealed=s.seeds[0].revealed;
 
   for(const v of s.vines){
     const dx=px-v.x, dy=py-(v.topY+v.len*0.55);
@@ -206,9 +207,9 @@ export function updateJungleLiving(g){
     frog.x=clamp(frog.x,120,7080);
   }
 
-  if(p&&!p.dead&&fast && Math.abs(px-s.seeds[0].x)<220 && Math.abs(py-s.seeds[0].y)<180){
+  if(p&&!p.dead&&fast&&!s.seeds[0].found&&!s.seeds[0].revealed && Math.abs(px-s.seeds[0].x)<220 && Math.abs(py-s.seeds[0].y)<180){
     s.seeds[0].revealed=true;
-    if(s.burst.length<24) for(let i=0;i<4;i++) s.burst.push({x:s.seeds[0].x+((i%3)-1)*10,y:s.seeds[0].y+((i%2)*8-4),vx:((i%3)-1)*0.8,vy:-0.8-i*0.1,life:1,kind:'leaf'});
+    if(!reduce&&s.burst.length<24) for(let i=0;i<4;i++) s.burst.push({x:s.seeds[0].x+((i%3)-1)*10,y:s.seeds[0].y+((i%2)*8-4),vx:((i%3)-1)*0.8,vy:-0.8-i*0.1,life:1,kind:'leaf'});
   }
   if(Math.abs(px-s.seeds[2].x)<90 && Math.abs(py-s.seeds[2].y)<120) s.seeds[2].revealed=true;
   if(Math.abs(px-s.seeds[1].x)<120 && Math.abs(py-s.seeds[1].y)<120 && (stitcho||speed<0.6)) s.seeds[1].revealed=true;
@@ -216,7 +217,7 @@ export function updateJungleLiving(g){
   for(const seed of s.seeds){
     if(seed.found) continue;
     seed.pulse=Math.max(0,seed.pulse-0.02);
-    if(p&&!p.dead&&seed.kind==='canopy'&&seed.revealed){
+    if(p&&!p.dead&&seed.kind==='canopy'&&canopyWasRevealed){
       const d=Math.hypot(px-seed.x,py-seed.y);
       if(d < seed.r){ revealSeed(g,s,seed,stitcho?'stitcho':'touch'); }
     }
@@ -231,6 +232,7 @@ export function drawJungleLiving(ctx,g,cam,t){
   const camX=cam?.x||0, camY=cam?.y||0;
   const W=g.viewW||1280, H=g.viewH||720;
   const stitcho=isStitcho(g);
+  if(g.reduceMotion)t=0;
 
   for(const f of s.ferns){
     const x=f.x-camX, y=f.y-camY;
@@ -250,7 +252,7 @@ export function drawJungleLiving(ctx,g,cam,t){
 
   for(const v of s.vines){
     const x=v.x-camX, top=v.topY-camY;
-    if(x<-60||x>W+60) continue;
+    if(x<-60||x>W+60||top>H+60||top+v.len<-60) continue;
     ctx.save();
     ctx.strokeStyle='#6fb36a';
     ctx.lineWidth=3;
@@ -339,7 +341,7 @@ export function drawJungleLiving(ctx,g,cam,t){
 }
 
 export function jungleLivingSnapshot(g){
-  const s=g.jungleLiving; if(!s) return null;
+  const s=g.jungleLiving; if(!s||g.roomId!==ROOM) return null;
   return {
     room:g.roomId,
     awakened:!!s.awakened,
