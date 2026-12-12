@@ -121,6 +121,7 @@ body.hoku-atlas-on #char-select #hoku-atlas #chars-grid{
   transform:none!important;height:auto!important;position:static!important;margin:0!important;
   grid-template-areas:none!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;
 }
+@media(min-width:851px){body.hoku-atlas-on #char-select #hoku-atlas #chars-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card{
   position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
   display:flex!important;flex:none!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;

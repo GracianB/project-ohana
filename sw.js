@@ -621,7 +621,7 @@ const PRECACHE_REVISIONS = {
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "a0a0b1203883dd6316e09ab3d7c6a70730c8dbb0",
   "systems/hoku-atlas-model.js": "43a9455fc619f88e4475e9dfc5710d4d804e748a",
-  "hoku-atlas.css": "bdb30ebd9af4ee0cf7a3e92e7f5ce84564d77245",
+  "hoku-atlas.css": "575ffef0e86cc20c651a093a621f28010ee2ec25",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
