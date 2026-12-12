@@ -598,7 +598,7 @@ const PRECACHE_REVISIONS = {
   "systems/evo-cine/michi-stage.js": "c3a62b12b9f04f16119a989676efeab100f6af5f",
   "touch-play.css": "58233501d01a0a3bde7da2e88ed68c9f762842c5",
   "characters/michi-face.js": "8acae49705d1cf3627cdd7b62bd4601fb9c4802e",
-  "systems/michi-garden-design.js": "26b93d78999ff4fb273d0cf3e62afed00febd562",
+  "systems/michi-garden-design.js": "472afd235ae10f4c43c2df2b946e57eef0855fa0",
   "systems/michi-garden-life.js": "69c2291e9814422057bcd42b598c91d3cd618d86",
   "worlds/michi-garden-props.js": "984ffbb616371176038224b562fe3b3a667bd5ca",
   "worlds/michi-memory-tree.js": "d8630e5a5dc8ac85e90b7660adc0b50dd1c99666",

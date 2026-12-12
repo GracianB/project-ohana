@@ -100,6 +100,8 @@ try{
       s=arrived;continue;
      }
     }
+    if(Math.abs(center-michiPassage.x)<95&&foot>michiPassage.floor+70&&
+       (p.grounded||p.vy>=0&&p.jumps<p.maxJumps))catNodeJump=true;
    }else if(node){
     const dy=node.y-(p.y+p.h/2),ndx=node.x-p.x-p.w/2;
     catNodeJump=(dy< -35&&Math.abs(ndx)<350&&(p.grounded||p.vy>=0&&p.jumps<p.maxJumps))||
