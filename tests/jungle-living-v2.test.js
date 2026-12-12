@@ -199,3 +199,23 @@ test('invalid ability index and other heroes cannot claim remotely',()=>{
   assert.equal(jungleLivingAbility(g,g.player,0),false);
   assert.equal(g.score,0);
 });
+
+test('fast canopy discovery cannot collect in the same update',()=>{
+  const g=makeGame();enterJungleLiving(g);
+  const seed=g.jungleLiving.seeds[0];centerOn(g,seed);g.player.vx=8;
+  updateJungleLiving(g);
+  assert.equal(seed.revealed,true);assert.equal(seed.found,false);assert.equal(g.score,0);
+  updateJungleLiving(g);
+  assert.equal(seed.found,true);assert.equal(g.score,75);
+  for(let i=0;i<60;i++)updateJungleLiving(g);
+  assert.equal(g.jungleLiving.burst.length,0);
+  assert.equal(g._saved,1);
+});
+test('reduced motion preserves canopy discovery without decorative bursts',()=>{
+  const g=makeGame();g.reduceMotion=true;enterJungleLiving(g);
+  const seed=g.jungleLiving.seeds[0];centerOn(g,seed);g.player.vx=8;
+  updateJungleLiving(g);assert.equal(seed.revealed,true);
+  assert.equal(g.jungleLiving.burst.length,0);
+  updateJungleLiving(g);assert.equal(g.score,75);
+  g.roomId='hub';assert.equal(jungleLivingSnapshot(g),null);
+});
