@@ -4,6 +4,18 @@ import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
 
+function stripCRLF(buf){
+  // Byte-safe CRLF->LF normalization (no UTF-8 decode). Keeps hashes stable across Windows/Linux checkouts.
+  const out = Buffer.allocUnsafe(buf.length);
+  let j = 0;
+  for(let i=0;i<buf.length;i++){
+    const b = buf[i];
+    if(b===13 && i+1<buf.length && buf[i+1]===10) continue;
+    out[j++] = b;
+  }
+  return out.subarray(0,j);
+}
+
 const old=JSON.parse(fs.readFileSync("tools/offline-baseline-v372.json","utf8"));
 const sw=fs.readFileSync("sw.js","utf8");
 const currentVersion=sw.match(/const VERSION = "(ohana-\d+)"/)?.[1];
@@ -19,7 +31,7 @@ const changed=[],reusedPaths=[],removed=[];
 for(const [name,sha] of entries){
  const raw=fs.readFileSync(name);
  const isText=/\.(js|json|html|css|md|txt|svg)$/.test(name);
- const data=isText&&raw.includes(13)?Buffer.from(raw.toString("utf8").replace(/\r\n/g,"\n")):raw;
+ const data=isText&&raw.includes(13)?stripCRLF(raw):raw;
  const actual=createHash("sha1").update("blob "+data.length).update(Buffer.from([0])).update(data).digest("hex");
  if(actual!==sha)throw Error("Stale revision for "+name);
  const prev=old.resources[name];

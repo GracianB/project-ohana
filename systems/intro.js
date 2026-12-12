@@ -113,7 +113,7 @@ export function playTitleIntro(options = {}) {
     frozenSceneTime = Number.isFinite(at) ? Math.max(0,at) : null;
   };
   if(isE2E)window.__OHANA_WELCOME_SET_STORY_TIME = at => {storyTime=Math.max(0,Number(at)||0);};
-  const CAST = WELCOME_CAST_ORDER;
+  const CAST = WELCOME_CAST_ORDER.filter(id => ROSTER.some(r => r.id === id));
   const actors = Object.fromEntries(CAST.map((id) => {
     const def = ROSTER.find((r) => r.id === id) || ROSTER[0];
     const player = makeDummy(id, 0, def.color);

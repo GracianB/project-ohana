@@ -223,8 +223,9 @@
 .constellation-name{font-size:38px;margin:10px 0;text-shadow:0 0 20px var(--star-color,#8fe9ff)}.constellation-voice{font-size:clamp(20px,2.3vw,30px);line-height:1.5;min-height:4.5em;text-wrap:pretty}.constellation-progress{color:#9eb4c8;font-size:12px;letter-spacing:.08em}
 .constellation-last{border-top:1px solid #ffffff24;margin-top:24px;padding-top:20px;color:#b7c6db}.constellation-last>span{font-size:28px;color:#718399}.constellation-last h3{font-size:22px;margin:10px 0}.constellation-last p{font-size:15px;line-height:1.7}.all-lit .constellation-last{color:#fff2c7}.all-lit .constellation-last>span{color:#ffe39a;text-shadow:0 0 30px #ffd36a}
 .constellation-shell footer{font-size:14px;line-height:1.9;color:#aabdd0;text-align:center}.constellation-shell footer small{font-size:11px;letter-spacing:.06em}
-@media(max-width:650px){.constellation-body{grid-template-columns:1fr;gap:8px}.constellation-stars{max-width:410px;margin:auto}.constellation-header{gap:12px}.constellation-close{font-size:12px;padding:8px 12px;white-space:nowrap}.constellation-letter{padding-left:18px}.constellation-voice{min-height:0}#family-constellation nav button{font-size:10px;min-width:60px;padding:6px}.constellation-header p{font-size:9px;line-height:1.8}.constellation-shell footer{margin-top:20px}}
-@media(max-width:360px){.constellation-stars{--constellation-radius:43%}}
+@media(max-width:650px){.constellation-body{grid-template-columns:1fr;gap:8px}.constellation-stars{max-width:410px;margin:auto;--constellation-radius:41%}.constellation-header{gap:12px}.constellation-close{font-size:12px;padding:8px 12px;white-space:nowrap}.constellation-letter{padding-left:18px}.constellation-voice{min-height:0}#family-constellation nav button{font-size:9px;min-width:50px;padding:5px 4px}.constellation-header p{font-size:9px;line-height:1.8}.constellation-shell footer{margin-top:20px}}
+@media(max-width:390px){.constellation-stars{--constellation-radius:43%}#family-constellation nav button{min-width:48px;padding:4px 3px}}
+@media(max-width:360px){.constellation-stars{--constellation-radius:44%}}
 @media(prefers-reduced-motion:reduce){#family-constellation *{animation:none!important;transition:none!important}}
 
 [data-open-constellation][hidden]{display:none!important}
