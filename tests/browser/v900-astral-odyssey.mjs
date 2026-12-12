@@ -46,6 +46,13 @@ try{
    assert.equal(await progress(),1);assert.equal(await node('tide-1').getAttribute('data-complete'),'true');assert.equal(await node('tide-2').isDisabled(),false);
    assert.equal(await node('zenith').isDisabled(),true);
    await p.screenshot({path:out+'/earned-star.png'});
+   // Export a genuine live mark, not a demonstration or a passport.
+   await map.locator('.astral-echo summary').click();
+   const echoDownload=p.waitForEvent('download');await map.locator('[data-echo-export]').click();
+   await (await echoDownload).saveAs(out+'/shared-echo.json');
+   const echo=JSON.parse(await fs.readFile(out+'/shared-echo.json','utf8'));
+   assert.equal(echo.id,'tide-1');assert.equal(echo.kind,'shared-echo');
+   assert.ok(echo.masks.length>0);await map.locator('.astral-echo summary').click();
    assert.ok(await best.isEnabled());
    await p.locator('#battle-rematch').click();
    await p.waitForFunction(()=>document.querySelector('#battle-clock').textContent.includes('Marca'));
@@ -70,6 +77,24 @@ try{
    const saved=JSON.parse(await fs.readFile(out+'/earned-passport.json','utf8'));assert.deepEqual(saved.missions.map(m=>m.id),['tide-1']);
    await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});await p.reload();
    await p.locator('.atlas-welcome .oi-enter').click();await p.locator('.atlas-astral').click();assert.equal(await progress(),0);
+   // A fresh session receives the challenge but none of its sender's progress.
+   await map.locator('.astral-echo summary').click();
+   await map.locator('[data-echo-import]').setInputFiles(out+'/shared-echo.json');
+   await p.waitForFunction(()=>document.querySelector('[data-echo-status]').textContent.includes('Eco verificado'));
+   assert.equal(await progress(),0);assert.equal(await node('tide-1').getAttribute('aria-pressed'),'true');
+   assert.equal(await node('tide-2').isDisabled(),true);assert.ok(await best.isDisabled());
+   await map.locator('[data-echo-import]').setInputFiles({name:'bad-echo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({v:1,kind:'shared-echo',engine:'astral-v900-1',id:'tide-1',masks:[64]}))});
+   await p.waitForFunction(()=>document.querySelector('[data-echo-status]').textContent.includes('rechazado'));
+   const guest=map.locator('[data-race="guest"]'),picker=map.locator('[data-echo-select]');assert.ok(await guest.isEnabled());
+   assert.equal(await picker.locator('option').count(),1);
+   await map.locator('[data-echo-import]').setInputFiles(out+'/shared-echo.json');
+   await p.waitForFunction(()=>document.querySelector('[data-echo-status]').textContent.includes('Eco verificado'));
+   assert.equal(await picker.locator('option').count(),1,'duplicate echo must not add another rival');
+   assert.match(await map.locator('[data-echo-comparison]').innerText(),/1\/5 ecos/);
+   await guest.click();await p.waitForFunction(()=>document.querySelector('#battle-clock').textContent.includes('Invitado'));
+   await p.screenshot({path:out+'/latias-guest.png'});await p.locator('#battle-finish').click();
+   assert.equal(await progress(),0);await map.locator('[data-echo-remove]').click();assert.ok(await guest.isDisabled());
+   await map.locator('.astral-echo summary').click();
    await map.locator('.astral-passport summary').click();
    await map.locator('[data-astral-import]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({v:1,engine:'astral-v900-1',missions:[{id:'zenith',masks:[0]}]}))});
    await p.waitForFunction(()=>document.querySelector('[data-astral-file-status]').textContent.includes('rechazado'));assert.equal(await progress(),0);
