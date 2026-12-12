@@ -75,7 +75,7 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-steps .is-current{
 /* Main Split Showcase */
 .atlas-main{
   display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
-  gap:clamp(24px,3.6vw,48px);flex:1;min-height:490px;padding:12px 0 22px;align-items:center;
+  gap:clamp(24px,3.6vw,48px);flex:1;min-height:490px;padding:12px 0 22px;align-items:start;
 }
 .atlas-stage-wrap{
   position:relative;min-width:0;align-self:stretch;border-radius:28px;overflow:hidden;
@@ -133,7 +133,7 @@ body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card{
   animation:none!important;translate:none!important;rotate:none!important;scale:none!important;transform:none!important;
   opacity:1!important;visibility:visible!important;clip-path:none!important;filter:none!important;
   grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;z-index:auto!important;
-  align-self:stretch!important;justify-self:stretch!important;scroll-margin-block:20px;
+  align-self:stretch!important;justify-self:stretch!important;scroll-margin:20px 0 120px;
   transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
 }
 body.hoku-atlas-on #char-select #hoku-atlas .char-card:hover{
