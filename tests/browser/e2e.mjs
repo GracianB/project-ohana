@@ -35,9 +35,9 @@ async function auditPage(page, label) {
   }));
   assert.equal(heldOpening.complete, false, label + ': V45 avanza al carrusel sin acción del usuario');
   assert.equal(heldOpening.mode, 'family-welcome', label + ': modo de apertura V45 incorrecto');
-  assert.equal(heldOpening.cast, 10, label + ': bienvenida no contiene los 10 héroes');
+  assert.equal(heldOpening.cast, 12, label + ': bienvenida no contiene los 12 héroes');
   assert.equal(heldOpening.ready, true, label + ': CTA de entrada no se activa');
-  // Real-browser opening audit: silhouettes must use measured art, all ten
+  // Real-browser opening audit: silhouettes must use measured art, all twelve
   // must remain on-screen on the shared foreground promenade.
   const castAudit=await page.evaluate(()=>({
     width:innerWidth,
@@ -46,11 +46,11 @@ async function auditPage(page, label) {
     cast:window.__OHANA_WELCOME_CAST_AUDIT||[]
   }));
   assert.equal(castAudit.fit,'measured-silhouettes',label+': portada still uses obsolete generic hero scale');
-  assert.equal(castAudit.cast.length,10,label+': opening cast audit missing heroes');
-  assert.equal(new Set(castAudit.cast.map(hero=>hero.id)).size,10);
+  assert.equal(castAudit.cast.length,12,label+': opening cast audit missing heroes');
+  assert.equal(new Set(castAudit.cast.map(hero=>hero.id)).size,12);
   assert.ok(castAudit.measured>=8,label+': visual calibration could not inspect most characters');
   const featuredCast=castAudit.cast.filter(hero=>hero.visible);
-  assert.equal(featuredCast.length,10,'V619 keeps the whole family visible around the featured story pair');
+  assert.equal(featuredCast.length,12,'V619 keeps the whole family visible around the featured story pair');
   assert.ok(featuredCast.every(hero=>hero.x-hero.paintedWidth/2>=-2&&hero.x+hero.paintedWidth/2<=castAudit.width+2),
     label+': character off the welcome stage');
   assert.ok(featuredCast.every(hero=>Number.isFinite(hero.paintedHeight)&&

@@ -51,7 +51,7 @@ export function enterKiloGrove(g){
  g.kiloGrove.fragile=g.platforms.filter(p=>p.h<40&&!p._campaignLift&&[690,2150,2490].includes(p.x)).map(p=>{p._crumbles=true;return {platform:p,age:0,restore:0,w:p.w,x:p.x};});
 }
 function near(g,range=140){const s=g.kiloGrove,p=g.player;return !!s&&!!p&&!p.dead&&Math.hypot(p.x+p.w/2-s.shrine.x,p.y+p.h/2-s.shrine.y)<range;}
-function nearestDiscovery(g,s,range=110){const p=g.player;if(!p)return null;const px=p.x+p.w/2,py=p.y+p.h/2;let best=null,dist=range;for(const item of DISCOVERIES){if(s.discoveries[item.id])continue;const d=Math.hypot(px-item.x,py-item.y);if(d<dist){dist=d;best=item;}}return best;}
+function nearestDiscovery(g,s,range=110){const p=g?.player;if(!s||!p)return null;const px=p.x+p.w/2,py=p.y+p.h/2;let best=null,dist=range;for(const item of DISCOVERIES){if(s.discoveries[item.id])continue;const d=Math.hypot(px-item.x,py-item.y);if(d<dist){dist=d;best=item;}}return best;}
 function sing(g,source){
  const s=g.kiloGrove;if(!s)return false;
  s.pulse=100;s.source=source;
@@ -70,11 +70,13 @@ export function groveAbility(g,p,index){
  return false;
 }
 export function interactGrove(g){
+ if(!g?.kiloGrove||!g.player)return false;
  if(near(g))return sing(g,'instrument');
  const item=nearestDiscovery(g,g.kiloGrove,110);
  return item?claim(g,g.kiloGrove,item,g.player?.id):false;
 }
 export function grovePrompt(g){
+ if(!g?.kiloGrove||!g.player)return '';
  if(near(g))return g.player.id==='kilo'?'J · canta al claro / E · ukelele':'E · toca el ukelele del claro';
  const item=nearestDiscovery(g,g.kiloGrove,180);
  if(item)return g.player?.id==='nacar'?'J · leer la corriente':'E · escuchar la campana';
