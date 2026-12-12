@@ -69,7 +69,7 @@ try{
  }
 
  const skip=page.locator('#world1-cine-skip');
- for(const [hero,lesson,input] of [['stitcho',/J.*plasma.*raíl.*K/,'touch'],['chispin',/J corta los arcos.*cruza con K/,'keyboard']]){
+ for(const [hero,lesson,input] of [['stitcho',/J.*plasma.*raíl.*K/,'touch'],['chispin',/J corta los arcos.*ayuda a cruzarlos.*K/,'keyboard']]){
   const entry=await page.evaluate(id=>window.__OHANA_E2E.startWorld1(id),hero);
   assert.equal(entry.world1Cine,'roomEnter');
   assert.equal(entry.evo,0);
