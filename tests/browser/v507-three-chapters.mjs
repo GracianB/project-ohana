@@ -82,6 +82,10 @@ try{
     if(!needsBridge&&Math.abs(center-target)<100&&garden.zone===arrival){
      michiZone=arrival;continue;
     }
+    if(foot<michiPassage.floor-95){
+     await page.keyboard.up('w');await page.keyboard.up('a');await page.keyboard.up('d');
+     await page.keyboard.down('s');s=await step(16);await page.keyboard.up('s');continue;
+    }
     if(!needsBridge&&p.grounded&&Math.abs(center-target)>100)catNodeJump=true;
    }else if(michiPassage){
     target=michiPassage.x;

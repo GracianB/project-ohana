@@ -15,9 +15,8 @@ export function authorMichiGarden(room){
  set('court-gallery',{x:4580,floor:850,kind:'mirror',label:'Balcón del recuerdo'});
  set('gallery-court',{toX:4580,toFloor:850,kind:'mirror',label:'Volver al balcón'});
  // The guardian is beyond the maze, not behind another doorway beside spawn.
- // Keep the authored trigger inside the court zone; the physical trail still
- // carries Michi across the continuous floor to the arena at toX=8370.
- set('court-arena',{x:5680,kind:'moth',label:'Umbral de la Polilla'});
+ // The walk-through trail starts in the maze, after the courtyard exit.
+ set('court-arena',{x:8030,kind:'moth',label:'Umbral de la Polilla'});
  set('arena-court',{toX:7920,kind:'moth',label:'Volver al laberinto'});
  set('court-exit',{x:9430,kind:'boat',label:'La barca de Cuerno'});
  // A recoverable rain channel: jump the gap or grow a permanent root bridge.

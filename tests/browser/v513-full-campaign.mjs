@@ -150,6 +150,12 @@ try{
      if(!needsBridge&&Math.abs(center-target)<100&&garden.zone===arrival){
       michiZone=arrival;continue;
      }
+     // A flying Michi can overshoot the maze/arena boundary above the authored floor.
+     // Descend using real controls before attempting to cross a ground-level trail.
+     if(foot<michiPassage.floor-95){
+      await release('w');await release('a');await release('d');
+      await hold('s');s=await step(16);await release('s');continue;
+     }
      if(!needsBridge&&p.grounded&&Math.abs(center-target)>100)jump=true;
     }else if(michiPassage){
      target=michiPassage.x;jump=false;

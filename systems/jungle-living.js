@@ -98,7 +98,7 @@ function nearestSeed(state,px,py,maxD){
 }
 
 export function jungleLivingPrompt(g){
-  const s=g.jungleLiving,p=g.player; if(!s||!p||p.dead) return '';
+  const s=g.jungleLiving,p=g.player; if(!s||!p||p.dead||g.roomId!==ROOM) return '';
   const px=p.x+p.w/2, py=p.y+p.h/2;
   const seed=nearestSeed(s,px,py,90);
   if(seed){
@@ -111,21 +111,23 @@ export function jungleLivingPrompt(g){
 }
 
 export function interactJungleLiving(g){
-  const s=g.jungleLiving,p=g.player; if(!s||!p||p.dead) return false;
+  const s=g.jungleLiving,p=g.player; if(!s||!p||p.dead||g.roomId!==ROOM) return false;
   const px=p.x+p.w/2, py=p.y+p.h/2;
   const seed=nearestSeed(s,px,py,90);
   if(!seed) return false;
+  if(seed.kind==='canopy'&&!seed.revealed){seed.revealed=true;seed.pulse=1;return true;}
   if(seed.kind==='vine' && !isStitcho(g)){ seed.revealed=true; seed.pulse=0.7; }
   return revealSeed(g,s,seed,isStitcho(g)?'stitcho':'hero');
 }
 
 export function jungleLivingAbility(g,p,index){
   const s=g.jungleLiving; if(!s||!p||p.dead||g.roomId!==ROOM) return false;
-  if(!isStitcho(g)) return false;
+  if(p!==g.player||!isStitcho(g)) return false;
   if(index!==0 && index!==1) return false; // Stitcho J/K interaction (ability-linked discovery)
   const px=p.x+p.w/2, py=p.y+p.h/2;
   const seed=nearestSeed(s,px,py,180);
   if(!seed) return false;
+  if(seed.kind==='canopy'&&!seed.revealed){seed.revealed=true;seed.pulse=1;return true;}
   s.burst.push({x:seed.x,y:seed.y,life:1,kind:'pulse'});
   try{sfx('ui');}catch{}
   return revealSeed(g,s,seed,'stitcho');
@@ -192,7 +194,7 @@ export function updateJungleLiving(g){
         frog.vy = -4.2 - (fast?1.4:0);
         frog.vx = (frog.x<px?-1:1) * (1.6 + (fast?1.2:0));
         frog.cool=70;
-        if(fast && !s.seeds[0].found && Math.abs(frog.x-s.seeds[0].x)<260) s.seeds[0].revealed=true;
+        if(p&&!p.dead&&fast && !s.seeds[0].found && Math.abs(frog.x-s.seeds[0].x)<260) s.seeds[0].revealed=true;
       }
     } else {
       frog.vy += 0.22;
@@ -204,7 +206,7 @@ export function updateJungleLiving(g){
     frog.x=clamp(frog.x,120,7080);
   }
 
-  if(fast && Math.abs(px-s.seeds[0].x)<220 && Math.abs(py-s.seeds[0].y)<180){
+  if(p&&!p.dead&&fast && Math.abs(px-s.seeds[0].x)<220 && Math.abs(py-s.seeds[0].y)<180){
     s.seeds[0].revealed=true;
     if(s.burst.length<24) for(let i=0;i<4;i++) s.burst.push({x:s.seeds[0].x+((i%3)-1)*10,y:s.seeds[0].y+((i%2)*8-4),vx:((i%3)-1)*0.8,vy:-0.8-i*0.1,life:1,kind:'leaf'});
   }
@@ -214,7 +216,7 @@ export function updateJungleLiving(g){
   for(const seed of s.seeds){
     if(seed.found) continue;
     seed.pulse=Math.max(0,seed.pulse-0.02);
-    if(seed.revealed){
+    if(p&&!p.dead&&seed.kind==='canopy'&&seed.revealed){
       const d=Math.hypot(px-seed.x,py-seed.y);
       if(d < seed.r){ revealSeed(g,s,seed,stitcho?'stitcho':'touch'); }
     }
