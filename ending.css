@@ -226,6 +226,7 @@
 @media(max-width:650px){.constellation-body{grid-template-columns:1fr;gap:8px}.constellation-stars{max-width:410px;margin:auto;--constellation-radius:41%}.constellation-header{gap:12px}.constellation-close{font-size:12px;padding:8px 12px;white-space:nowrap}.constellation-letter{padding-left:18px}.constellation-voice{min-height:0}#family-constellation nav button{font-size:9px;min-width:50px;padding:5px 4px}.constellation-header p{font-size:9px;line-height:1.8}.constellation-shell footer{margin-top:20px}}
 @media(max-width:390px){.constellation-stars{--constellation-radius:43%}#family-constellation nav button{font-size:8px;min-width:44px;padding:3px 2px}}
 @media(max-width:360px){.constellation-stars{--constellation-radius:44%}#family-constellation nav button{min-width:44px}}
+@media(orientation:landscape) and (max-height:500px){.constellation-stars{max-width:410px;--constellation-radius:41%}#family-constellation nav button{font-size:9px;min-width:50px;padding:5px 4px}}
 @media(prefers-reduced-motion:reduce){#family-constellation *{animation:none!important;transition:none!important}}
 
 [data-open-constellation][hidden]{display:none!important}

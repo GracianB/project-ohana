@@ -425,7 +425,7 @@ async function auditPage(page, label) {
     };
   });
   assert.equal(titleLayout.introComplete, true, label + ': intro no entrega el menú');
-  assert.equal(titleLayout.visibleCards.length, 10, label + ': deben aparecer los diez personajes a la vez');
+  assert.equal(titleLayout.visibleCards.length, 12, label + ': deben aparecer los doce personajes a la vez');
   assert.ok(titleLayout.selected.left >= -2 && titleLayout.selected.right <= titleLayout.viewport.width + 2, label + ': personaje seleccionado fuera del panel');
   assert.ok(titleLayout.title.left >= -2 && titleLayout.title.right <= titleLayout.viewport.width + 2, label + ': cabecera fuera del viewport');
   assert.ok(titleLayout.title.top < titleLayout.hero.top + titleLayout.hero.height * 0.35, label + ': título cae dentro del carrusel');
@@ -434,7 +434,7 @@ async function auditPage(page, label) {
   // On narrow screens the choice panel deliberately scrolls beneath a sticky confirmation.
   if(titleLayout.viewport.width>640)assert.ok(titleLayout.dossier.bottom <= titleLayout.controls.top + 12, label + ': dossier invade los controles');
   assert.ok(titleLayout.scrollWidth <= titleLayout.viewport.width + 2, label + ': portada desborda horizontalmente');
-  // V100 Especial: all ten portraits are visible whether Atrium exists or not.
+  // V100 Especial: all twelve portraits are visible whether Atrium exists or not.
   // while using filter-free Canvas and a low-frequency effects layer.
   if (label === 'desktop' && titleLayout.atriumOn) {
     await page.waitForTimeout(600);
@@ -453,14 +453,14 @@ async function auditPage(page, label) {
         canvasFilter:cv?getComputedStyle(cv).filter:''};
     });
     assert.deepEqual([atriumAudit.live,atriumAudit.accessible,atriumAudit.rendered],
-      [10,10,10], label+': Atrium ten-hero rendering mismatch '+JSON.stringify(atriumAudit));
+      [12,12,12], label+': Atrium twelve-hero rendering mismatch '+JSON.stringify(atriumAudit));
     assert.equal(atriumAudit.filter,'none',label+': Atrium legacy filter still active');
     assert.equal(atriumAudit.canvasFilter,'none',label+': Atrium Canvas filter still active');
   }
   // V81: real browser stress test. Cycle every hero and verify GPU backing
   // stores, computed CSS and ARIA stay in sync after fast navigation.
   if (label === 'desktop') {
-    for (let turn=0;turn<10;turn++) await page.keyboard.press('ArrowRight');
+    for (let turn=0;turn<12;turn++) await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(200);
     const carouselAudit=await page.evaluate(()=>{
       const all=[...document.querySelectorAll('#chars-grid .char-card')];
@@ -488,7 +488,7 @@ async function auditPage(page, label) {
     });
     assert.deepEqual(
       [carouselAudit.displayed,carouselAudit.accessible,carouselAudit.offscreenBuffers],
-      [10,10,0],label+': 10-hero render/ARIA/GPU mismatch: '+JSON.stringify(carouselAudit));
+      [12,12,0],label+': 12-hero render/ARIA/GPU mismatch: '+JSON.stringify(carouselAudit));
     assert.equal(carouselAudit.selected,'kilo',label+': carousel does not wrap back to Kilo');
     assert.ok(carouselAudit.selectedPixels>1000,label+': selected portrait lost backing canvas');
     assert.equal(carouselAudit.canvasFilter,'none',label+': legacy CSS reenabled costly Canvas filter');
