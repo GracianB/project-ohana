@@ -63,6 +63,11 @@ try{
   if(!station&&b?.phase==='warn'&&(b.attack===0||b.attack===3))target=p.x<boss.x?Math.max(8290,boss.x-380):Math.min(9240,boss.x+380);
   let michiPassage=null,catNodeJump=false;
   if(hero==='cat'){
+   // A physical landing can cross into another authored floor without an arch.
+   // Replan from the actual grounded zone instead of chasing an unreachable
+   // coordinate through the solid canopy floor.
+   const landed=sanctuary.michiSanctuary.zones.find(z=>p.x>=z.x&&p.x<z.x+z.w&&p.y+p.h>=z.y&&p.y+p.h<=z.y+z.h);
+   if(p.grounded&&landed)michiZone=landed.id;
    const destination=station?MICHI_FAROL_ZONES[stage]:!michiDefeated?'arena'
     :node?(node.x>6000?'canopy':'court'):'court';
    michiPassage=michiNextPassage(sanctuary,michiZone,destination,
@@ -82,7 +87,7 @@ try{
     if(!needsBridge&&Math.abs(center-target)<100&&garden.zone===arrival){
      michiZone=arrival;continue;
     }
-    if(foot<michiPassage.floor-95){
+    if(foot<michiPassage.floor-95&&Math.abs(center-target)<100){
      await page.keyboard.up('w');await page.keyboard.up('a');await page.keyboard.up('d');
      await page.keyboard.down('s');s=await step(16);await page.keyboard.up('s');continue;
     }
@@ -140,6 +145,10 @@ try{
    }
   }
   if(i%100===0){console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,hp:s.hp,xp:s.xp,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,thermal}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
+ }
+ if(!s.world1.sealed){
+  const final={hero,player:s.player,world1:s.world1,michiZone,garden:hero==='cat'?await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState()):null,foes:await page.evaluate(()=>window.__OHANA_E2E.roomCast())};
+  console.log('PILOT FINAL',JSON.stringify(final));await fs.writeFile('test-results/v507/'+hero+'-final.json',JSON.stringify(final,null,2));await page.screenshot({path:'test-results/v507/'+hero+'-final.png'});
  }
  assert.equal(s.world1.sealed,true,hero+' must earn its seal');assert.equal(resumed,true);assert.deepEqual([...forms].sort(),[0,1,2,3,4]);assert.ok(attacks>=4);assert.ok(patterns.size>=2,'adaptive boss must execute distinct warnings');assert.ok([...patterns].every(n=>[0,1,2,3].includes(n))); /* V2 counter-patterns; full native cycle is unit-tested. */
  const data=await page.evaluate(()=>window.__OHANA_E2E.nextChapterState());
