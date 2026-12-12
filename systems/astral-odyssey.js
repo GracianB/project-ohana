@@ -23,7 +23,8 @@ export const ASTRAL_MISSIONS=Object.freeze([
  define('zenith','final','Cénit de los tres cielos','Los tres caminos se reúnen. Vence a Quimera con vida de Explorador.',['aurora-3','tide-3','ember-3'],'normal',638,[goal('victory',1,'Victoria real')])
 ]);
 const missions=new Map(ASTRAL_MISSIONS.map(m=>[m.id,m]));
-const verifiedPassports=new WeakMap();
+const verifiedPassports=new WeakMap(),verifiedEchoes=new WeakMap();
+export const ASTRAL_ECHO_LIMIT=180000;
 export const ASTRAL_PASSPORT_LIMIT=600000;
 export const astralMission=id=>missions.get(id)||null;
 export function astralMetrics(run){
@@ -38,11 +39,23 @@ export function astralSatisfied(mission,run){
  return !!mission&&run.difficulty===mission.difficulty&&run.seed===mission.seed&&run.game.player.health>0&&astralProgress(mission,run).every(g=>g.done);
 }
 export function createAstralExpedition(){
- const best=new Map(),receipts=new Map(),attempts=new Map(),tapes=new Map();let active=null;
+ const best=new Map(),receipts=new Map(),attempts=new Map(),tapes=new Map(),guests=new Map();let active=null;
  const available=id=>{const m=missions.get(id);return !!m&&m.requires.every(key=>receipts.has(key));};
  return {
   available,
   best(id){return best.get(id)||null;},
+  guest(id){return guests.get(id)||null;},
+  exportEcho(id){
+   const masks=best.get(id);if(!masks)return null;
+   return Object.freeze({v:1,engine:'astral-v900-1',kind:'shared-echo',id,masks});
+  },
+  importEcho(token){
+   if(active)throw Error('Termina el intento activo antes de importar.');
+   const echo=verifiedEchoes.get(token);if(!echo)throw Error('Eco no verificado.');
+   // One explicitly imported challenger per mission. Neither passport nor best is touched.
+   guests.set(echo.id,echo);return echo;
+  },
+  removeEcho(id){if(active)return false;return guests.delete(id);},
   next(id){
    const pending=ASTRAL_MISSIONS.filter(m=>available(m.id)&&!receipts.has(m.id));
    return pending.find(m=>m.path===missions.get(id)?.path)||pending[0]||null;
@@ -177,12 +190,44 @@ export function createAstralPassportVerifier(json){
 // Advance on simulation ticks only. A ghost owns a separate battle, never an attempt.
 export function createAstralGhost(id,masks,reduceMotion=false){
  const mission=astralMission(id);
- if(!mission||!Array.isArray(masks)||!masks.length||masks.length>BATTLE_LIMIT)throw RangeError('Eco inválido');
+ if(!mission||!Array.isArray(masks)||!masks.length||masks.length>BATTLE_LIMIT||Array.from(masks).some(v=>!Number.isInteger(v)||v<0||v>63))throw RangeError('Eco inválido');
  const scene=createBattleLab({...mission,reduceMotion});
  return {
   scene,limit:masks.length,
   step(){
    if(scene.ticks<masks.length&&!scene.outcome)advanceBattleLab(scene,astralInput(masks[scene.ticks]));
+  }
+ };
+}
+
+// V902 · LATIAS. Share only ordinary simulation inputs, not identity, campaign,
+// claimed statistics or an authority token. Deterministic integrity, not anti-cheat.
+export function createAstralEchoVerifier(json){
+ if(typeof json!=='string'||json.length>ASTRAL_ECHO_LIMIT)throw RangeError('Eco demasiado grande.');
+ const raw=JSON.parse(json),mission=astralMission(raw?.id);
+ if(raw?.v!==1||raw.engine!=='astral-v900-1'||raw.kind!=='shared-echo'||!mission||
+    !Array.isArray(raw.masks)||!raw.masks.length||raw.masks.length>BATTLE_LIMIT||
+    Array.from(raw.masks).some(v=>!Number.isInteger(v)||v<0||v>63))throw Error('Formato de eco incompatible.');
+ const masks=Object.freeze([...raw.masks]),run=createBattleLab(mission);
+ let cancelled=false,token=null,failure=null;
+ return {
+  cancel(){cancelled=true;},
+  step(budget=360){
+   if(!Number.isInteger(budget)||budget<1||budget>600)throw RangeError('Echo budget');
+   if(cancelled)return {done:true,cancelled:true};
+   if(failure)throw failure;
+   if(token)return {done:true,token,processed:masks.length,total:masks.length};
+   while(budget-->0&&run.ticks<masks.length){
+    advanceBattleLab(run,astralInput(masks[run.ticks]));
+    if(astralSatisfied(mission,run)){
+     if(run.ticks!==masks.length){failure=Error('Entradas posteriores a la meta.');throw failure;}
+     const echo=Object.freeze({id:mission.id,masks,ticks:run.ticks});
+     token=Object.freeze({id:mission.id});verifiedEchoes.set(token,echo);
+     return {done:true,token,processed:run.ticks,total:masks.length};
+    }
+    if(run.outcome||run.ticks>=masks.length){failure=Error('El eco no cumple la misión.');throw failure;}
+   }
+   return {done:false,processed:run.ticks,total:masks.length};
   }
  };
 }
