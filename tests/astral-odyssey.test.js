@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createAstralGhost,ASTRAL_MISSIONS,ASTRAL_PATHS,astralMission,astralSatisfied,astralProgress,createAstralExpedition,createAstralGuide,astralInput,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT} from '../systems/astral-odyssey.js';
+import {createAstralGhost,ASTRAL_MISSIONS,ASTRAL_PATHS,astralMission,astralSatisfied,astralProgress,createAstralExpedition,createAstralGuide,astralInput,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT,createAstralEchoVerifier,ASTRAL_ECHO_LIMIT} from '../systems/astral-odyssey.js';
 import {createBattleLab,advanceBattleLab,battleSnapshot} from '../systems/quimera-observatory-battle.js';
 const guide=id=>{const g=createAstralGuide(id);let r;do{r=g.step(600);}while(!r.done);return r;};
 test('ten missions, three independent paths and one final convergence form a closed DAG',()=>{
@@ -86,4 +86,49 @@ test('only faster live runs replace the rival, leaving the passport unchanged',(
  assert.ok(Object.isFrozen(e.best(id)));
  assert.deepEqual(e.passport(),original);
  assert.equal(e.next(id).id,'tide-2');
+});
+
+const verifyEcho=json=>{const v=createAstralEchoVerifier(json);let p;do{p=v.step(600);}while(!p.done);return p.token;};
+const echoJSON=(id,masks,extra={})=>JSON.stringify({v:1,engine:'astral-v900-1',kind:'shared-echo',id,masks,...extra});
+test('LATIAS: all ten verified guest echoes remain separate from mission progression',()=>{
+ const e=createAstralExpedition();
+ for(const m of ASTRAL_MISSIONS){
+  const route=guide(m.id);assert.ok(route.found);
+  const token=verifyEcho(echoJSON(m.id,route.masks,{ticks:1,health:999999}));
+  const guest=e.importEcho(token);
+  assert.equal(guest.ticks,route.masks.length);assert.equal(e.guest(m.id),guest);
+  assert.ok(Object.isFrozen(guest.masks));
+  assert.equal(e.best(m.id),null);assert.equal(e.exportEcho(m.id),null);
+  const ghost=createAstralGhost(m.id,guest.masks);
+  for(let i=0;i<guest.ticks;i++)ghost.step();
+  assert.ok(astralSatisfied(m,ghost.scene));assert.equal(e.observe(ghost.scene),null);
+ }
+ assert.equal(e.summary().completed,0);assert.equal(e.available('zenith'),false);
+ assert.equal(e.status('tide-1').attempts,0);assert.deepEqual(e.passport().missions,[]);
+ assert.equal(e.removeEcho('zenith'),true);assert.equal(e.guest('zenith'),null);
+});
+test('LATIAS: a shared best round-trips but never replaces a live record or passport',()=>{
+ const id='tide-1',e=createAstralExpedition(),route=guide(id);
+ const run=e.begin(id);for(const mask of route.masks){advanceBattleLab(run,astralInput(mask));e.observe(run);}
+ const best=e.best(id),passport=e.passport(),json=JSON.stringify(e.exportEcho(id));
+ const token=verifyEcho(json);assert.equal(e.importEcho(token).ticks,best.length);
+ assert.equal(e.best(id),best);assert.deepEqual(e.passport(),passport);
+ e.begin(id);assert.throws(()=>e.importEcho(token),/activo/);assert.equal(e.removeEcho(id),false);e.abandon();
+ assert.throws(()=>e.importEcho({id}),/no verificado/);assert.equal(e.removeEcho(id),true);
+ assert.equal(e.best(id),best);assert.deepEqual(e.passport(),passport);
+});
+test('LATIAS: reject malformed, incompatible, incomplete and trailing inputs without replacing guest',()=>{
+ const id='tide-1',route=guide(id),e=createAstralExpedition();
+ const original=e.importEcho(verifyEcho(echoJSON(id,route.masks)));
+ for(const bad of [
+  '{',echoJSON('unknown',[0]),echoJSON(id,[]),echoJSON(id,[64]),echoJSON(id,[null]),
+  echoJSON(id,[0]),echoJSON(id,[...route.masks,0]),echoJSON(id,route.masks,{v:2}),
+  echoJSON(id,route.masks,{engine:'wrong'}),echoJSON(id,route.masks,{kind:'passport'}),
+  ' '.repeat(ASTRAL_ECHO_LIMIT+1)
+ ])assert.throws(()=>verifyEcho(bad));
+ const cancelled=createAstralEchoVerifier(echoJSON(id,route.masks));assert.throws(()=>cancelled.step(601),RangeError);
+ cancelled.cancel();assert.equal(cancelled.step().cancelled,true);
+ const failed=createAstralEchoVerifier(echoJSON(id,[0]));assert.throws(()=>failed.step());assert.throws(()=>failed.step());
+ assert.throws(()=>createAstralGhost(id,[64]),RangeError);
+ assert.equal(e.guest(id),original);assert.equal(e.summary().completed,0);
 });
