@@ -857,10 +857,10 @@ async function auditPage(page, label) {
     return { chars:ROSTER.length, forms:ROSTER.reduce((n,p)=>n+p.forms.length,0), powers:ROSTER.reduce((n,p)=>n+p.forms.length*p.abilities.length,0), abilityDefs:Object.keys(ABILITY_DEFS).length, rooms:Object.keys(ROOMS).length, route, nonZero, sum, js, css, fcp, title:document.title, buttons, dialogs, bars, canvasLabel:canvas?.getAttribute('aria-label') || '' };
   });
 
-  assert.equal(audit.chars, 10, label + ': personajes');
-  assert.equal(audit.forms, 50, label + ': formas');
-  assert.equal(audit.powers, 150, label + ': matriz poderes/formas');
-  assert.equal(audit.abilityDefs, 30, label + ': definiciones de poder');
+  assert.equal(audit.chars, 12, label + ': personajes');
+  assert.equal(audit.forms, 60, label + ': formas');
+  assert.equal(audit.powers, 180, label + ': matriz poderes/formas');
+  assert.equal(audit.abilityDefs, 36, label + ': definiciones de poder');
   assert.equal(audit.rooms, 10, label + ': salas');
   assert.equal(audit.route.length, 10, label + ': recorrido de salas');
   assert.ok(audit.nonZero > 100, label + ': Canvas vacío');

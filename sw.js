@@ -894,7 +894,7 @@ const PRECACHE_REVISIONS = {
   "characters/definitive.js": "de08a60a9ae7198707cb68f557a6d7be15b2ea3a",
   "characters/look.js": "f9e1d610ba74bec6823cc8fcc093d3b2875f7c07",
   "characters/rig.js": "365ef0ad995afb5976dcd0bf5c2e5e75916da837",
-  "characters/roster.js": "9f2ef53613e8c947ac9fd8a4fce90f317d043fd9",
+  "characters/roster.js": "c079499d661a69327fd304099a823aa4c0d3a1ab",
   "characters/signature.js": "571aeb91d746e1066d2d57206dfaada2a27a2818",
   "characters/sprites.js": "3c1785be5f0da46f16d277ca56091fa35f6f764a",
   "engine/audio.js": "32e921c422398fa62276ba4a5120a51b30a1a198",
