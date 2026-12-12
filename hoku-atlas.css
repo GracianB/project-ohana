@@ -124,7 +124,7 @@ body.hoku-atlas-on #char-select #hoku-atlas #chars-grid{
 body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card{
   position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
   display:flex!important;flex:none!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;
-  width:100%!important;min-width:0!important;max-width:none!important;height:104px!important;padding:4px!important;margin:0!important;
+  width:100%!important;min-width:0!important;max-width:none!important;height:88px!important;padding:4px!important;margin:0!important;
   border-radius:16px!important;overflow:hidden!important;pointer-events:auto!important;
   background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--tint,#9de8e2) 22%,transparent),transparent 72%),
              linear-gradient(175deg,rgba(20,44,66,.92) 0%,rgba(9,23,38,.96) 100%)!important;
@@ -152,7 +152,7 @@ body.hoku-atlas-on #char-select #hoku-atlas .char-card::before,
 body.hoku-atlas-on #char-select #hoku-atlas .char-card::after,
 body.hoku-atlas-on #char-select #hoku-atlas .char-card h3{display:none!important;content:none!important}
 body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card .portrait{
-  position:absolute!important;inset:4px 4px 25px!important;width:auto!important;height:auto!important;max-width:100%!important;
+  position:absolute!important;inset:4px 4px 23px!important;width:auto!important;height:auto!important;max-width:100%!important;
   background:none!important;border:0!important;margin:0!important;transform:none!important;translate:none!important;overflow:hidden!important;filter:none!important;
 }
 body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card .portrait canvas{

@@ -75,6 +75,9 @@ try{
   assert.equal(entry.evo,0);
   await skip.waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('#world1-cine-skip')?.getAttribute('aria-disabled')==='false');
+  assert.ok((await page.locator('#world1-cine-controls p').innerText()).length>20);
+  await skip.tap();
+  await page.waitForFunction(()=>document.querySelector('#world1-cine-controls p')?.innerText().includes('J'));
   assert.match(await page.locator('#world1-cine-controls p').innerText(),lesson);
   assert.ok((await skip.boundingBox()).height>=44);
   if(input==='touch')await skip.tap();
