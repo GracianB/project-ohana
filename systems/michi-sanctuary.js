@@ -17,7 +17,7 @@ export function authorMichiSanctuary(room){
  // The maze's carved stone thresholds stay *jumpable* in onyx-mouse form (evo 2).
  // Former vertical solid walls trapped the real runner at x≈6828 and x≈7462:
  // keep the visual arches as low ledges, never as full-height blockers.
- ledges.push([5960,534,170,18],[6350,444,170,18],[7490,454,180,18],[780,734,180,18],[1160,634,180,18],[2310,634,180,18],[2650,734,180,18]);
+ ledges.push([6420,1110,28,24],[7480,1110,28,24],[5960,534,170,18],[6350,444,170,18],[7490,454,180,18],[780,734,180,18],[1160,634,180,18],[2310,634,180,18],[2650,734,180,18]);
  const species=['arana','murcielago','phosquito','ufo','medusa'];
  const entries=[[4620,1134,0,'pursuer'],[1220,1860,0,'pursuer'],[2320,1860,3,'shield'],[1640,1660,1,'flyer'],[1120,820,2,'gunner'],[2420,820,4,'flyer'],[6300,1134,0,'pursuer'],[7040,1134,3,'shield'],[7550,970,2,'gunner'],[6410,620,1,'flyer'],[7390,620,4,'flyer'],[7700,620,2,'gunner'],[10900,1134,0,'pursuer'],[12100,960,1,'flyer']];
  room.foes=entries.map(([x,floor,s,role],i)=>[x,floor-(['flyer','gunner'].includes(role)?130:45),species[s],false,{role,name:['Hiladora de raíces','Polilla del farol','Vigía de cobre','Caracola del umbral','Faroluna errante'][s],chapterHP:44+Math.min(i,8)*6,anchorFloor:floor,anchorY:floor-130,flightBand:['flyer','gunner'].includes(role)?{top:floor-270,bottom:floor-20}:null,catEncounter:true,michiSanctuary:true,leash:{left:x-170,right:x+240}}]);
