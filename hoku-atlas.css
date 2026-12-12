@@ -634,3 +634,14 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 .astral-file-label{display:grid;gap:5px;min-width:0;font-size:12px;color:#f1ddba}
 .astral-file-label input{max-width:100%;min-width:0;font-size:11px;color:#e3e7ed}
 [data-astral-file-status]{min-height:1.4em}
+
+.astral-race,#battle-duel {
+ padding:10px;border:1px solid #aa91e2;border-radius:10px;
+ background:linear-gradient(115deg,#342556,#192f49);color:#ede6ff;
+ font:600 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+.astral-race p {font-weight:400;margin:4px 0 9px}
+.astral-race [data-race="guide"] {background:#624798;color:white}
+#battle-duel .astral-actions {margin-top:7px;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+#battle-duel button {background:#235455;border-color:#96ebce;color:#edfff8}
+#battle-duel[hidden],.astral-race[hidden],#battle-duel button[hidden] {display:none}

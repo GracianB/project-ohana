@@ -1,8 +1,8 @@
 import {ASTRAL_PATHS,ASTRAL_MISSIONS,astralMission,astralProgress,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT} from './astral-odyssey.js';
-export function mountAstralMap(root,expedition,{onSelect,onGuide,onImportBusy}={}){
+export function mountAstralMap(root,expedition,{onSelect,onGuide,onRace,onImportBusy}={}){
  const doc=root.ownerDocument,win=doc.defaultView;let selected=null,busy=false,importing=false,disposed=false,verifier=null,raf=0;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- root.innerHTML='<header class="astral-mast"><span>V900 · ASTRAL ODYSSEY</span><strong>La familia de las estrellas</strong><p>Tres caminos, una constelación. El progreso dura durante esta sesión. El pasaporte permite conservarlo en un archivo local.</p><progress max="10" value="0" aria-label="Misiones cumplidas"></progress><output aria-live="polite"></output></header><div class="astral-paths"></div><div class="astral-final"></div><div class="astral-selection"></div><div class="astral-actions"><button type="button" data-astral-free>Volver a batalla libre</button><button type="button" data-astral-guide>Ver una demostración táctica</button></div><p class="astral-note" role="status"></p><details class="astral-passport"><summary>Pasaporte de la constelación</summary><p>Guarda únicamente las entradas de tus misiones cumplidas. La importación reconstruye cada recibo antes de incorporarlo; no modifica la campaña.</p><div class="astral-actions"><button type="button" data-astral-export>Guardar pasaporte</button><label class="astral-file-label">Restaurar pasaporte<input type="file" accept=".json,application/json" data-astral-import></label></div><p data-astral-file-status role="status"></p></details>';
+ root.innerHTML='<header class="astral-mast"><span>V901 · LATIOS</span><strong>La familia de las estrellas</strong><p>Tres caminos, una constelación. El progreso dura durante esta sesión. El pasaporte permite conservarlo en un archivo local.</p><progress max="10" value="0" aria-label="Misiones cumplidas"></progress><output aria-live="polite"></output></header><div class="astral-paths"></div><div class="astral-final"></div><div class="astral-selection"></div><div class="astral-actions"><button type="button" data-astral-free>Volver a batalla libre</button><button type="button" data-astral-guide>Ver una demostración táctica</button></div><section class="astral-race"><strong>Duelo de ecos</strong><p>Persigue la silueta violeta. Solo tus acciones cuentan para ganar la estrella.</p><div class="astral-actions"><button type="button" data-race="guide">Competir con la guía</button><button type="button" data-race="best"></button></div></section><p class="astral-note" role="status"></p><details class="astral-passport"><summary>Pasaporte de la constelación</summary><p>Guarda únicamente las entradas de tus misiones cumplidas. La importación reconstruye cada recibo antes de incorporarlo; no modifica la campaña.</p><div class="astral-actions"><button type="button" data-astral-export>Guardar pasaporte</button><label class="astral-file-label">Restaurar pasaporte<input type="file" accept=".json,application/json" data-astral-import></label></div><p data-astral-file-status role="status"></p></details>';
  const $=s=>root.querySelector(s),note=$('.astral-note');
  function button(m){
   const state=expedition.status(m.id),b=el('button','astral-node');
@@ -26,6 +26,11 @@ export function mountAstralMap(root,expedition,{onSelect,onGuide,onImportBusy}={
    const list=el('ul','');for(const g of m.goals)list.append(el('li','',g.label+' · '+g.target));panel.append(list,el('small','',status.attempts+' intentos de expedición · '+(status.completed?(status.receipt.origin==='passport'?'recibo restaurado en ':'recibo ganado en ')+(status.receipt.ticks/60).toFixed(1)+' s':'sin recibo todavía')));
   }else panel.append(el('p','','Selecciona una estrella disponible para preparar su misión.'));
   $('[data-astral-free]').disabled=busy||!selected;$('[data-astral-guide]').disabled=busy||!selected;
+  const best=expedition.best(selected),personal=$('[data-race="best"]');
+  $('.astral-race').hidden=!m;
+  $('[data-race="guide"]').disabled=busy||!m;
+  personal.disabled=busy||!best;
+  personal.textContent=best?'Batir mi marca · '+(best.length/60).toFixed(2)+' s':'Sin marca en esta sesión';
   $('[data-astral-export]').disabled=busy||!s.completed;$('[data-astral-import]').disabled=busy;
   if(focus){const next=[...root.querySelectorAll('[data-mission]')].find(b=>b.dataset.mission===focus);if(next&&!next.disabled)next.focus({preventScroll:true});}
  }
@@ -35,6 +40,7 @@ export function mountAstralMap(root,expedition,{onSelect,onGuide,onImportBusy}={
  }
  const click=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.mission)choose(b.dataset.mission);
+  else if(b.dataset.race)onRace(selected,b.dataset.race);
   else if(b.hasAttribute('data-astral-free'))choose(null);
   else if(b.hasAttribute('data-astral-guide'))onGuide?.(selected);
   else if(b.hasAttribute('data-astral-export')){

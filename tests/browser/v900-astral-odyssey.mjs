@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {chromium} from 'playwright';import {startServer} from './server.mjs';
 const server=await startServer(0),out='test-results/v900-astral';let browser;
 try{
- await fs.mkdir(out,{recursive:true});browser=await chromium.launch();
+ await fs.mkdir(out,{recursive:true});browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{});
  for(const [width,height] of [[1440,900],[390,844],[320,568]]){
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:width<500,isMobile:width<500,reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -18,6 +18,8 @@ try{
   const layout=await modal.evaluate(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:e.scrollWidth,client:e.clientWidth};});
   assert.ok(layout.left>=0&&layout.right<=width+1&&layout.top>=0&&layout.bottom<=height+1&&layout.scroll<=layout.client+1,JSON.stringify(layout));
   await node('tide-1').click();
+  const race=map.locator('[data-race="guide"]'),best=map.locator('[data-race="best"]');
+  assert.ok(await best.isDisabled());
   if(width===1440){
    // An authored input-only demonstration renders real battle state without
    // creating a mission attempt or granting its star.
@@ -44,7 +46,22 @@ try{
    assert.equal(await progress(),1);assert.equal(await node('tide-1').getAttribute('data-complete'),'true');assert.equal(await node('tide-2').isDisabled(),false);
    assert.equal(await node('zenith').isDisabled(),true);
    await p.screenshot({path:out+'/earned-star.png'});
-   await node('tide-2').click();await p.locator('#battle-start').click();await p.locator('#battle-finish').click();
+   assert.ok(await best.isEnabled());
+   await p.locator('#battle-rematch').click();
+   await p.waitForFunction(()=>document.querySelector('#battle-clock').textContent.includes('Marca'));
+   await p.locator('#battle-finish').click();
+   await race.click();
+   await p.waitForFunction(()=>document.querySelector('#battle-clock').textContent.includes('Eco en meta'));
+   assert.equal(await progress(),1);
+   await p.keyboard.down(dir);
+   try{await p.waitForFunction(()=>document.querySelector('#battle-prism').textContent.startsWith('E ·'));}
+   finally{await p.keyboard.up(dir);}
+   await p.keyboard.press('e');
+   await p.locator('#battle-next').waitFor();
+   assert.match(await p.locator('#battle-clock').innerText(),/del eco/);
+   await p.locator('#battle-next').click();
+   assert.equal(await node('tide-2').getAttribute('aria-pressed'),'true');
+   await p.locator('#battle-start').click();await p.locator('#battle-finish').click();
    assert.equal(await progress(),1);assert.equal(await node('tide-3').isDisabled(),true);
    await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});
    await p.locator('.atlas-astral').click();assert.equal(await progress(),1,'session expedition survives closing the dialog');
@@ -60,12 +77,26 @@ try{
    await p.waitForFunction(()=>document.querySelector('[data-astral-file-status]').textContent.includes('verificado'));
    assert.equal(await progress(),1);assert.equal(await node('tide-2').isDisabled(),false);assert.equal(await node('zenith').isDisabled(),true);
    await p.screenshot({path:out+'/restored-passport.png'});
+   await node('tide-1').click();assert.ok(await best.isDisabled());
+   await node('aurora-1').click();await race.click();
+   await p.waitForFunction(()=>document.querySelector('#battle-clock').textContent.includes('Guía'));
+   await p.locator('#battle-start').click();
+   await p.locator('#battle-duel').waitFor();
+   await p.keyboard.down('a');await p.waitForTimeout(500);await p.keyboard.up('a');
+   await p.locator('#battle-pause').click();
+   await p.screenshot({path:out+'/latios.png'});
+   await p.locator('#battle-finish').click();assert.equal(await progress(),1);
   }else{
    await p.locator('#battle-start').click();
+   await p.locator('#battle-finish').click();
+   await race.tap();
+   await p.locator('#battle-duel').waitFor();
    const b=p.locator('[data-battle="right"]');await b.scrollIntoViewIfNeeded();const box=await b.boundingBox(),cdp=await ctx.newCDPSession(p);
    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});await p.waitForTimeout(300);
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
    await p.locator('#battle-pause').click();assert.match(await p.locator('#battle-intent').innerText(),/pausa/);
+   const frozen=await p.locator('#battle-clock').innerText();
+   await p.waitForTimeout(100);assert.equal(await p.locator('#battle-clock').innerText(),frozen);
    await p.screenshot({path:out+'/mission-'+width+'x'+height+'.png'});
    await p.locator('#battle-finish').click();assert.equal(await progress(),0);
   }

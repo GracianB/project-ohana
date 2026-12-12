@@ -38,10 +38,15 @@ export function astralSatisfied(mission,run){
  return !!mission&&run.difficulty===mission.difficulty&&run.seed===mission.seed&&run.game.player.health>0&&astralProgress(mission,run).every(g=>g.done);
 }
 export function createAstralExpedition(){
- const receipts=new Map(),attempts=new Map(),tapes=new Map();let active=null;
+ const best=new Map(),receipts=new Map(),attempts=new Map(),tapes=new Map();let active=null;
  const available=id=>{const m=missions.get(id);return !!m&&m.requires.every(key=>receipts.has(key));};
  return {
   available,
+  best(id){return best.get(id)||null;},
+  next(id){
+   const pending=ASTRAL_MISSIONS.filter(m=>available(m.id)&&!receipts.has(m.id));
+   return pending.find(m=>m.path===missions.get(id)?.path)||pending[0]||null;
+  },
   begin(id,options={}){
    if(!available(id))throw Error('Misión todavía cerrada');
    const m=missions.get(id);const run=createBattleLab({difficulty:m.difficulty,seed:m.seed,reduceMotion:!!options.reduceMotion});
@@ -54,9 +59,12 @@ export function createAstralExpedition(){
    if(!astralSatisfied(m,run)){if(run.outcome)active=null;return null;}
    active=null;
    const s=battleSnapshot(run),old=receipts.get(m.id);
-   if(old)return Object.freeze({id:m.id,new:false,receipt:old});
+   // Keep the first receipt for the passport and the quickest live run for racing.
+   const previous=best.get(m.id),record=!previous||s.ticks<previous.length;
+   if(record)best.set(m.id,Object.freeze([...run.inputs]));
+   if(old)return Object.freeze({id:m.id,new:false,receipt:old,record});
    const receipt=Object.freeze({id:m.id,origin:'live',ticks:s.ticks,health:s.health,damage:s.bossMax-s.bossHP,hits:s.hits,accuracy:s.accuracy,metrics:Object.freeze(astralMetrics(run))});
-   receipts.set(m.id,receipt);tapes.set(m.id,Object.freeze([...run.inputs]));return Object.freeze({id:m.id,new:true,receipt});
+   receipts.set(m.id,receipt);tapes.set(m.id,best.get(m.id));return Object.freeze({id:m.id,new:true,receipt,record});
   },
   passport(){return Object.freeze({v:1,engine:'astral-v900-1',missions:Object.freeze(ASTRAL_MISSIONS.filter(m=>tapes.has(m.id)).map(m=>Object.freeze({id:m.id,masks:tapes.get(m.id)})))});},
   restoreVerified(token){
@@ -162,6 +170,19 @@ export function createAstralPassportVerifier(json){
    }
    if(index===list.length){token=Object.freeze({count:proof.length});verifiedPassports.set(token,Object.freeze([...proof]));return {done:true,token,processed,total};}
    return {done:false,processed,total};
+  }
+ };
+}
+
+// Advance on simulation ticks only. A ghost owns a separate battle, never an attempt.
+export function createAstralGhost(id,masks,reduceMotion=false){
+ const mission=astralMission(id);
+ if(!mission||!Array.isArray(masks)||!masks.length||masks.length>BATTLE_LIMIT)throw RangeError('Eco inválido');
+ const scene=createBattleLab({...mission,reduceMotion});
+ return {
+  scene,limit:masks.length,
+  step(){
+   if(scene.ticks<masks.length&&!scene.outcome)advanceBattleLab(scene,astralInput(masks[scene.ticks]));
   }
  };
 }

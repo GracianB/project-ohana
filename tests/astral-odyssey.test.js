@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {ASTRAL_MISSIONS,ASTRAL_PATHS,astralMission,astralSatisfied,astralProgress,createAstralExpedition,createAstralGuide,astralInput,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT} from '../systems/astral-odyssey.js';
+import {createAstralGhost,ASTRAL_MISSIONS,ASTRAL_PATHS,astralMission,astralSatisfied,astralProgress,createAstralExpedition,createAstralGuide,astralInput,createAstralPassportVerifier,ASTRAL_PASSPORT_LIMIT} from '../systems/astral-odyssey.js';
 import {createBattleLab,advanceBattleLab,battleSnapshot} from '../systems/quimera-observatory-battle.js';
 const guide=id=>{const g=createAstralGuide(id);let r;do{r=g.step(600);}while(!r.done);return r;};
 test('ten missions, three independent paths and one final convergence form a closed DAG',()=>{
@@ -56,4 +56,34 @@ test('passport reconstructs real receipts, preserves current stars and rejects i
  }
  assert.throws(()=>createAstralPassportVerifier(' '.repeat(ASTRAL_PASSPORT_LIMIT+1)),RangeError);
  assert.equal(restored.summary().completed,1);assert.equal(restored.status('tide-1').receipt.origin,'passport');
+});
+test('a rival can finish every mission without advancing the live player',()=>{
+ const expedition=createAstralExpedition();
+ for(const m of ASTRAL_MISSIONS){
+  const route=guide(m.id),ghost=createAstralGhost(m.id,route.masks,true);
+  for(let i=0;i<=route.masks.length;i++)ghost.step();
+  assert.deepEqual(battleSnapshot(ghost.scene),route.snapshot);
+  assert.equal(expedition.observe(ghost.scene),null);
+  assert.equal(expedition.best(m.id),null);
+ }
+ assert.equal(expedition.summary().completed,0);
+});
+test('only faster live runs replace the rival, leaving the passport unchanged',()=>{
+ const id='tide-1',route=guide(id),e=createAstralExpedition();
+ function play(delay){
+  const run=e.begin(id);
+  for(let i=0;i<delay;i++)advanceBattleLab(run,{});
+  for(const mask of route.masks){
+   advanceBattleLab(run,astralInput(mask));
+   const won=e.observe(run);if(won)return won;
+  }
+ }
+ assert.ok(play(10).new);
+ const original=e.passport();
+ assert.ok(play(0).record);
+ assert.equal(play(5).record,false);
+ assert.equal(e.best(id).length,route.masks.length);
+ assert.ok(Object.isFrozen(e.best(id)));
+ assert.deepEqual(e.passport(),original);
+ assert.equal(e.next(id).id,'tide-2');
 });
