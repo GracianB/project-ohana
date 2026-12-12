@@ -1068,7 +1068,7 @@ const PRECACHE_REVISIONS = {
   "worlds/index.js": "5e6b0b03d15a30822948aa372a0f8eaf577a4ebf",
   "worlds/odyssey-sectors.js": "b8dfcec3af9965b8280b94b0d4d5bd2946ec95b4",
   "worlds/room-atmosphere.js": "bc4cecd4d4dd4555fc113b40c24c21864a27b44d",
-  "worlds/living-worlds.js": "16067e41bc3b2c618ab720996651cba32d985614",
+  "worlds/living-worlds.js": "3fbfe0e20d6bc8d702524e370dbdbb5a5bfb6d67",
   "worlds/painted-hub.js": "c845ee06119088951a6b30cae2cd5696535c774a",
   "worlds/terrain.js": "ea31fc391eb6a4b7067e5d1ee3898e619126bfd0",
   "worlds/painted-rooms.js": "a93d5d0c8c5cc76845f6dac4196f36d10b56895f",
