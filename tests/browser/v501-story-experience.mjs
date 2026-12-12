@@ -76,9 +76,9 @@ try{
   await skip.waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('#world1-cine-skip')?.getAttribute('aria-disabled')==='false');
   assert.ok((await page.locator('#world1-cine-controls p').innerText()).length>20);
-  await skip.tap();
-  await page.waitForTimeout(120);
-  await skip.tap();
+  await page.evaluate(()=>window.__OHANA_E2E.step(100));
+  await page.waitForFunction(()=>document.querySelector('#world1-cine-next')?.getAttribute('aria-disabled')==='false');
+  await button.click();
   await page.waitForFunction(()=>document.querySelector('#world1-cine-controls')?.dataset.scene?.endsWith(':1'));
   assert.match(await page.locator('#world1-cine-controls p').innerText(),lesson);
   assert.ok((await skip.boundingBox()).height>=44);
