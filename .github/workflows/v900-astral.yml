@@ -1,7 +1,7 @@
 name: V900 · Astral Odyssey
 on:
   pull_request:
-    branches: ['feat/ohana-v638-reborn-observatory', 'feat/home-v836-acceptance', main]
+    branches: ['feat/v901-latios', 'feat/ohana-v900-astral-odyssey', 'feat/ohana-v638-reborn-observatory', 'feat/home-v836-acceptance', main]
     paths:
       - 'systems/astral-odyssey*.js'
       - 'systems/quimera-observatory-*.js'
