@@ -131,6 +131,8 @@ try{
    }
    let michiPassage=null;
    if(hero==='cat'){
+    const landed=michiRoom.michiSanctuary.zones.find(z=>p.x>=z.x&&p.x<z.x+z.w&&p.y+p.h>=z.y&&p.y+p.h<=z.y+z.h);
+    if(p.grounded&&landed)michiZone=landed.id;
     const destination=station?MICHI_FAROL_ZONES[s.world1.done]
       :!michiDefeated?'arena':node?(node.x>6000?'canopy':'court'):'court';
     michiPassage=michiNextPassage(michiRoom,michiZone,destination,
@@ -152,7 +154,7 @@ try{
      }
      // A flying Michi can overshoot the maze/arena boundary above the authored floor.
      // Descend using real controls before attempting to cross a ground-level trail.
-     if(foot<michiPassage.floor-95){
+     if(foot<michiPassage.floor-95&&Math.abs(center-target)<100){
       await release('w');await release('a');await release('d');
       await hold('s');s=await step(16);await release('s');continue;
      }
