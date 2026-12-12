@@ -787,7 +787,7 @@ const PRECACHE_REVISIONS = {
   "systems/room-cast.js": "78205e4792f27da9e86b2f0207c9aabaaec2f7b8",
   "systems/relic-cinema.js": "0e1404bf7dcc086887657f5b643ce548f068a173",
   "systems/kilo-grove.js": "cd117c6c7a80e7205f271e46889d025ad649acf4",
-  "systems/jungle-living.js": "0b5016fc803f80f9d5fe244af3556c4ad433685f",
+  "systems/jungle-living.js": "bdbacc0ff29e3963a0c60e610edb1f99b68e352d",
   "systems/moving-platforms.js": "eaa75c99c844cb3ff2bf598bbbc93990306fb085",
   "characters/hula-depth.js": "f0be98007c8529b74e0593d4cfeabb2df06ecdee",
   "systems/world-bounds.js": "4000952dbd6a5094cd3cd646e90fafa5e430f8f8",
