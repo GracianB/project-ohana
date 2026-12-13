@@ -196,12 +196,22 @@ try{
     if(!node&&s.evo>=2&&i%12===0)await press('l');if(!node&&i%10===0)await press('u');
     if(!node&&s.evo>=3&&i%15===0)await press('i');if(!node&&s.evo===4&&s.finisherCharge>=100)await press('p');
    }
-   if(!station&&b?.phase==='warn'&&i%3===0)jump=true;
-   if(jump)await hold('w');
+   if(!station&&b?.phase==='warn'&&i%3===0&&(hero!=='cat'||b.attack===0))jump=true;
+   // Evo-4 Michi sustains lift, so she can orbit above an echo or the guardian
+   // forever. Hold the real DOWN key (S) during an actual step, never a
+   // side-channel simulation, until her body is level with the target.
    const aboveMichiEcho=hero==='cat'&&node&&!michiPassage&&p.y+p.h/2<node.y-20&&Math.abs(dx)<180;
-   if(aboveMichiEcho||!node&&p.grounded&&p.y<1000&&hero!=='cat')await hold('s');else await release('s');
-   s=await step(node&&jump?16:Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);
-   await release('d');await release('a');if(aboveMichiEcho)await release('s');if(node&&hero==='kilo'){await release('w');await release('s');}if(jump){await release('w');s=await step(1);}
+   const aboveMichiBoss=hero==='cat'&&!station&&!michiPassage&&!michiDefeated&&michiBoss&&p.y+p.h/2<michiBoss.y+michiBoss.h/2-150;
+   const descendMichi=aboveMichiEcho||aboveMichiBoss;
+   if(descendMichi){jump=false;await release('w');}
+   if(jump)await hold('w');
+   if(descendMichi||(!node&&p.grounded&&p.y<1000&&hero!=='cat'))await hold('s');else await release('s');
+   // Evo-4 Michi has no ground friction in the air; long batches coast past an
+   // echo (collection needs an airborne center within 65px). Cap airborne
+   // batches and shrink them as the target approaches.
+   const catAirBatch=hero==='cat'&&!p.grounded?Math.min(8,Math.max(2,Math.ceil(Math.abs(dx)/20))):null;
+   s=await step(catAirBatch??(node&&jump?16:Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20));
+   await release('d');await release('a');if(descendMichi)await release('s');if(node&&hero==='kilo'){await release('w');await release('s');}if(jump){await release('w');s=await step(1);}
    assert.equal(s.runtimeFaults,0,
      'First runtime exception '+JSON.stringify({hero,iteration:i,room:s.roomId,
        x:Math.round(s.player.x),evo:s.evo,phase:s.world1Cine,

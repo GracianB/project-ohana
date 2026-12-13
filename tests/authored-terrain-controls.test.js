@@ -44,6 +44,12 @@ test('terrain pilot: do not jump when the input holds down/drop-through',()=>{
  assert.equal(out.jump,false);
 });
 
+test('terrain pilot: airborne drop-through never synthesizes an extra W jump',()=>{
+ const out=planTerrainJump(snapshot(5190,{grounded:false,vy:0,jumps:1,maxJumps:4,down:true}),14);
+ assert.equal(out.jump,false);
+ assert.equal(out.reason,'none');
+});
+
 test('terrain pilot: same directional guard when returning across a pit to the left',()=>{
  const out=planTerrainJump(snapshot(5425,{axis:-1,vx:-8}),14);
  assert.equal(out.jump,true);

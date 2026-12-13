@@ -123,10 +123,21 @@ try{
    if(s.evo>=3&&i%15===0)await page.keyboard.press('i');
    if(s.evo===4&&s.finisherCharge>=100)await page.keyboard.press('p');
   }
-  if(b?.phase==='warn'&&!station&&i%3===0){await page.keyboard.down('w');jumpHeld=true;}
-  if(p.grounded&&p.y<1000&&hero!=='cat')await page.keyboard.down('s');else await page.keyboard.up('s');
+  if(b?.phase==='warn'&&!station&&i%3===0&&(hero!=='cat'||b.attack===0)){await page.keyboard.down('w');jumpHeld=true;}
+  // Evo-4 Michi sustains lift, so she can orbit above an echo or the guardian
+  // forever. Hold the real DOWN key (S) during an actual step until her body is
+  // level with the target; this is the same physical input a player would use.
+  const aboveMichiEcho=hero==='cat'&&node&&!michiPassage&&p.y+p.h/2<node.y-20&&Math.abs(dx)<180;
+  const aboveMichiBoss=hero==='cat'&&!station&&!michiPassage&&!michiDefeated&&michiBoss&&p.y+p.h/2<michiBoss.y+michiBoss.h/2-150;
+  const descendMichi=aboveMichiEcho||aboveMichiBoss;
+  if(descendMichi&&jumpHeld){await page.keyboard.up('w');jumpHeld=false;}
+  if(descendMichi||(p.grounded&&p.y<1000&&hero!=='cat'))await page.keyboard.down('s');else await page.keyboard.up('s');
   if(b?.phase==='warn'&&b.clock>=30&&!station)await page.screenshot({path:`test-results/v507/${hero}-boss-warning-${b.attack}.png`});
-  s=await step(Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20);await page.keyboard.up('d');await page.keyboard.up('a');if(jumpHeld){await page.keyboard.up('w');s=await step(1);}
+  // Evo-4 Michi has no ground friction in the air; long batches coast past an
+  // echo (collection needs an airborne center within 65px). Cap airborne
+  // batches and shrink them as the target approaches.
+  const catAirBatch=hero==='cat'&&!p.grounded?Math.min(8,Math.max(2,Math.ceil(Math.abs(dx)/20))):null;
+  s=await step(catAirBatch??(Math.abs(dx)>24?Math.min(14,Math.max(1,Math.floor(Math.abs(dx)/7))):20));await page.keyboard.up('d');await page.keyboard.up('a');if(descendMichi)await page.keyboard.up('s');if(jumpHeld){await page.keyboard.up('w');s=await step(1);}
   if(!resumed&&s.world1.done===2){await page.evaluate(()=>{localStorage.setItem('ohana-resume','1');window.__OHANA_E2E.startWorld1('kilo');});s=await step(600);assert.equal(s.hero,hero);assert.equal(s.world1.done,2);resumed=true;await page.locator('#game').focus();
    if(hero==='cat'){
     const foot=s.player.y+s.player.h,center=s.player.x+s.player.w/2;
