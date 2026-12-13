@@ -8,9 +8,10 @@ const SEED_IDS=['jungle-seed-a','jungle-seed-b','jungle-seed-c'];
 const AWAKEN_ID='jungle-awakened';
 
 const SEEDS=[
-  {id:SEED_IDS[0],x:860,y:520,r:56,kind:'canopy',hint:'algo brilla entre las hojas...'},
-  {id:SEED_IDS[1],x:3600,y:1010,r:70,kind:'vine',hint:'una enredadera antigua vibra aqui'},
-  {id:SEED_IDS[2],x:6120,y:690,r:60,kind:'fern',hint:'los helechos esconden un destello'},
+  // Anchored above real Jungle (w1-stitcho) ledges, not empty air.
+  {id:SEED_IDS[0],x:1780,y:910,r:56,kind:'canopy',hint:'algo brilla entre las hojas...'},
+  {id:SEED_IDS[1],x:3800,y:910,r:70,kind:'vine',hint:'una enredadera antigua vibra aqui'},
+  {id:SEED_IDS[2],x:7200,y:800,r:60,kind:'fern',hint:'los helechos esconden un destello'},
 ];
 
 const VINES=[ // decorative hanging vines (x, topY, len)
@@ -22,9 +23,10 @@ const FERNS=[ // ground-reactive ferns
 ];
 
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
-function hasSecret(g,id){return !!g.secrets?.[ROOM]?.includes(id);}
+function hasSecret(g,id){const v=g?.secrets?.[ROOM];return Array.isArray(v)&&v.includes(id);}
 function pushSecret(g,id){
-  g.secrets ||= {}; g.secrets[ROOM] ||= [];
+  if(!g.secrets || typeof g.secrets!=='object' || Array.isArray(g.secrets)) g.secrets={};
+  if(!Array.isArray(g.secrets[ROOM])) g.secrets[ROOM]=[];
   if(g.secrets[ROOM].includes(id)) return false;
   g.secrets[ROOM].push(id); return true;
 }
@@ -73,8 +75,8 @@ function award(g,state,msg,color='#9ff0a8'){
 }
 
 function revealSeed(g,state,seed,reason){
-  if(!seed||seed.found) return false;
-  seed.found=true; seed.revealed=true; seed.pulse=1;
+  if(!seed||seed.found||g.player?.dead) return false;
+  seed.found=true; seed.revealed=true; seed.pulse=g.reduceMotion?0:1;
   const first=pushSecret(g,seed.id);
   if(first){
     award(g,state, reason==='stitcho'?'¡STITCHO DESPIERTA LA SEMILLA!':'¡SEMILLA DE LA JUNGLA!', reason==='stitcho'?'#7edfff':'#b8ff98');
@@ -98,7 +100,7 @@ function nearestSeed(state,px,py,maxD){
 }
 
 export function jungleLivingPrompt(g){
-  const s=g.jungleLiving,p=g.player; if(!s||!p||p.dead) return '';
+  const s=g.jungleLiving,p=g.player; if(!s||!p||p.dead||g.roomId!==ROOM) return '';
   const px=p.x+p.w/2, py=p.y+p.h/2;
   const seed=nearestSeed(s,px,py,90);
   if(seed){
@@ -111,7 +113,7 @@ export function jungleLivingPrompt(g){
 }
 
 export function interactJungleLiving(g){
-  const s=g.jungleLiving,p=g.player; if(!s||!p||p.dead) return false;
+  const s=g.jungleLiving,p=g.player; if(!s||!p||p.dead||g.roomId!==ROOM) return false;
   const px=p.x+p.w/2, py=p.y+p.h/2;
   const seed=nearestSeed(s,px,py,90);
   if(!seed) return false;
@@ -126,7 +128,7 @@ export function jungleLivingAbility(g,p,index){
   const px=p.x+p.w/2, py=p.y+p.h/2;
   const seed=nearestSeed(s,px,py,180);
   if(!seed) return false;
-  s.burst.push({x:seed.x,y:seed.y,life:1,kind:'pulse'});
+  if(!g.reduceMotion) s.burst.push({x:seed.x,y:seed.y,life:1,kind:'pulse'});
   try{sfx('ui');}catch{}
   return revealSeed(g,s,seed,'stitcho');
 }
@@ -204,17 +206,17 @@ export function updateJungleLiving(g){
     frog.x=clamp(frog.x,120,7080);
   }
 
-  if(fast && Math.abs(px-s.seeds[0].x)<220 && Math.abs(py-s.seeds[0].y)<180){
+  if(fast && !p?.dead && Math.abs(px-s.seeds[0].x)<220 && Math.abs(py-s.seeds[0].y)<180){
     s.seeds[0].revealed=true;
-    if(s.burst.length<24) for(let i=0;i<4;i++) s.burst.push({x:s.seeds[0].x+((i%3)-1)*10,y:s.seeds[0].y+((i%2)*8-4),vx:((i%3)-1)*0.8,vy:-0.8-i*0.1,life:1,kind:'leaf'});
+    if(!reduce && s.burst.length<24) for(let i=0;i<4;i++) s.burst.push({x:s.seeds[0].x+((i%3)-1)*10,y:s.seeds[0].y+((i%2)*8-4),vx:((i%3)-1)*0.8,vy:-0.8-i*0.1,life:1,kind:'leaf'});
   }
-  if(Math.abs(px-s.seeds[2].x)<90 && Math.abs(py-s.seeds[2].y)<120) s.seeds[2].revealed=true;
-  if(Math.abs(px-s.seeds[1].x)<120 && Math.abs(py-s.seeds[1].y)<120 && (stitcho||speed<0.6)) s.seeds[1].revealed=true;
+  if(!p?.dead && Math.abs(px-s.seeds[2].x)<90 && Math.abs(py-s.seeds[2].y)<120) s.seeds[2].revealed=true;
+  if(!p?.dead && Math.abs(px-s.seeds[1].x)<120 && Math.abs(py-s.seeds[1].y)<120 && (stitcho||speed<0.6)) s.seeds[1].revealed=true;
 
   for(const seed of s.seeds){
     if(seed.found) continue;
-    seed.pulse=Math.max(0,seed.pulse-0.02);
-    if(seed.revealed){
+    seed.pulse=reduce?0:Math.max(0,seed.pulse-0.02);
+    if(!p?.dead && seed.revealed){
       const d=Math.hypot(px-seed.x,py-seed.y);
       if(d < seed.r){ revealSeed(g,s,seed,stitcho?'stitcho':'touch'); }
     }
@@ -229,6 +231,7 @@ export function drawJungleLiving(ctx,g,cam,t){
   const camX=cam?.x||0, camY=cam?.y||0;
   const W=g.viewW||1280, H=g.viewH||720;
   const stitcho=isStitcho(g);
+  const reduce=!!g.reduceMotion;
 
   for(const f of s.ferns){
     const x=f.x-camX, y=f.y-camY;
@@ -273,12 +276,12 @@ export function drawJungleLiving(ctx,g,cam,t){
       continue;
     }
     if(!seed.revealed && seed.kind!=='canopy') {
-      ctx.save(); ctx.globalAlpha=0.12+0.06*Math.sin(t*0.05+seed.x*0.01); ctx.fillStyle='#baffc8'; ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalAlpha=reduce?0.15:0.12+0.06*Math.sin(t*0.05+seed.x*0.01); ctx.fillStyle='#baffc8'; ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill(); ctx.restore();
       continue;
     }
-    const pulse=0.7+0.3*Math.sin(t*0.08 + seed.x*0.02) + seed.pulse*0.6;
+    const pulse=reduce?0.9:0.7+0.3*Math.sin(t*0.08 + seed.x*0.02) + seed.pulse*0.6;
     ctx.save();
-    ctx.globalCompositeOperation='lighter';
+    if(!reduce) ctx.globalCompositeOperation='lighter';
     ctx.globalAlpha=0.25*pulse;
     ctx.fillStyle=seed.kind==='vine'?'#7ef2c4':'#d8ff8a';
     ctx.beginPath(); ctx.arc(x,y,18,0,Math.PI*2); ctx.fill();
@@ -287,7 +290,7 @@ export function drawJungleLiving(ctx,g,cam,t){
     ctx.beginPath(); ctx.arc(x,y,4.5,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle=seed.kind==='vine'?'#9fffe0':'#fff6a8';
     ctx.lineWidth=1.2;
-    ctx.beginPath(); ctx.arc(x,y,9+Math.sin(t*0.1)*1.5,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x,y,reduce?9:9+Math.sin(t*0.1)*1.5,0,Math.PI*2); ctx.stroke();
     ctx.restore();
   }
 
@@ -309,8 +312,8 @@ export function drawJungleLiving(ctx,g,cam,t){
     if(x<-30||x>W+30||y<-30||y>H+30) continue;
     ctx.save();
     if(m.kind==='firefly'){
-      ctx.globalCompositeOperation='lighter';
-      const a=0.35+0.25*Math.sin(t*0.12+m.phase);
+      if(!reduce) ctx.globalCompositeOperation='lighter';
+      const a=reduce?0.5:0.35+0.25*Math.sin(t*0.12+m.phase);
       ctx.globalAlpha=a;
       ctx.fillStyle= heroId(g)==='chispin' ? '#fff59a' : '#c8ff9a';
       ctx.beginPath(); ctx.arc(x,y,4.5,0,Math.PI*2); ctx.fill();
@@ -318,7 +321,7 @@ export function drawJungleLiving(ctx,g,cam,t){
     } else {
       ctx.globalAlpha=0.55;
       ctx.fillStyle='#d7c6ff';
-      const flap=Math.sin(t*0.2+m.phase)*2.2;
+      const flap=reduce?0:Math.sin(t*0.2+m.phase)*2.2;
       ctx.beginPath(); ctx.ellipse(x-flap,y,4.2,2.4,-0.4,0,Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(x+flap,y,4.2,2.4,0.4,0,Math.PI*2); ctx.fill();
       ctx.fillStyle='#f7f0ff'; ctx.fillRect(x-0.5,y-2,1,4);
@@ -326,6 +329,7 @@ export function drawJungleLiving(ctx,g,cam,t){
     ctx.restore();
   }
 
+  if(reduce) return;
   for(const b of s.burst){
     const x=b.x-camX, y=b.y-camY;
     if(x<-20||x>W+20||y<-20||y>H+20) continue;

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {WORLD1_ROOMS} from '../systems/world1-rooms.js';
 import {enterJungleLiving,updateJungleLiving,interactJungleLiving,jungleLivingPrompt,jungleLivingAbility,jungleLivingSnapshot} from '../systems/jungle-living.js';
 
 function makeGame(hero='kilo', room='jungle'){
@@ -109,4 +110,70 @@ test('reduceMotion still updates logic but does not require animation; snapshot 
   assert.equal(snap.room, 'jungle');
   assert.equal(snap.moths, 6);
   assert.equal(snap.frogs, 3);
+});
+
+test('seed positions sit above real, reachable Jungle ledges', () => {
+  const room=WORLD1_ROOMS['w1-stitcho'];
+  const g=makeGame('stitcho','jungle');
+  enterJungleLiving(g);
+  assert.equal(room.width,14400);
+  for(const seed of g.jungleLiving.seeds){
+    assert.ok(seed.x>0&&seed.x<room.width,seed.id+' must stay inside Jungle');
+    const platform=room.plats.find(([x,y,w])=>seed.x>=x&&seed.x<=x+w&&y>=seed.y&&y-seed.y<=80);
+    assert.ok(platform,seed.id+' must sit above a real ledge instead of empty air');
+  }
+});
+
+test('old saves with an unexpected jungle payload do not break discovery or rewards', () => {
+  const g=makeGame('stitcho','jungle');
+  g.secrets={jungle:{legacy:true}};
+  assert.doesNotThrow(()=>enterJungleLiving(g));
+  const seed=g.jungleLiving.seeds.find(s=>s.id==='jungle-seed-b');
+  g.player.x=seed.x;g.player.y=seed.y;seed.revealed=true;
+  assert.equal(interactJungleLiving(g),true);
+  assert.ok(Array.isArray(g.secrets.jungle));
+  assert.ok(g.secrets.jungle.includes('jungle-seed-b'));
+});
+
+test('reloading a saved jungle does not grant the same seed reward twice', () => {
+  const g=makeGame('stitcho','jungle');
+  enterJungleLiving(g);
+  const seed=g.jungleLiving.seeds.find(s=>s.id==='jungle-seed-b');
+  g.player.x=seed.x;g.player.y=seed.y;seed.revealed=true;
+  assert.equal(interactJungleLiving(g),true);
+  const score=g.score,xp=g.player.xp,saved=g.secrets.jungle.slice();
+  enterJungleLiving(g);
+  assert.equal(g.jungleLiving.seeds.find(s=>s.id==='jungle-seed-b').found,true);
+  assert.equal(interactJungleLiving(g),false);
+  assert.equal(g.score,score);
+  assert.equal(g.player.xp,xp);
+  assert.deepEqual(g.secrets.jungle,saved);
+});
+
+test('a dead hero cannot reveal, collect or double reward a seed', () => {
+  const g=makeGame('stitcho','jungle');
+  enterJungleLiving(g);
+  const seed=g.jungleLiving.seeds.find(s=>s.id==='jungle-seed-b');
+  g.player.dead=true;g.player.x=seed.x;g.player.y=seed.y;seed.revealed=true;
+  updateJungleLiving(g);
+  assert.equal(g.score,0);
+  assert.equal(g.player.xp,0);
+  assert.equal(interactJungleLiving(g),false);
+  assert.equal(jungleLivingAbility(g,g.player,0),false);
+  assert.equal(jungleLivingPrompt(g),'');
+});
+
+test('reduceMotion suppresses seed flashes, pulses and decorative bursts', () => {
+  const g=makeGame('stitcho','jungle');
+  g.reduceMotion=true;
+  enterJungleLiving(g);
+  const seed=g.jungleLiving.seeds.find(s=>s.id==='jungle-seed-b');
+  g.player.x=seed.x;g.player.y=seed.y;
+  assert.equal(jungleLivingAbility(g,g.player,0),true);
+  assert.equal(seed.pulse,0);
+  assert.equal(g.jungleLiving.burst.length,0);
+  const canopy=g.jungleLiving.seeds[0];
+  g.player.x=canopy.x-10;g.player.y=canopy.y-10;g.player.vx=7;
+  for(let i=0;i<10;i++) updateJungleLiving(g);
+  assert.equal(g.jungleLiving.burst.length,0);
 });
