@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WORLD1_ROOMS} from '../systems/world1-rooms.js';
-import {michiNextPassage,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './browser/michi-campaign-route.mjs';
+import {michiNextPassage,michiZoneAtArrival,michiShouldDescendToArch,michiShouldDescendForWalkThrough,michiShouldDescendToEcho,MICHI_FAROL_ZONES} from './browser/michi-campaign-route.mjs';
 
 const room=WORLD1_ROOMS['w1-cat'];
 const next=(from,to,lamps,sealed=false,echoes=0)=>
@@ -39,11 +39,25 @@ test('every legal Michi entrance arrives at a named chapter floor',()=>{
  }
 });
 
-test('Michi approaches a lower native arch by dropping only through a real thin ledge',()=>{
+test('Michi descends to a lower native arch with the real DOWN control',()=>{
  const arch={x:6180,floor:1134},elevated={x:6153,y:905,w:22,h:34,grounded:true};
  assert.equal(michiShouldDescendToArch(elevated,arch),true);
- assert.equal(michiShouldDescendToArch({...elevated,grounded:false},arch),false);
+ assert.equal(michiShouldDescendToArch({...elevated,grounded:false},arch),true);
+ assert.equal(michiShouldDescendToArch({x:5760,y:664,w:40,h:42,grounded:false},{x:5680,floor:1134}),true);
  assert.equal(michiShouldDescendToArch({...elevated,y:1080},arch),false);
  assert.equal(michiShouldDescendToArch({...elevated,x:5840},arch),false);
  assert.equal(michiShouldDescendToArch(elevated,null),false);
+});
+test('Michi descends toward the second airborne echo before the balcony blocks horizontal movement',()=>{
+ const node={x:5070,y:930},approach={x:4440,y:852,w:40,h:42,grounded:false};
+ assert.equal(michiShouldDescendToEcho(approach,node,node.x),true);
+ assert.equal(michiShouldDescendToEcho({...approach,x:4300},node,node.x),false);
+ assert.equal(michiShouldDescendToEcho({...approach,y:900},node,node.x),false);
+});
+test('Michi descends below the canopy lip before walking the lower court-to-maze route',()=>{
+ const passage={walkThrough:true,toFloor:1134},blocked={x:5760,y:675,w:40,h:42,grounded:false};
+ assert.equal(michiShouldDescendForWalkThrough(blocked,passage,6000),true);
+ assert.equal(michiShouldDescendForWalkThrough({...blocked,y:1080},passage,6000),false);
+ assert.equal(michiShouldDescendForWalkThrough({...blocked,x:5300},passage,6000),false);
+ assert.equal(michiShouldDescendForWalkThrough(blocked,{...passage,walkThrough:false},6000),false);
 });

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {chromium} from 'playwright';import {startServer} from './server.mjs';
 import {advanceTerrainControls} from './authored-terrain-controls.mjs';
 import {advanceKiloEncounterControls} from './kilo-encounter-controls-v606.mjs';
-import {michiNextPassage,michiZoneAtArrival,michiShouldDescendToArch,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
+import {michiNextPassage,michiZoneAtArrival,michiShouldDescendToArch,michiShouldDescendForWalkThrough,michiShouldDescendToEcho,MICHI_FAROL_ZONES} from './michi-campaign-route.mjs';
 import {playGauntlet} from './gauntlet-controls.mjs';
 const server=await startServer(0);let browser;
 try{
@@ -90,8 +90,9 @@ try{
    const data=await page.evaluate(()=>({next:window.__OHANA_E2E.nextChapterState(),workshop:window.__OHANA_E2E.stitchoChapterState(),fryer:window.__OHANA_E2E.fryerAstralState(),pizza:window.__OHANA_E2E.pizzaChapterState()}));
    const foes=await page.evaluate(()=>window.__OHANA_E2E.roomCast()),boss=foes.find(e=>e.chapterBoss||e.guardian||e.stitchoBoss||e.chispinBoss),b=boss&&(boss.chapterBoss||boss.guardian||boss.stitchoBoss||boss.chispinBoss);
    const p=s.player,station=stations[s.world1.done];
-   const michiDefeated=hero==='cat'&&!station
-     ?(await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState().guardianDefeated)):false;
+   const michiState=hero==='cat'?await page.evaluate(()=>window.__OHANA_E2E.michiSanctuaryState()):null;
+   if(hero==='cat'&&michiState?.zone)michiZone=michiState.zone;
+   const michiDefeated=hero==='cat'&&!station?!!michiState?.guardianDefeated:false;
    const michiBoss=hero==='cat'?foes.find(e=>e.michiBoss):null;
    const near=foes.filter(e=>e.hp>0&&Math.hypot(e.x+e.w/2-p.x-p.w/2,e.y+e.h/2-p.y-p.h/2)<430).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
    let target=station?station.x:(boss?.x||8750)-210,jump=false;
@@ -144,6 +145,12 @@ try{
      const needsBridge=bridge&&michiPassage.id==='court-maze'&&!garden.gardenSecrets.includes('w1-cat-garden-rain');
      const arrival=michiZoneAtArrival(michiRoom,michiPassage);
      target=needsBridge?bridge.x:michiPassage.toX;
+     if(michiShouldDescendForWalkThrough(p,michiPassage,target,needsBridge?bridge.floor:michiPassage.toFloor)){
+      // The canopy terrace blocks the lower court-to-maze corridor from its side.
+      // Use Michi's real DOWN control to clear it before walking through.
+      await release('w');await hold('s');s=await step(16);await release('s');
+      continue;
+     }
      if(needsBridge&&Math.abs(center-target)<55&&Math.abs(foot-bridge.floor)<80){
       await press('e');s=await step(12);continue;
      }
@@ -200,7 +207,7 @@ try{
    // Evo-4 Michi sustains lift, so she can orbit above an echo or the guardian
    // forever. Hold the real DOWN key (S) during an actual step, never a
    // side-channel simulation, until her body is level with the target.
-   const aboveMichiEcho=hero==='cat'&&node&&!michiPassage&&p.y+p.h/2<node.y-20&&Math.abs(dx)<180;
+   const aboveMichiEcho=hero==='cat'&&node&&!michiPassage&&michiShouldDescendToEcho(p,node,target);
    const aboveMichiBoss=hero==='cat'&&!station&&!michiPassage&&!michiDefeated&&michiBoss&&p.y+p.h/2<michiBoss.y+michiBoss.h/2-150;
    const descendMichi=aboveMichiEcho||aboveMichiBoss;
    if(descendMichi){jump=false;await release('w');}
@@ -219,7 +226,8 @@ try{
    if(i%150===0){
     const sample=JSON.stringify({x:Math.round(s.player.x),y:Math.round(s.player.y),done:s.world1.done,expedition:expedition?.done.length,boss:boss?.hp});
     if(hero==='cat'){assert.notEqual(sample,lastMichiSample,'Michi pilot stalled: '+sample);lastMichiSample=sample;}
-    await fs.writeFile('test-results/v600/campaign-debug.json',JSON.stringify({s,expedition,node}));await page.screenshot({path:'test-results/v600/campaign-current.png'});
+    const michiRoute=hero==='cat'?{logicalZone:michiZone,physicalZone:michiState?.zone,passage:michiPassage?.id,target:Math.round(target)}:null;
+    await fs.writeFile('test-results/v600/campaign-debug.json',JSON.stringify({s,expedition,node,michiRoute}));await page.screenshot({path:'test-results/v600/campaign-current.png'});
    }
    if(i%150===0)console.log('CAMPAIGN',JSON.stringify({hero,i,x:Math.round(s.player.x),hp:s.hp,done:s.world1.done,evo:s.evo,boss:boss?.hp,expedition:expedition?.done.length,target:node?.id,y:Math.round(s.player.y)}));
   }
