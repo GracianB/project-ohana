@@ -1,4 +1,4 @@
-const VERSION = "ohana-802";
+const VERSION = "ohana-803";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -225,6 +225,8 @@ const PRECACHE = [
   "./systems/world1-rooms.js?v=" + VERSION,
   "./systems/chapter-room-composition.js?v=" + VERSION,
   "./worlds/chapter-stagecraft.js?v=" + VERSION,
+  "./systems/cooperative-encounters.js?v=" + VERSION,
+  "./systems/family-presence.js?v=" + VERSION,
   "./systems/world1-play.js?v=" + VERSION,
   "./systems/yomi-trail.js?v=" + VERSION,
   "./systems/yomi-boss.js?v=" + VERSION,
@@ -768,7 +770,9 @@ const PRECACHE_REVISIONS = {
   "systems/world1-rooms.js": "954929fe98a60341ac54580a10bd725de5c50da3",
   "systems/chapter-room-composition.js": "e0f1d1e5527929fb9a43d2d7b042c270a9886065",
   "worlds/chapter-stagecraft.js": "8a8aa3e6006cf2e72cabd381268951fc1fc380a1",
-  "systems/world1-play.js": "e9e3be42539f19d9dd76f5fa9f1ab721a0030687",
+  "systems/cooperative-encounters.js": "b7e5ea00222bfc5be2e1acbf19998cba98c8c9ad",
+  "systems/family-presence.js": "fe9a59e8171ccd0e2d5764d9ed8895443369125c",
+  "systems/world1-play.js": "8a1dd2f7324b90716da6a2a0160f3ac6f20ffeaf",
   "systems/yomi-trail.js": "d39306a5ada636f9c9b2dee5107e7990da01134c",
   "systems/yomi-boss.js": "d92183bb60f4193a0a66875e4ff57f78b2189042",
   "worlds/yomi-observatory.js": "bbc3e453a487d67ec7ae8f51dde1b58d959cc2ce",
@@ -841,7 +845,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "f4e38bbd79c52baa3fb5b8c4b7d931c2ab9abd07",
+  "index.html": "b02d6769aacf24b7302ba1cd52e208621e689e82",
   "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -867,7 +871,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "6c6044b46ebfa91361b7d8388827177089ea2672",
+  "game.js": "6fa0d13b787923c3f6071a4a1dc54c62b5dda6a1",
   "characters/art/_template.js": "3b988ab8c3f7b71c3b6cc83358acea551572e58f",
   "characters/art/cat.js": "4d32acecba9d9652295794b71838485b9ad9a9b4",
   "characters/ten-action-acting.js": "fc777bd24389c06a4b0ee68d64ad6f1b8415e10f",
@@ -887,7 +891,7 @@ const PRECACHE_REVISIONS = {
   "characters/art/stitch.js": "e206932c142debd14a678e6476d380cb8b0616ae",
   "characters/art/stitcho.js": "cdc8f5ec3158c79ca9600bcd5b40dbd8b3e94cdc",
   "characters/art/yomi.js": "099b6dcd9fb17d0e622c3252bd343b004b5e0222",
-  "characters/draw.js": "a1e034e31b8c9581f4e5a7ab922cfa60cb98f33f",
+  "characters/draw.js": "579aabe1094162d6ff9055d5df74265cd2c1bae6",
   "characters/kinetic-stagecraft.js": "8c57247462c7ed4c1129196887e75369167bd764",
   "characters/evolution.js": "55274a90c17961806e8ace271b32854a32e0f759",
   "characters/costume.js": "ac0a620099244df844bee9cddac6c68149a0a960",
