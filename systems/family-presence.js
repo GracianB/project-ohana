@@ -41,3 +41,21 @@ export function familyPresence(heroId, form = 0) {
 export function familyPresenceCoverage() {
   return ROSTER.map(hero => ({heroId: hero.id, forms: FAMILY_PRESENCE[hero.id].forms.length}));
 }
+
+const PRESENCE_STATES = Object.freeze({
+  kilo: ['cast','victory','glide','victory','cast'], stitcho: ['run','jump','cast','run','victory'],
+  chispin: ['cast','jump','run','cast','victory'], cat: ['run','glide','cast','jump','victory'],
+  dragon: ['glide','cast','victory','glide','cast'], dino: ['victory','run','jump','victory','victory'],
+  frita: ['jump','run','victory','jump','run'], pizza: ['victory','run','cast','jump','victory'],
+  yomi: ['cast','idle','cast','victory','cast'], cuerno: ['glide','run','cast','victory','glide'],
+  nacar: ['glide','cast','run','glide','victory'], ia: ['cast','idle','cast','victory','cast']
+});
+
+// Renderer adapter: only selects an existing action channel. It never moves an
+// actor, changes hitboxes, or grants progression.
+export function familyPresenceBeat(heroId, form = 0, tick = 0) {
+  const profile = FAMILY_PRESENCE[heroId];
+  if (!profile) return null;
+  const index = Math.max(0, Math.min(4, Math.round(Number(form) || 0)));
+  return Object.freeze({heroId, form:index, state:PRESENCE_STATES[heroId]?.[index] || 'victory', text:profile.forms[index].text, line:profile.line, tick:Number(tick) || 0});
+}

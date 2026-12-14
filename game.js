@@ -18,7 +18,7 @@ import {combatCoach} from './systems/combat-coach.js';
 import {kiloGrowthWaiting,kiloUnlockedForm} from './systems/kilo-encounters-v606.js';
 import {kiloLessonPrompt} from './systems/kilo-chapter.js';
 import {stitchoGrowthWaiting,stitchoUnlockedForm} from './systems/stitcho-encounters-v607.js';
-import {kiloChapterAbility,interactKiloInstrument} from './systems/world1-play.js';
+import {kiloChapterAbility,interactKiloInstrument,interactCooperativeEncounter} from './systems/world1-play.js';
 import {createAdventureStorage} from './multiplayer/adventure-progress.js';
 import {drawLivingRealm} from './worlds/living-realms.js';
 import {drawPortalMirrors, FINAL_PORTALS} from './systems/final-portal-mirrors.js';
@@ -465,12 +465,13 @@ if(game.finalRitualEnabled&&game.finalGauntlet?.phase==='summoning')return;
 if(interactFinalRitual(game))return;
 if(interactNacar(game)||interactKiloInstrument(game)||interactStitchoTrail(game)||interactChispinTrail(game)||interactMichiTrail(game)||interactJungleLiving(game)||interactGrove(game)||portals.tryUse(game.player,game)||interactAdventure(game))return;
 const garden=interactKiloA1(game);
-if(garden){
+	if(garden){
  showRoomMessage(garden.name,garden.text,{duration:3600});
  beep(garden.kind==='water'?'windChime1':garden.kind==='flower'?'windChime2':'windChime3');
- return;
-}
-evolve("manual");
+		return;
+	}
+	if(interactCooperativeEncounter(game))return;
+	evolve("manual");
 }
 function escape() {
 if(game.finalHeroChoiceOpen){closeFinalHeroChoice(game);return;}
@@ -1063,7 +1064,7 @@ game.combo = 0; game.score = 0; game.kills = 0; game.shake = 0; game.visited = {
 game.world1Stations = {};
 game.keepsakes=readKeepsakes(game.keepsakeStorage);game.keepsakeSavePending=false;
 game.world1Seals = onlineMode?[]:readWorld1Seals(); game.world1Won = false; game.world1Visited = {};
-game.onWorld1Beat=(kind,hero,progress)=>{if(kind==="seal"){if(!game.onlineAdventure)storeWorld1Seals(game.world1Seals);if(game.world1)game.world1.cinema=null;playWorld1Cine(game,"awaken",hero);beep("win");}else if(kind==="station")beep("pickup");else if(kind==='album-ceremony'){setMusicOverride(themeForRoom('w1-'+hero));}else if(kind==='album-page'||kind==='album-unlock'){beep('win');}else if(kind==='chime')beep('windChime'+Math.max(1,Math.min(3,progress||1)));};
+game.onWorld1Beat=(kind,hero,progress)=>{if(kind==="seal"){if(!game.onlineAdventure)storeWorld1Seals(game.world1Seals);if(game.world1)game.world1.cinema=null;playWorld1Cine(game,"awaken",hero);beep("win");}else if(kind==="station")beep("pickup");else if(kind==='family'){beep('windChime'+Math.max(1,Math.min(3,progress==='yomi'?3:2)));}else if(kind==='album-ceremony'){setMusicOverride(themeForRoom('w1-'+hero));}else if(kind==='album-page'||kind==='album-unlock'){beep('win');}else if(kind==='chime')beep('windChime'+Math.max(1,Math.min(3,progress||1)));};
 game.canWorld1CineStart=()=>!game.relicScene&&!document.querySelector('#evo-stage.show,#supreme-cinema[aria-hidden="false"],#win-cinema.show');
 game.playWorld1Cine=(id,hero)=>playWorld1Cine(game,id,hero);
 game.finalRitualEnabled=!onlineMode;

@@ -27,7 +27,7 @@ test('requires the authored hero, form, room and companion without mutating stat
 });
 
 test('emits an official constellation-light event only after the final step', () => {
-  const result = cooperativeEncounterStep('family-pause', 1, {roomId:'w1-yomi', hero:'ia', form:4, partnerPresent:true});
+  const result = cooperativeEncounterStep('family-pause', 1, {roomId:'w1-yomi', hero:'yomi', form:4, partnerPresent:true});
   assert.deepEqual(result.memoryEvent, {type:'family-light', id:'yomi', source:'family-pause'});
   assert.equal(cooperativeEncounterStep('missing', 0).ok, false, 'unknown encounters must not be actionable');
 });

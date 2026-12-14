@@ -6,23 +6,23 @@ import {FAMILY_STARS} from './family-constellation-story.js';
 const ENCOUNTERS = [
   {id:'family-echo', pattern:'escucha y respuesta', roomId:'w1-kilo', seal:'serenata', title:'La nota bajo la arena', memoryLight:'kilo', steps:[
     {hero:'kilo', form:0, partner:'stitcho', action:'listen', prompt:'Deja una pausa y escucha la nota del claro.'},
-    {hero:'stitcho', form:2, partner:'kilo', action:'echo', prompt:'Devuelve el pulso cuando Kilo termine.'}
+    {hero:'kilo', form:2, partner:'stitcho', action:'echo', prompt:'Devuelve el pulso cuando Stitcho termine.'}
   ]},
   {id:'family-table', pattern:'ruta compartida', roomId:'w1-pizza', seal:'reparto', title:'La mesa para quien falta', memoryLight:'pizza', steps:[
     {hero:'pizza', form:0, partner:'frita', action:'make-space', prompt:'Deja una silla junto a la mesa.'},
-    {hero:'frita', form:0, partner:'pizza', action:'share-wait', prompt:'Completa el recorrido sin convertirlo en una carrera.'}
+    {hero:'pizza', form:1, partner:'frita', action:'share-wait', prompt:'Completa el recorrido sin convertirlo en una carrera.'}
   ]},
   {id:'family-footstep', pattern:'peso y cuidado', roomId:'w1-dino', seal:'pisotones', title:'La huella que no asusta', memoryLight:'dino', steps:[
     {hero:'dino', form:4, partner:'dragon', action:'listen-under-weight', prompt:'Reparte el peso sobre la placa fósil.'},
-    {hero:'dragon', form:0, partner:'dino', action:'warm-air', prompt:'Templa el aire; no uses fuego sobre la huella.'}
+    {hero:'dino', form:4, partner:'dragon', action:'warm-air', prompt:'Templa el aire; no uses fuego sobre la huella.'}
   ]},
   {id:'family-reflection', pattern:'observación y reflejo', roomId:'w1-cat', seal:'medusas', title:'La luz que no se persigue', memoryLight:'cat', steps:[
     {hero:'cat', form:4, partner:'nacar', action:'find-reflection', prompt:'Observa el reflejo desde el agua, sin perseguirlo.'},
-    {hero:'cuerno', form:4, partner:'nacar', action:'hold-reflection', prompt:'Sostén una línea tenue para que el reflejo permanezca.'}
+    {hero:'cat', form:4, partner:'cuerno', action:'hold-reflection', prompt:'Sostén una línea tenue para que el reflejo permanezca.'}
   ]},
   {id:'family-pause', pattern:'sincronía entre héroes', roomId:'w1-yomi', seal:'sincronia', title:'La pregunta antes del relámpago', memoryLight:'yomi', steps:[
     {hero:'yomi', form:2, partner:'chispin', action:'leave-space', prompt:'Espera a que la señal termine antes de responder.'},
-    {hero:'ia', form:4, partner:'yomi', action:'keep-pause', prompt:'Conserva la pausa compartida, no una respuesta definitiva.'}
+    {hero:'yomi', form:4, partner:'ia', action:'keep-pause', prompt:'Conserva la pausa compartida, no una respuesta definitiva.'}
   ]}
 ];
 
@@ -41,7 +41,7 @@ export const COOPERATIVE_ENCOUNTERS = Object.freeze(ENCOUNTERS.map(encounter => 
 })));
 
 export function cooperativeEncounter(id) {
-  return COOPERATIVE_ENCOUNTERS.find(encounter => encounter.id === id) || null;
+  return COOPERATIVE_ENCOUNTERS.find(encounter => encounter.id === id || encounter.roomId === id) || null;
 }
 
 export function cooperativeEncounterStep(id, stepIndex, context = {}) {

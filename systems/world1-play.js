@@ -30,6 +30,9 @@ import {enterKiloAirTrail,updateKiloAirTrail,drawKiloAirTrail,kiloNoteGrowth,kil
 import { WORLD1_ROOMS, WORLD1_THEMES, WORLD1_SEALS, WORLD1_ORDER, WORLD1_ARENA, WORLD1_FLOOR, isWorld1Room, world1DoorOpen, cleanWorld1Seals, world1SealsComplete, cleanWorld1Stations } from "./world1-rooms.js";
 import { WORLD1_ROOM_STORY, FUSION_STORY, WORLD1_TITLE } from "./world1-story.js";
 import { ROSTER } from "../characters/roster.js";
+import { cooperativeEncounter, cooperativeEncounterStep } from "./cooperative-encounters.js";
+import { familyPresenceBeat } from "./family-presence.js";
+import { readFamilyMemory, rememberFamilyLight } from "./family-memory.js";
 
 // Hot deliveries need to remain reachable at the base Kilo walking speed.
 // Furthest guest is ~5,360 px from the oven; 25 seconds left no hazard margin.
@@ -50,9 +53,13 @@ export function enterWorld1(g) {
   (g.world1Visited ||= {})[r.id] = true;
   const idx = WORLD1_ORDER.indexOf(r.hero);
   const story = r.hero ? WORLD1_ROOM_STORY[r.hero] : null;
+  const familyEncounter = cooperativeEncounter(r.id);
+  const familyKey = familyEncounter ? `family:${familyEncounter.id}` : null;
+  const familyDone = !!(familyKey && g.secrets?.[r.id]?.includes(familyKey));
   g.world1 = {
     room: r.id, hero: r.hero, kind: r.seal?.kind || null, stations, sealed: !!done,
     carry: null, chainUntil: 0, order: ["prismas", "cadena"].includes(r.seal?.kind) ? stations.filter(s => s.done).length : 0, pizzaUntil: 0, wasGrounded: true, prevVy: 0, tick: 0, flash: 0,
+    family: familyEncounter ? { id: familyEncounter.id, step: familyDone ? familyEncounter.steps.length : 0, done: familyDone, target: { x: (r.seal?.altar?.x || r.width - 520) - 220, y: r.seal?.altar?.y || WORLD1_FLOOR }, glow: 0, message: familyDone ? familyEncounter.title : '' } : null,
     cinema: first ? {
       t: 0, max: g.reduceMotion ? 90 : 210,
       kicker: r.fusionBoss ? WORLD1_TITLE + " · Sala final" : WORLD1_TITLE + " · Sala " + (idx + 1) + "/10",
@@ -64,6 +71,51 @@ export function enterWorld1(g) {
   enterExpedition(g);
   enterNacarChapter(g);
   return g.world1;
+}
+
+function familyEncounterTarget(g) {
+  const family = g?.world1?.family;
+  return family?.done ? null : family?.target || null;
+}
+
+export function cooperativeEncounterObjective(g) {
+  const w = g?.world1, target = familyEncounterTarget(g), encounter = w?.family ? cooperativeEncounter(w.family.id) : null;
+  if (!w || !target || !encounter || !w.sealed) return null;
+  const step = encounter.steps[w.family.step];
+  if (!step) return null;
+  return { x: target.x, y: target.y, label: encounter.title, action: `L para invitar a ${heroName(step.partner)} · después pulsa E: ${step.prompt}` };
+}
+
+export function interactCooperativeEncounter(g) {
+  const w = g?.world1, p = g?.player, encounter = w?.family ? cooperativeEncounter(w.family.id) : null;
+  const target = familyEncounterTarget(g);
+  if (!w || !p || !target || !encounter || !w.sealed || Math.hypot(cx(p) - target.x, p.y + p.h - target.y) > 120) return false;
+  const step = encounter.steps[w.family.step];
+  const partnerPresent = g._assist?.heroId === step.partner || g._familyDuet?.heroId === step.partner;
+  const result = cooperativeEncounterStep(encounter.id, w.family.step, { roomId: w.room, hero: p.id, form: p.evo, partnerPresent });
+  if (!result.ok) {
+    g.nums?.add?.(target.x, target.y - 80, result.hint || step.prompt, WORLD1_THEMES[w.hero]?.color || '#fff6c8', false);
+    return true;
+  }
+  w.family.step = result.nextStep == null ? encounter.steps.length : result.nextStep;
+  w.family.glow = 60;
+  const beat = familyPresenceBeat(p.id, p.evo, w.tick);
+  p._familyPresenceBeat = { ...beat, until: (Number(g.t) || w.tick) + 100 };
+  g.fx?.emit?.(target.x, target.y - 60, { color: WORLD1_THEMES[w.hero]?.color || '#fff6c8', count: g.reduceMotion ? 6 : 20, size: 4, up: 2, star: true, life: 34 });
+  g.nums?.add?.(target.x, target.y - 100, result.memoryEvent ? 'RECUERDO COMPARTIDO · CONSTELACIÓN' : step.prompt, WORLD1_THEMES[w.hero]?.color || '#fff6c8', true);
+  if (result.memoryEvent) {
+    w.family.done = true;
+    w.family.message = encounter.title;
+    g.secrets ||= {};
+    const memories = g.secrets[w.room] ||= [];
+    if (!memories.includes(`family:${encounter.id}`)) memories.push(`family:${encounter.id}`);
+    const previous = readFamilyMemory(g.storage);
+    const memory = previous || { v: 1, world: 1, hero: p.id, lights: [] };
+    rememberFamilyLight(result.memoryEvent.id, memory, g.storage);
+    g.onWorld1Beat?.('family', result.memoryEvent.id);
+  }
+  g.save?.();
+  return true;
 }
 
 // Death and retry must never erase a finished *independent* objective in a
@@ -139,6 +191,7 @@ export function world1NextObjective(g) {
   const ocean=nacarObjective(g);if(ocean)return ocean;
   const sanctuary=sanctuaryObjective(g);if(sanctuary)return sanctuary;
   const expedition=expeditionObjective(g);if(expedition)return expedition;
+  const family=cooperativeEncounterObjective(g);if(family)return family;
   if(r?.growthChapter==='cuerno'){const co=cuernoObjective(g);if(co)return co;}
   if(r?.growthChapter==='dragon'){const dgo=dragonObjective(g);if(dgo)return dgo;}
   if(r?.growthChapter==='dino'){const dno=dinoObjective(g);if(dno)return dno;}
@@ -261,6 +314,7 @@ export function updateWorld1(g,hurt) {
   if(updateNacarChapter(g))return;
   if (w.cinema && ++w.cinema.t >= w.cinema.max) w.cinema = null;
   if (w.flash > 0) w.flash--;
+  if (w.family?.glow > 0) w.family.glow--;
   for (const s of w.stations) if (s.glow > 0) s.glow--;
   if (r.fusionBoss) return updateFinalRoom(g, w, p, r);
   updateKiloAirTrail(g);updateStitchoChapter(g);updateChispinChapter(g,hurt);updateCatChapter(g,hurt);updateCuernoChapter(g,hurt);updateDragonChapter(g,hurt);updateDinoChapter(g,hurt);updateNextChapter(g);updateDinoDive(g);
@@ -426,6 +480,22 @@ function drawEmblem(ctx, hero, x, y, s, color) {
   ctx.fillText(heroName(hero).slice(0, 1), x, y);
 }
 
+function drawFamilyEncounterMarker(ctx, g, cam, t, reduce) {
+  const w = g.world1, target = familyEncounterTarget(g), encounter = w?.family ? cooperativeEncounter(w.family.id) : null;
+  if (!w?.sealed || !target || !encounter) return;
+  const x = target.x - cam.x, y = target.y - cam.y, col = WORLD1_THEMES[w.hero]?.color || '#fff6c8';
+  const pulse = reduce ? 0 : Math.sin(t * .08) * 4;
+  ctx.save();
+  ctx.globalAlpha = .18;
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y - 62, 46 + pulse, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = .9; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 62, 30 + pulse, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.fillStyle = '#fff8dc'; ctx.font = '900 22px Outfit, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✦', x, y - 55);
+  ctx.font = '800 12px Outfit, sans-serif'; ctx.fillStyle = col; ctx.fillText(encounter.title.toUpperCase(), x, y - 112);
+  ctx.font = '600 11px Outfit, sans-serif'; ctx.fillStyle = '#fff8dc'; ctx.fillText('L + E · RECUERDO FAMILIAR', x, y - 96);
+  if (w.family.glow > 0) { ctx.globalAlpha = w.family.glow / 60; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 62, 54 - w.family.glow * .3, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
+}
+
 export function drawWorld1(ctx, g, cam, t) {
   if(drawNacarChapter(ctx,g,cam,t))return;
   if(!g.roomDef?.michiSanctuary)drawExpedition(ctx,g,cam,t);
@@ -437,7 +507,7 @@ export function drawWorld1(ctx, g, cam, t) {
     r.statues.forEach((s, i) => { if (vis(s.x)) drawMirrorPedestal(ctx, s, cam, w.statuesLit[i]); });
     ctx.restore(); return;
   }
-  drawKiloAirTrail(ctx,g,cam,t);drawStitchoChapter(ctx,g,cam);drawChispinChapter(ctx,g,cam);drawCatChapter(ctx,g,cam);drawCuernoChapter(ctx,g,cam);drawDragonChapter(ctx,g,cam);drawDinoChapter(ctx,g,cam);drawNextChapter(ctx,g,cam,t);drawDinoImpact(ctx,g,cam);drawPizzaChapter(ctx,g,cam);drawFritaAtmosphere(ctx,g,cam,t,reduce);drawPizzaAtmosphere(ctx,g,cam,t,reduce);drawYomiAtmosphere(ctx,g,cam,t,reduce);
+  drawKiloAirTrail(ctx,g,cam,t);drawStitchoChapter(ctx,g,cam);drawChispinChapter(ctx,g,cam);drawCatChapter(ctx,g,cam);drawCuernoChapter(ctx,g,cam);drawDragonChapter(ctx,g,cam);drawDinoChapter(ctx,g,cam);drawNextChapter(ctx,g,cam,t);drawDinoImpact(ctx,g,cam);drawPizzaChapter(ctx,g,cam);drawFritaAtmosphere(ctx,g,cam,t,reduce);drawPizzaAtmosphere(ctx,g,cam,t,reduce);drawYomiAtmosphere(ctx,g,cam,t,reduce);drawFamilyEncounterMarker(ctx,g,cam,t,reduce);
   for (const s of w.stations) {
     if (!vis(s.x) && !(s.target && vis(s.target.x)) && !(s.prize && vis(s.prize.x))) continue;
     if(!r.michiSanctuary)drawStation(ctx, g, w, s, cam, t, reduce, col);
