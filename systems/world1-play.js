@@ -79,6 +79,20 @@ function familyEncounterTarget(g) {
   return family?.done ? null : family?.target || null;
 }
 
+// One concrete alternative companion whose borrowed L resonates with this
+// gesture, derived from the official duet definitions — a suggestion the
+// player may freely refuse in favour of the authored partner.
+function resonanceAlternative(step) {
+  const authoredKind = familyDuetDefinition({hero: step.hero, ally: step.partner})?.kind;
+  for (const kind of step.resonances || []) {
+    if (kind === authoredKind) continue;
+    const donor = ROSTER.find(c => c.id !== step.hero && c.id !== step.partner
+      && familyDuetDefinition({hero: step.hero, ally: c.id})?.kind === kind);
+    if (donor) return donor.id;
+  }
+  return null;
+}
+
 export function cooperativeEncounterObjective(g) {
   const w = g?.world1, target = familyEncounterTarget(g), encounter = w?.family ? cooperativeEncounter(w.family.id) : null;
   if (!w || !target || !encounter || !w.sealed) return null;
@@ -86,7 +100,8 @@ export function cooperativeEncounterObjective(g) {
   if (!step) return null;
   const duet = familyDuetDefinition({hero: g.player?.id || w.hero, ally: step.partner});
   const cue = duet?.cue ? ` · ${duet.cue}` : '';
-  return { x: target.x, y: target.y, label: encounter.title, action: `L para invitar a ${heroName(step.partner)}${cue} · después pulsa E: ${step.prompt}` };
+  const alternative = resonanceAlternative(step);
+  return { x: target.x, y: target.y, label: encounter.title, action: `L para invitar a ${heroName(step.partner)}${cue}${alternative ? ` · o a ${heroName(alternative)}` : ''} · después pulsa E: ${step.prompt}` };
 }
 
 export function interactCooperativeEncounter(g) {
@@ -94,8 +109,9 @@ export function interactCooperativeEncounter(g) {
   const target = familyEncounterTarget(g);
   if (!w || !p || !target || !encounter || !w.sealed || Math.hypot(cx(p) - target.x, p.y + p.h - target.y) > 120) return false;
   const step = encounter.steps[w.family.step];
-  const partnerPresent = g._assist?.heroId === step.partner || g._familyDuet?.heroId === step.partner;
-  const result = cooperativeEncounterStep(encounter.id, w.family.step, { roomId: w.room, hero: p.id, form: p.evo, partnerPresent });
+  const partnerId = g._familyDuet?.heroId || g._familyDuet?.ally || g._assist?.heroId || null;
+  const partnerKind = partnerId ? familyDuetDefinition({hero: p.id, ally: partnerId})?.kind || null : null;
+  const result = cooperativeEncounterStep(encounter.id, w.family.step, { roomId: w.room, hero: p.id, form: p.evo, partnerPresent: partnerId !== null, partnerId: partnerId || undefined, partnerKind: partnerKind || undefined });
   if (!result.ok) {
     const hint = result.reason === 'partner-missing'
       ? `Necesitas a ${heroName(step.partner)} para completar este gesto.`
@@ -105,11 +121,13 @@ export function interactCooperativeEncounter(g) {
   }
   w.family.step = result.nextStep == null ? encounter.steps.length : result.nextStep;
   w.family.glow = 60;
-  startFamilyDuet(g, 1, [], step.partner);
+  const ally = result.partner || partnerId || step.partner;
+  w.family.partner = ally;
+  startFamilyDuet(g, 1, [], ally);
   const beat = familyPresenceBeat(p.id, p.evo, w.tick);
   p._familyPresenceBeat = { ...beat, until: (Number(g.t) || w.tick) + 100 };
   g.fx?.emit?.(target.x, target.y - 60, { color: WORLD1_THEMES[w.hero]?.color || '#fff6c8', count: g.reduceMotion ? 6 : 20, size: 4, up: 2, star: true, life: 34 });
-  g.nums?.add?.(target.x, target.y - 100, result.memoryEvent ? 'RECUERDO COMPARTIDO · CONSTELACIÓN' : step.prompt, WORLD1_THEMES[w.hero]?.color || '#fff6c8', true);
+  g.nums?.add?.(target.x, target.y - 100, result.memoryEvent ? (ally === step.partner ? 'RECUERDO COMPARTIDO · CONSTELACIÓN' : `RECUERDO COMPARTIDO · ${heroName(ally)}`) : step.prompt, WORLD1_THEMES[w.hero]?.color || '#fff6c8', true);
   if (result.memoryEvent) {
     w.family.done = true;
     w.family.message = encounter.title;

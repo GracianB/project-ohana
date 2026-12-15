@@ -46,9 +46,30 @@
     "new_save_system": false,
     "new_reward_system": false
   },
+  "family_bonds_wave": {
+    "change": "Cada gesto de los cinco encuentros familiares admite al compañero authored o a cualquier compañero cuya L prestada resuene con ese gesto; el dúo ejecutado y la celebración final reflejan la elección.",
+    "player_sequence": [
+      "Elegir y invitar a un compañero: el objetivo nombra al authored y ofrece un donante resonante concreto.",
+      "Sinergia estratégica: solo las resonancias authored del gesto completan el paso; ninguna L resuena en todos los encuentros.",
+      "Encuentro diferenciado: se ejecuta el family-duet real del compañero elegido, con su invitado, color y vínculo.",
+      "Consecuencia narrativa: la celebración final nombra a quien respondió cuando no es el authored.",
+      "Recuerdo persistente: la misma luz de constelación y el secreto family:<id> de los sistemas existentes."
+    ],
+    "resonance_design": "Dos kinds de L por paso (el del authored más uno alternativo con donantes reales entre los 12 héroes); ningún kind aparece en los cinco encuentros, verificado por test.",
+    "runtime_files": ["systems/cooperative-encounters.js", "systems/world1-play.js", "systems/family-duets.js"],
+    "test_files": ["tests/cooperative-encounters.test.js", "tests/world1-family-encounters.test.js"],
+    "new_save_system": false,
+    "playwright_availability": {
+      "package": "1.63.0",
+      "executables_verified_present": ["chromium-1243", "firefox-1543", "webkit-2359"],
+      "method": "rutas de playwright chromium/firefox/webkit executablePath comprobadas con fs.existsSync",
+      "matrix_executed": false,
+      "note": "Disponibilidad verificada; la matriz funcional coordinada sigue pendiente de ejecución y no se declara completa."
+    }
+  },
   "runtime": {
     "release_gate": "PASS",
-    "node_suite": { "command": "npm test", "passed": 2087, "failed": 0 },
+    "node_suite": { "command": "npm test", "passed": 2090, "failed": 0 },
     "focused_regressions": {
       "command": "node --test tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
       "passed": 52,
@@ -78,6 +99,12 @@
       "passed": 102,
       "failed": 0,
       "change": "El enfoque duet persiste tras expirar el dúo y al reentrar en la sala; el objetivo comunica ruta compartida ya tomada n/3 y la ruta nativa no fabrica memoria."
+    },
+    "family_bonds_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 105,
+      "failed": 0,
+      "change": "Compañero resonante alternativo completa cada gesto ejecutando su dúo real, la ruta authored se conserva, una L no resonante no completa el gesto y ninguna resonancia es universal."
     },
     "duet_integration_regressions": {
       "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",
