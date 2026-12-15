@@ -7,13 +7,14 @@ function gameForKilo() {
   const room = WORLD1_ROOMS['w1-kilo'];
   let saves = 0;
   const events = [];
+  const hints = [];
   const g = {
     roomId: room.id, roomDef: {...room}, reduceMotion: true, world1Seals: ['kilo'], world1Visited: {},
     world1Stations: {}, secrets: {}, player: {id:'kilo', evo:0, x:0, y:WORLD1_FLOOR-40, w:28, h:40, grounded:true, vx:0, vy:0, health:80, maxHealth:100, xp:0},
-    nums:{add(){}}, fx:{emit(){}}, onWorld1Beat:(kind,id)=>events.push([kind,id]), save:()=>{saves++;}
+    nums:{add:(x,y,text)=>hints.push(text)}, fx:{emit(){}}, onWorld1Beat:(kind,id)=>events.push([kind,id]), save:()=>{saves++;}
   };
   enterWorld1(g);
-  return {g, events, get saves(){return saves;}};
+  return {g, events, hints, get saves(){return saves;}};
 }
 
 test('World 1 cooperative encounter uses real room state, companion assist and form changes', () => {
@@ -27,6 +28,7 @@ test('World 1 cooperative encounter uses real room state, companion assist and f
   assert.equal(interactCooperativeEncounter(g), true);
   assert.equal(g.world1.family.step, 0);
   assert.equal(g.secrets['w1-kilo'], undefined);
+  assert.equal(run.hints.at(-1), 'Necesitas a Stitcho para completar este gesto.');
   g._assist = {heroId:'stitcho', t:120};
   assert.equal(interactCooperativeEncounter(g), true);
   assert.equal(g.world1.family.step, 1);

@@ -772,7 +772,7 @@ const PRECACHE_REVISIONS = {
   "worlds/chapter-stagecraft.js": "8a8aa3e6006cf2e72cabd381268951fc1fc380a1",
   "systems/cooperative-encounters.js": "b7e5ea00222bfc5be2e1acbf19998cba98c8c9ad",
   "systems/family-presence.js": "fe9a59e8171ccd0e2d5764d9ed8895443369125c",
-  "systems/world1-play.js": "8a1dd2f7324b90716da6a2a0160f3ac6f20ffeaf",
+  "systems/world1-play.js": "e49377b62b4851783037c8416f8d80638a8f6d2e",
   "systems/yomi-trail.js": "d39306a5ada636f9c9b2dee5107e7990da01134c",
   "systems/yomi-boss.js": "d92183bb60f4193a0a66875e4ff57f78b2189042",
   "worlds/yomi-observatory.js": "bbc3e453a487d67ec7ae8f51dde1b58d959cc2ce",

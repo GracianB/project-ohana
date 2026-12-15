@@ -94,7 +94,10 @@ export function interactCooperativeEncounter(g) {
   const partnerPresent = g._assist?.heroId === step.partner || g._familyDuet?.heroId === step.partner;
   const result = cooperativeEncounterStep(encounter.id, w.family.step, { roomId: w.room, hero: p.id, form: p.evo, partnerPresent });
   if (!result.ok) {
-    g.nums?.add?.(target.x, target.y - 80, result.hint || step.prompt, WORLD1_THEMES[w.hero]?.color || '#fff6c8', false);
+    const hint = result.reason === 'partner-missing'
+      ? `Necesitas a ${heroName(step.partner)} para completar este gesto.`
+      : (result.hint || step.prompt);
+    g.nums?.add?.(target.x, target.y - 80, hint, WORLD1_THEMES[w.hero]?.color || '#fff6c8', false);
     return true;
   }
   w.family.step = result.nextStep == null ? encounter.steps.length : result.nextStep;
