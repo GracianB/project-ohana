@@ -1,0 +1,70 @@
+{
+  "release": "ohana-804",
+  "commit": "f9195d78d25c7da68ed0d1ad3c7bb06cc2935f48",
+  "branch": "feat/selective-home-content-20261214",
+  "scope": "STITCH / Operation OHANA UNITED",
+  "runtime": {
+    "release_gate": "PASS",
+    "node_suite": { "command": "npm test", "passed": 2085, "failed": 0 },
+    "focused_regressions": {
+      "command": "node --test tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 52,
+      "failed": 0,
+      "note": "La ejecución combinada de estos dos archivos contiene 52 tests; no se presenta como 59."
+    },
+    "service_worker": {
+      "cache": "ohana-803",
+      "runtime_js_modules": 444,
+      "declared_resources": 538,
+      "duplicate_runtime_modules": 0
+    }
+  },
+  "measured_resources": {
+    "files": [
+      { "path": "index.html", "raw_bytes": 37805 },
+      { "path": "sw.js", "raw_bytes": 72002 },
+      { "path": "game.js", "raw_bytes": 230638 },
+      { "path": "characters/draw.js", "raw_bytes": 71737 },
+      { "path": "systems/world1-play.js", "raw_bytes": 58188 },
+      { "path": "systems/cooperative-encounters.js", "raw_bytes": 4169 },
+      { "path": "systems/family-presence.js", "raw_bytes": 6165 }
+    ],
+    "total_raw_bytes": 480704,
+    "total_gzip_bytes": 142943,
+    "total_brotli_bytes": 120354
+  },
+  "browser_matrix": {
+    "playwright_package": "1.63.0",
+    "chromium": {
+      "status": "blocked",
+      "cache_candidates": ["chromium-1234", "chromium-1243"],
+      "observation": "PowerShell enumerates chrome.exe, but Test-Path and direct execution return Access Denied in this runtime; Playwright launch returns ENOENT.",
+      "validated": false
+    },
+    "firefox": {
+      "status": "blocked",
+      "cache_candidate": "firefox-1509",
+      "observation": "The cached tree contains application.ini and omni.ja but no firefox.exe at the expected executable path.",
+      "validated": false
+    },
+    "webkit": {
+      "status": "unavailable",
+      "observation": "No authorized compatible WebKit cache was found; no download was retried.",
+      "validated": false
+    },
+    "edge_diagnostic": {
+      "status": "not_run",
+      "observation": "Not used as a silent Chromium substitute."
+    },
+    "matrix_result": "No se declara validación E2E multiplataforma completa."
+  },
+  "mcp_audit": {
+    "workflow": "available_for_orchestration_only",
+    "manus_device": "available_for_environment_status_only",
+    "mushu_or_batman_channel": "not_exposed",
+    "remote_call": "not_attempted",
+    "tunnels_or_permissions_changed": false
+  },
+  "working_tree": "code unchanged; evidence files added",
+  "production_or_merge_actions": false
+}

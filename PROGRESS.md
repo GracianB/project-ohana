@@ -1,3 +1,5 @@
+ohana-804 · **STITCH / Operation OHANA UNITED.** Sobre `f9195d78d25c7da68ed0d1ad3c7bb06cc2935f48` en `feat/selective-home-content-20261214`: release gate PASS; batería Node `2.085/2.085`; regresiones offline/hardening combinadas `52/52`; 444 módulos JS runtime precacheados, 538 recursos declarados y cero duplicados. Los siete recursos medidos suman 480.704 bytes raw, 142.943 gzip y 120.354 Brotli. La matriz browser queda pendiente y no se presenta como completa: Chromium cacheado devuelve `Access Denied`/`ENOENT` al proceso, Firefox 1509 carece del ejecutable esperado y no se encontró WebKit compatible; Edge no se usó como sustituto. El canal MUSHU/BATMAN no está expuesto en los MCP disponibles y no se iniciaron túneles ni se cambiaron permisos. Evidencia reproducible: `docs/OHANA-804-STITCH.json`.
+
 ohana-803 · Paso entre el acuario de Michi y el fondo marino.
 
 ohana-801 · **12 personajes · 5 formas · 10 salas de campaña y un capítulo submarino adicional.**
