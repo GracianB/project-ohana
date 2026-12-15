@@ -72,7 +72,12 @@ export function enterWorld1(g) {
   // arrives carrying that presence for a moment, before any new objective.
   if (g.world1.family?.done && g.player) {
     const beat = familyPresenceBeat(g.player.id, g.player.evo, g.world1.tick);
-    if (beat) g.player._familyPresenceBeat = { ...beat, until: (Number(g.t) || g.world1.tick) + 100 };
+    if (beat) {
+      g.player._familyPresenceBeat = { ...beat, until: (Number(g.t) || g.world1.tick) + 100 };
+      // The authored presence line finally speaks: returning home feels remembered.
+      g.nums?.add?.(g.player.x + (g.player.w || 28) / 2, g.player.y - 24, beat.text, WORLD1_THEMES[g.world1.hero]?.color || '#fff6c8', false);
+      g.onWorld1Beat?.('family', familyEncounter.memoryLight);
+    }
   }
   kiloNoteGrowth(g);stitchoGrowth(g);chispinGrowth(g);catGrowth(g);cuernoGrowth(g);dragonGrowth(g);dinoGrowth(g);nextChapterGrowth(g);enterKiloAirTrail(g);
   enterExpedition(g);
@@ -133,7 +138,8 @@ export function interactCooperativeEncounter(g) {
   const beat = familyPresenceBeat(p.id, p.evo, w.tick);
   p._familyPresenceBeat = { ...beat, until: (Number(g.t) || w.tick) + 100 };
   g.fx?.emit?.(target.x, target.y - 60, { color: WORLD1_THEMES[w.hero]?.color || '#fff6c8', count: g.reduceMotion ? 6 : 20, size: 4, up: 2, star: true, life: 34 });
-  g.nums?.add?.(target.x, target.y - 100, result.memoryEvent ? (ally === step.partner ? 'RECUERDO COMPARTIDO · CONSTELACIÓN' : `RECUERDO COMPARTIDO · ${heroName(ally)}`) : step.prompt, WORLD1_THEMES[w.hero]?.color || '#fff6c8', true);
+  if (result.memoryEvent && beat?.text) g.nums?.add?.(target.x, target.y - 100, beat.text, WORLD1_THEMES[w.hero]?.color || '#fff6c8', false);
+  g.nums?.add?.(target.x, result.memoryEvent ? target.y - 136 : target.y - 100, result.memoryEvent ? (ally === step.partner ? 'RECUERDO COMPARTIDO · CONSTELACIÓN' : `RECUERDO COMPARTIDO · ${heroName(ally)}`) : step.prompt, WORLD1_THEMES[w.hero]?.color || '#fff6c8', true);
   if (result.memoryEvent) {
     w.family.done = true;
     w.family.message = encounter.title;

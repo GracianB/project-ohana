@@ -154,8 +154,9 @@ try {
     await page.evaluate(() => {
       const e = window.__OHANA_E2E;
       e.startWorld1('kilo');
-      e.step(600);
     });
+    await step(page, 10);
+    await shot(page, `${OUT}/${engineName}-kilo-return-entry.png`);
     await settle(page);
     let s = await state(page);
     assert.equal(s.hero, 'kilo');

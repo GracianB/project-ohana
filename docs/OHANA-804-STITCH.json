@@ -88,6 +88,20 @@
     "test_files": ["tests/family-memory.test.js", "tests/world1-family-encounters.test.js", "tests/browser/family-bonds-return.mjs"],
     "new_save_system": false
   },
+  "coco_wave": {
+    "change": "Las líneas de presencia authored por héroe y forma se escuchan al volver a una sala con encuentro familiar completado y en el cierre del encuentro; sin puntuaciones, monedas ni tareas nuevas.",
+    "ci_fix": {
+      "workflow": "quality",
+      "failed_commits": ["79dc8fc054feedd8fddcd34a942b34a711e0d138", "26c011f78ce9ccef5b7d982ee34082eed47aa78f", "7be40d528094e92a4559237cb76bb23931702c76"],
+      "root_cause": "tests/browser/visual-regression.mjs fijaba 10 héroes (reparto V45, cuadrícula y semilla ohana-atlas-earned-v1) frente a un roster de 12; el contrato V81 en tests/title-performance-v81.test.js fijaba el literal.",
+      "fix": "Los tres contratos se derivan de ROSTER.length y de la lista completa de IDs; la semilla de formas ganadas cae ahora sobre los 12 héroes.",
+      "visual_matrix_local": "PASS (npm run test:visual, incluidas las cinco formas de Nácar e IA)"
+    },
+    "runtime_files": ["systems/world1-play.js"],
+    "test_files": ["tests/world1-family-encounters.test.js", "tests/title-performance-v81.test.js", "tests/browser/visual-regression.mjs", "tests/browser/family-bonds-return.mjs"],
+    "new_save_system": false,
+    "new_score_system": false
+  },
   "runtime": {
     "release_gate": "PASS",
     "node_suite": { "command": "npm test", "passed": 2093, "failed": 0 },
@@ -138,6 +152,12 @@
       "passed_engines": ["chromium", "firefox", "webkit"],
       "failed": 0,
       "change": "Recorrido representativo jugado con controles reales en los tres motores; la matriz completa no se declara ejecutada."
+    },
+    "coco_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-presence.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 117,
+      "failed": 0,
+      "change": "La línea de presencia de la forma actual se pronuncia al volver y al cerrar el encuentro; los contratos visuales de héroes se derivan del roster de 12."
     },
     "duet_integration_regressions": {
       "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",

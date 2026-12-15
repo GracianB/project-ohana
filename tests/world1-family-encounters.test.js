@@ -108,6 +108,8 @@ test('returning to a remembered room greets the companion who answered', () => {
   assert.equal(back.label, 'La nota bajo la arena');
   assert.match(back.action, /Chispín respondió contigo aquí/);
   assert.equal(g.player._familyPresenceBeat?.heroId, 'kilo', 'returning carries the presence beat');
+  assert.ok(run.hints.includes('El estribillo ya tiene sitio para otra voz.'), 'the authored presence line for this form is spoken on return');
+  assert.deepEqual(run.events.at(-1), ['family', 'kilo'], 'returning replays the family wind-chime beat');
 
   const legacy = gameForKilo();
   const lg = legacy.g;
