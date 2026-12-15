@@ -60,12 +60,37 @@ function readProgress(g){
  return out;
 }
 function persistProgress(g,progress){try{expeditionStorage(g)?.setItem(EXPEDITION_KEY,JSON.stringify(progress));}catch{}}
+// The approach is remembered beside the same discovery ids, never as a
+// second reward or progress list: known ids stay authoritative, and a
+// missing or corrupt record simply reads as no recorded approach.
+export const EXPEDITION_APPROACH_KEY='ohana-expeditions-v2-approaches';
+function readApproaches(g){
+ const storage=expeditionStorage(g);let data={};
+ try{data=JSON.parse(storage?.getItem(EXPEDITION_APPROACH_KEY)||'{}');}catch{}
+ const out={};if(!data||typeof data!=='object'||Array.isArray(data))return out;
+ for(const [room,entries] of Object.entries(data)){
+  if(!entries||typeof entries!=='object'||Array.isArray(entries))continue;
+  out[room]={};for(const [nodeId,approach] of Object.entries(entries))
+   if(approach==='duet'||approach==='native')out[room][nodeId]=approach;
+ }
+ return out;
+}
+function persistApproach(g,roomId,nodeId,approach){
+ try{
+  const all=readApproaches(g);all[roomId]={...(all[roomId]||{}),[nodeId]:approach};
+  expeditionStorage(g)?.setItem(EXPEDITION_APPROACH_KEY,JSON.stringify(all));
+ }catch{}
+}
+function sharedTaken(a){return Object.values(a?.approaches||{}).filter(v=>v==='duet').length;}
 export function enterExpedition(g){
  const r=g.roomDef;if(!r?.expedition){g.expedition=null;return;}
  const progress=readProgress(g),saved=new Set([...(g.secrets?.[r.id]||[]),...(progress[r.id]||[])]);
  progress[r.id]=r.expedition.nodes.filter(n=>saved.has(n.id)).map(n=>n.id);persistProgress(g,progress);
  g.secrets||={};g.secrets[r.id]=[...new Set([...(g.secrets[r.id]||[]),...progress[r.id]])];
- g.expedition={hero:r.hero,tick:0,done:r.expedition.nodes.filter(n=>saved.has(n.id)).map(n=>n.id),carry:null,until:0,wasGrounded:!!g.player?.grounded,fall:0};
+ const doneNodes=r.expedition.nodes.filter(n=>saved.has(n.id)),stored=readApproaches(g)[r.id]||{},approaches={};
+ for(const n of doneNodes)if(stored[n.id]==='duet'||stored[n.id]==='native')approaches[n.id]=stored[n.id];
+ const restored=doneNodes.length?approaches[doneNodes[doneNodes.length-1].id]:null;
+ g.expedition={hero:r.hero,tick:0,done:doneNodes.map(n=>n.id),approaches,...(restored?{lastApproach:restored}:{}),carry:null,until:0,wasGrounded:!!g.player?.grounded,fall:0};
 }
 export function expeditionReady(g){return !g.roomDef?.expedition||g.expedition?.done.length===3;}
 function activeDuet(g){
@@ -77,7 +102,7 @@ function activeDuet(g){
 function complete(g,n,approach='native'){
  const a=g.expedition;if(a.done.includes(n.id))return false;
  const progress=readProgress(g);if(progress[g.roomId]?.includes(n.id)){a.done.push(n.id);return false;}
- a.done.push(n.id);a.lastApproach=approach;progress[g.roomId]=[...(progress[g.roomId]||[]),n.id];persistProgress(g,progress);g.secrets||={};g.secrets[g.roomId]||=[];if(!g.secrets[g.roomId].includes(n.id))g.secrets[g.roomId].push(n.id);
+ a.done.push(n.id);a.lastApproach=approach==='duet'?'duet':'native';a.approaches={...(a.approaches||{}),[n.id]:a.lastApproach};progress[g.roomId]=[...(progress[g.roomId]||[]),n.id];persistProgress(g,progress);persistApproach(g,g.roomId,n.id,a.lastApproach);g.secrets||={};g.secrets[g.roomId]||=[];if(!g.secrets[g.roomId].includes(n.id))g.secrets[g.roomId].push(n.id);
  g.score=(g.score||0)+200;g.onWorld1Beat?.('chime',g.player.id,a.done.length);
  g.nums?.add?.(n.x,n.y-65,approach==='duet'?'RUTA COMPARTIDA · '+a.done.length+'/3':'DESCUBRIMIENTO '+a.done.length+'/3',g.roomDef.color,true);
  g.fx?.emit?.(n.x,n.y,{color:g.roomDef.color,count:g.reduceMotion?5:20,size:4,life:32,up:2});g.save?.();return true;
@@ -120,7 +145,8 @@ export function expeditionObjective(g){
  const source=n.kind==='supper'&&g.expedition.carry!==n.id;
  const duet=activeDuet(g),duetKind=duet&&DUET_RESONANCE[duet.kind],shared=duetKind===n.kind;
  const native=source?'Recoge la cena en el horno encendido':g.roomDef.expedition.verb;
- return {x:source?n.x-700:n.x,y:source?FLOOR:n.y,label:`Acto II · ${g.roomDef.expedition.name} · ${g.expedition.done.length}/3`,action:shared?`${native} · L del dúo: ruta compartida`:native};
+ const taken=sharedTaken(g.expedition);
+ return {x:source?n.x-700:n.x,y:source?FLOOR:n.y,label:`Acto II · ${g.roomDef.expedition.name} · ${g.expedition.done.length}/3`,action:`${shared?`${native} · L del dúo: ruta compartida`:native}${taken>0?` · ruta compartida ya tomada ${taken}/3`:''}`};
 }
 export function drawExpedition(c,g,cam,t){
  if(!g.roomDef?.expedition)return;

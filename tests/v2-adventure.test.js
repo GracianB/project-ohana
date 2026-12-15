@@ -90,5 +90,27 @@ test('V2 official duets open a real alternative expedition route and pay once',(
   assert.equal(g.score,200);
   expeditionAbility(g,g.player,2);
   assert.equal(g.score,200,hero+' cannot pay the same discovery twice');
+  assert.equal(g.expedition.approaches[node.id],'duet');
+  g._familyDuet.age=120;
+  assert.match(expeditionObjective(g).action,/ruta compartida ya tomada 1\/3/,hero+' next objective remembers the taken route after the duet expires');
  }
+});
+
+test('V2 shared-route approach survives re-entry and a native route never fabricates it',()=>{
+ const values=new Map(),storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};
+ const a=fixture('dragon');a.expeditionStorage=storage;const node=a.roomDef.expedition.nodes[0];
+ assert.equal(startFamilyDuet(a,1,[],'dino'),true);
+ stand(a,node.x,node.y,true);expeditionAbility(a,a.player,2);
+ assert.equal(a.expedition.done.length,1);assert.equal(a.expedition.approaches[node.id],'duet');
+ const b=fixture('dragon');b.expeditionStorage=storage;b.secrets={};enterExpedition(b);
+ assert.equal(b.expedition.done.length,1,'re-entry keeps the discovery itself');
+ assert.equal(b.expedition.approaches[node.id],'duet','re-entry keeps how it was earned');
+ assert.equal(b.expedition.lastApproach,'duet');
+ assert.match(expeditionObjective(b).action,/ruta compartida ya tomada 1\/3/,'returning to the room feels the earlier decision');
+ const c=fixture('stitcho');c.expeditionStorage=storage;const nativeNode=c.roomDef.expedition.nodes[0];
+ stand(c,nativeNode.x,nativeNode.y,true);expeditionAbility(c,c.player,0);
+ assert.equal(c.expedition.done.length,1);assert.equal(c.expedition.approaches[nativeNode.id],'native');
+ const d=fixture('stitcho');d.expeditionStorage=storage;d.secrets={};enterExpedition(d);
+ assert.equal(d.expedition.approaches[nativeNode.id],'native');
+ assert.doesNotMatch(expeditionObjective(d).action,/ya tomada/,'a native discovery invents no shared memory');
 });

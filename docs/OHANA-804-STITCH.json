@@ -32,9 +32,23 @@
     "preload_update": "versus.html añade family-duets.js y sus cuatro dependencias directas del grafo.",
     "new_save_system": false
   },
+  "living_world_wave": {
+    "change": "El enfoque de cada descubrimiento de expedición (nativo o ruta compartida del dúo) persiste junto a los IDs ya existentes y se comunica en el siguiente objetivo al regresar a la sala.",
+    "player_sequence": [
+      "Decidir entre la ruta nativa del héroe y la ruta alternativa del préstamo L del dúo activo.",
+      "Resolver el nodo authored; la ruta compartida se celebra como RUTA COMPARTIDA.",
+      "El enfoque queda registrado junto al progreso persistente existente de la expedición.",
+      "Al expirar el dúo o al reentrar en la sala, el objetivo comunica ruta compartida ya tomada n/3.",
+      "Una ruta nativa nunca genera esa memoria compartida."
+    ],
+    "runtime_files": ["systems/chapter-expedition-v2.js", "systems/family-duets.js"],
+    "test_file": "tests/v2-adventure.test.js",
+    "new_save_system": false,
+    "new_reward_system": false
+  },
   "runtime": {
     "release_gate": "PASS",
-    "node_suite": { "command": "npm test", "passed": 2086, "failed": 0 },
+    "node_suite": { "command": "npm test", "passed": 2087, "failed": 0 },
     "focused_regressions": {
       "command": "node --test tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
       "passed": 52,
@@ -58,6 +72,12 @@
       "passed": 101,
       "failed": 0,
       "change": "Seis rutas de resonancia L alternativas, ruta nativa preservada, consecuencia RUTA COMPARTIDA e idempotencia de recompensa."
+    },
+    "living_world_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 102,
+      "failed": 0,
+      "change": "El enfoque duet persiste tras expirar el dúo y al reentrar en la sala; el objetivo comunica ruta compartida ya tomada n/3 y la ruta nativa no fabrica memoria."
     },
     "duet_integration_regressions": {
       "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",
