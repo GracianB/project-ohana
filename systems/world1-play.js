@@ -30,6 +30,10 @@ import {enterKiloAirTrail,updateKiloAirTrail,drawKiloAirTrail,kiloNoteGrowth,kil
 import { WORLD1_ROOMS, WORLD1_THEMES, WORLD1_SEALS, WORLD1_ORDER, WORLD1_ARENA, WORLD1_FLOOR, isWorld1Room, world1DoorOpen, cleanWorld1Seals, world1SealsComplete, cleanWorld1Stations } from "./world1-rooms.js";
 import { WORLD1_ROOM_STORY, FUSION_STORY, WORLD1_TITLE } from "./world1-story.js";
 import { ROSTER } from "../characters/roster.js";
+import { cooperativeEncounter, cooperativeEncounterStep } from "./cooperative-encounters.js";
+import { familyPresenceBeat } from "./family-presence.js";
+import { readFamilyMemory, rememberFamilyLight, rememberFamilyPartner } from "./family-memory.js";
+import { familyDuetDefinition, startFamilyDuet } from "./family-duets.js";
 
 // Hot deliveries need to remain reachable at the base Kilo walking speed.
 // Furthest guest is ~5,360 px from the oven; 25 seconds left no hazard margin.
@@ -50,9 +54,13 @@ export function enterWorld1(g) {
   (g.world1Visited ||= {})[r.id] = true;
   const idx = WORLD1_ORDER.indexOf(r.hero);
   const story = r.hero ? WORLD1_ROOM_STORY[r.hero] : null;
+  const familyEncounter = cooperativeEncounter(r.id);
+  const familyKey = familyEncounter ? `family:${familyEncounter.id}` : null;
+  const familyDone = !!(familyKey && g.secrets?.[r.id]?.includes(familyKey));
   g.world1 = {
     room: r.id, hero: r.hero, kind: r.seal?.kind || null, stations, sealed: !!done,
     carry: null, chainUntil: 0, order: ["prismas", "cadena"].includes(r.seal?.kind) ? stations.filter(s => s.done).length : 0, pizzaUntil: 0, wasGrounded: true, prevVy: 0, tick: 0, flash: 0,
+    family: familyEncounter ? { id: familyEncounter.id, step: familyDone ? familyEncounter.steps.length : 0, done: familyDone, partner: familyDone ? readFamilyMemory(g.storage)?.partners?.[familyEncounter.id] || null : null, target: { x: (r.seal?.altar?.x || r.width - 520) - 220, y: r.seal?.altar?.y || WORLD1_FLOOR }, glow: 0, message: familyDone ? familyEncounter.title : '' } : null,
     cinema: first ? {
       t: 0, max: g.reduceMotion ? 90 : 210,
       kicker: r.fusionBoss ? WORLD1_TITLE + " · Sala final" : WORLD1_TITLE + " · Sala " + (idx + 1) + "/10",
@@ -60,10 +68,92 @@ export function enterWorld1(g) {
     } : null,
     statuesLit: r.statues ? r.statues.map((s) => g.world1Seals.includes(s.hero)) : null
   };
+  // Returning to a room whose family story already happened: the hero
+  // arrives carrying that presence for a moment, before any new objective.
+  if (g.world1.family?.done && g.player) {
+    const beat = familyPresenceBeat(g.player.id, g.player.evo, g.world1.tick);
+    if (beat) {
+      g.player._familyPresenceBeat = { ...beat, until: (Number(g.t) || g.world1.tick) + 100 };
+      // The authored presence line finally speaks: returning home feels remembered.
+      g.nums?.add?.(g.player.x + (g.player.w || 28) / 2, g.player.y - 24, beat.text, WORLD1_THEMES[g.world1.hero]?.color || '#fff6c8', false);
+      g.onWorld1Beat?.('family', familyEncounter.memoryLight);
+    }
+  }
   kiloNoteGrowth(g);stitchoGrowth(g);chispinGrowth(g);catGrowth(g);cuernoGrowth(g);dragonGrowth(g);dinoGrowth(g);nextChapterGrowth(g);enterKiloAirTrail(g);
   enterExpedition(g);
   enterNacarChapter(g);
   return g.world1;
+}
+
+function familyEncounterTarget(g) {
+  const family = g?.world1?.family;
+  return family?.done ? null : family?.target || null;
+}
+
+// One concrete alternative companion whose borrowed L resonates with this
+// gesture, derived from the official duet definitions — a suggestion the
+// player may freely refuse in favour of the authored partner.
+function resonanceAlternative(step) {
+  const authoredKind = familyDuetDefinition({hero: step.hero, ally: step.partner})?.kind;
+  for (const kind of step.resonances || []) {
+    if (kind === authoredKind) continue;
+    const donor = ROSTER.find(c => c.id !== step.hero && c.id !== step.partner
+      && familyDuetDefinition({hero: step.hero, ally: c.id})?.kind === kind);
+    if (donor) return donor.id;
+  }
+  return null;
+}
+
+export function cooperativeEncounterObjective(g) {
+  const w = g?.world1, target = familyEncounterTarget(g), encounter = w?.family ? cooperativeEncounter(w.family.id) : null;
+  if (!w || !target || !encounter || !w.sealed) return null;
+  const step = encounter.steps[w.family.step];
+  if (!step) return null;
+  const duet = familyDuetDefinition({hero: g.player?.id || w.hero, ally: step.partner});
+  const cue = duet?.cue ? ` · ${duet.cue}` : '';
+  const alternative = resonanceAlternative(step);
+  return { x: target.x, y: target.y, label: encounter.title, action: `L para invitar a ${heroName(step.partner)}${cue}${alternative ? ` · o a ${heroName(alternative)}` : ''} · después pulsa E: ${step.prompt}` };
+}
+
+export function interactCooperativeEncounter(g) {
+  const w = g?.world1, p = g?.player, encounter = w?.family ? cooperativeEncounter(w.family.id) : null;
+  const target = familyEncounterTarget(g);
+  if (!w || !p || !target || !encounter || !w.sealed || Math.hypot(cx(p) - target.x, p.y + p.h - target.y) > 120) return false;
+  const step = encounter.steps[w.family.step];
+  const partnerId = g._familyDuet?.heroId || g._familyDuet?.ally || g._assist?.heroId || null;
+  const partnerKind = partnerId ? familyDuetDefinition({hero: p.id, ally: partnerId})?.kind || null : null;
+  const result = cooperativeEncounterStep(encounter.id, w.family.step, { roomId: w.room, hero: p.id, form: p.evo, partnerPresent: partnerId !== null, partnerId: partnerId || undefined, partnerKind: partnerKind || undefined });
+  if (!result.ok) {
+    const hint = result.reason === 'partner-missing'
+      ? `Necesitas a ${heroName(step.partner)} para completar este gesto.`
+      : (result.hint || step.prompt);
+    g.nums?.add?.(target.x, target.y - 80, hint, WORLD1_THEMES[w.hero]?.color || '#fff6c8', false);
+    return true;
+  }
+  w.family.step = result.nextStep == null ? encounter.steps.length : result.nextStep;
+  w.family.glow = 60;
+  const ally = result.partner || partnerId || step.partner;
+  w.family.partner = ally;
+  startFamilyDuet(g, 1, [], ally);
+  const beat = familyPresenceBeat(p.id, p.evo, w.tick);
+  p._familyPresenceBeat = { ...beat, until: (Number(g.t) || w.tick) + 100 };
+  g.fx?.emit?.(target.x, target.y - 60, { color: WORLD1_THEMES[w.hero]?.color || '#fff6c8', count: g.reduceMotion ? 6 : 20, size: 4, up: 2, star: true, life: 34 });
+  if (result.memoryEvent && beat?.text) g.nums?.add?.(target.x, target.y - 100, beat.text, WORLD1_THEMES[w.hero]?.color || '#fff6c8', false);
+  g.nums?.add?.(target.x, result.memoryEvent ? target.y - 136 : target.y - 100, result.memoryEvent ? (ally === step.partner ? 'RECUERDO COMPARTIDO · CONSTELACIÓN' : `RECUERDO COMPARTIDO · ${heroName(ally)}`) : step.prompt, WORLD1_THEMES[w.hero]?.color || '#fff6c8', true);
+  if (result.memoryEvent) {
+    w.family.done = true;
+    w.family.message = encounter.title;
+    g.secrets ||= {};
+    const memories = g.secrets[w.room] ||= [];
+    if (!memories.includes(`family:${encounter.id}`)) memories.push(`family:${encounter.id}`);
+    const previous = readFamilyMemory(g.storage);
+    const memory = previous || { v: 1, world: 1, hero: p.id, lights: [] };
+    const lit = rememberFamilyLight(result.memoryEvent.id, memory, g.storage);
+    rememberFamilyPartner(encounter.id, ally, lit || memory, g.storage);
+    g.onWorld1Beat?.('family', result.memoryEvent.id);
+  }
+  g.save?.();
+  return true;
 }
 
 // Death and retry must never erase a finished *independent* objective in a
@@ -136,12 +226,23 @@ export function world1NextObjective(g) {
   const w = g?.world1, p = g?.player, r = g?.roomDef;
   if(r?.fusionBoss)return world1FinalObjective(g);
   if (!w || !p || !r) return null;
+  // Progression stays the guiding objective, but the room also remembers
+  // who answered its family story — continuity without hiding the path.
+  const rememberFamily = objective => (objective && w.family?.done && w.family.partner)
+    ? {...objective, action:`${objective.action} · ${heroName(w.family.partner)} respondió aquí`}
+    : objective;
   const ocean=nacarObjective(g);if(ocean)return ocean;
-  const sanctuary=sanctuaryObjective(g);if(sanctuary)return sanctuary;
-  const expedition=expeditionObjective(g);if(expedition)return expedition;
+  const sanctuary=sanctuaryObjective(g);if(sanctuary)return rememberFamily(sanctuary);
+  const expedition=expeditionObjective(g);
+  if(expedition) return rememberFamily(expedition);
+  const family=cooperativeEncounterObjective(g);if(family)return family;
   if(r?.growthChapter==='cuerno'){const co=cuernoObjective(g);if(co)return co;}
   if(r?.growthChapter==='dragon'){const dgo=dragonObjective(g);if(dgo)return dgo;}
   if(r?.growthChapter==='dino'){const dno=dinoObjective(g);if(dno)return dno;}
+  if (w.family?.done && w.sealed) {
+    const encounter = cooperativeEncounter(w.family.id), partner = w.family.partner;
+    return { x: w.family.target?.x || r.width - 80, y: w.family.target?.y || r.seal?.altar?.y || 1134, label: encounter?.title || "La familia", action: partner ? `${heroName(partner)} respondió contigo aquí · la salida sigue al este` : "Esta historia ya brilla en la constelación · la salida sigue al este" };
+  }
   if (w.sealed) return { x: r.width - 80, y: r.seal?.altar?.y || 1134, label: "Salida del este", action: "Sigue hacia la siguiente sala" };
   const launched=r.fritaChapter&&!p.grounded&&w.stations.find(s=>s.id===w.launchedGeyser);
   if(launched?.done){
@@ -261,6 +362,7 @@ export function updateWorld1(g,hurt) {
   if(updateNacarChapter(g))return;
   if (w.cinema && ++w.cinema.t >= w.cinema.max) w.cinema = null;
   if (w.flash > 0) w.flash--;
+  if (w.family?.glow > 0) w.family.glow--;
   for (const s of w.stations) if (s.glow > 0) s.glow--;
   if (r.fusionBoss) return updateFinalRoom(g, w, p, r);
   updateKiloAirTrail(g);updateStitchoChapter(g);updateChispinChapter(g,hurt);updateCatChapter(g,hurt);updateCuernoChapter(g,hurt);updateDragonChapter(g,hurt);updateDinoChapter(g,hurt);updateNextChapter(g);updateDinoDive(g);
@@ -306,7 +408,10 @@ export function updateWorld1(g,hurt) {
       }
       break; }
     case "medusas":
-      for (const s of w.stations) if (!s.done && airborne && (!r.michiSanctuary||w.stations.filter(a=>a.id<s.id).every(a=>a.done)) && near(p, s.x, s.y, 48, 52)) complete(g, s, r.michiSanctuary?"FAROL":"MEDUSA");
+      // La criatura tiene un radio visual amplio: no exigimos una colisión de
+      // píxel durante un salto. J también proyecta la perla estelar, como
+      // anuncia la guía de Cat, y puede despertar una medusa a distancia.
+      for (const s of w.stations) if (!s.done && (!r.michiSanctuary||w.stations.filter(a=>a.id<s.id).every(a=>a.done)) && ((airborne && near(p, s.x, s.y, 96, 112)) || playerAttacking(g, s, 120))) complete(g, s, r.michiSanctuary?"FAROL":"MEDUSA");
       break;
     case "prismas":
       for (const s of w.stations) if (!s.done && near(p, s.x, s.y - 40, 50, 90)) {
@@ -423,6 +528,22 @@ function drawEmblem(ctx, hero, x, y, s, color) {
   ctx.fillText(heroName(hero).slice(0, 1), x, y);
 }
 
+function drawFamilyEncounterMarker(ctx, g, cam, t, reduce) {
+  const w = g.world1, target = familyEncounterTarget(g), encounter = w?.family ? cooperativeEncounter(w.family.id) : null;
+  if (!w?.sealed || !target || !encounter) return;
+  const x = target.x - cam.x, y = target.y - cam.y, col = WORLD1_THEMES[w.hero]?.color || '#fff6c8';
+  const pulse = reduce ? 0 : Math.sin(t * .08) * 4;
+  ctx.save();
+  ctx.globalAlpha = .18;
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y - 62, 46 + pulse, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = .9; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 62, 30 + pulse, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.fillStyle = '#fff8dc'; ctx.font = '900 22px Outfit, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✦', x, y - 55);
+  ctx.font = '800 12px Outfit, sans-serif'; ctx.fillStyle = col; ctx.fillText(encounter.title.toUpperCase(), x, y - 112);
+  ctx.font = '600 11px Outfit, sans-serif'; ctx.fillStyle = '#fff8dc'; ctx.fillText('L + E · RECUERDO FAMILIAR', x, y - 96);
+  if (w.family.glow > 0) { ctx.globalAlpha = w.family.glow / 60; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 62, 54 - w.family.glow * .3, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
+}
+
 export function drawWorld1(ctx, g, cam, t) {
   if(drawNacarChapter(ctx,g,cam,t))return;
   if(!g.roomDef?.michiSanctuary)drawExpedition(ctx,g,cam,t);
@@ -434,7 +555,7 @@ export function drawWorld1(ctx, g, cam, t) {
     r.statues.forEach((s, i) => { if (vis(s.x)) drawMirrorPedestal(ctx, s, cam, w.statuesLit[i]); });
     ctx.restore(); return;
   }
-  drawKiloAirTrail(ctx,g,cam,t);drawStitchoChapter(ctx,g,cam);drawChispinChapter(ctx,g,cam);drawCatChapter(ctx,g,cam);drawCuernoChapter(ctx,g,cam);drawDragonChapter(ctx,g,cam);drawDinoChapter(ctx,g,cam);drawNextChapter(ctx,g,cam,t);drawDinoImpact(ctx,g,cam);drawPizzaChapter(ctx,g,cam);drawFritaAtmosphere(ctx,g,cam,t,reduce);drawPizzaAtmosphere(ctx,g,cam,t,reduce);drawYomiAtmosphere(ctx,g,cam,t,reduce);
+  drawKiloAirTrail(ctx,g,cam,t);drawStitchoChapter(ctx,g,cam);drawChispinChapter(ctx,g,cam);drawCatChapter(ctx,g,cam);drawCuernoChapter(ctx,g,cam);drawDragonChapter(ctx,g,cam);drawDinoChapter(ctx,g,cam);drawNextChapter(ctx,g,cam,t);drawDinoImpact(ctx,g,cam);drawPizzaChapter(ctx,g,cam);drawFritaAtmosphere(ctx,g,cam,t,reduce);drawPizzaAtmosphere(ctx,g,cam,t,reduce);drawYomiAtmosphere(ctx,g,cam,t,reduce);drawFamilyEncounterMarker(ctx,g,cam,t,reduce);
   for (const s of w.stations) {
     if (!vis(s.x) && !(s.target && vis(s.target.x)) && !(s.prize && vis(s.prize.x))) continue;
     if(!r.michiSanctuary)drawStation(ctx, g, w, s, cam, t, reduce, col);

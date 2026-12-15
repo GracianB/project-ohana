@@ -18,7 +18,7 @@ import {combatCoach} from './systems/combat-coach.js';
 import {kiloGrowthWaiting,kiloUnlockedForm} from './systems/kilo-encounters-v606.js';
 import {kiloLessonPrompt} from './systems/kilo-chapter.js';
 import {stitchoGrowthWaiting,stitchoUnlockedForm} from './systems/stitcho-encounters-v607.js';
-import {kiloChapterAbility,interactKiloInstrument} from './systems/world1-play.js';
+import {kiloChapterAbility,interactKiloInstrument,interactCooperativeEncounter} from './systems/world1-play.js';
 import {createAdventureStorage} from './multiplayer/adventure-progress.js';
 import {drawLivingRealm} from './worlds/living-realms.js';
 import {drawPortalMirrors, FINAL_PORTALS} from './systems/final-portal-mirrors.js';
@@ -53,6 +53,7 @@ import {updatePlayerLocomotion,resetPlayerLocomotion} from './systems/player-mov
 import {enterRoomAlbum,updateRoomAlbum,drawRoomAlbum,readRoomAlbums,mergeRoomAlbums,roomAlbumSnapshot,tickRelicScene} from './systems/room-album.js';
 import {drawRelicCinema} from './systems/relic-cinema.js';
 import {enterKiloGrove,updateKiloGrove,drawKiloGrove,groveAbility,interactGrove,grovePrompt,groveSnapshot} from "./systems/kilo-grove.js";
+import {enterJungleLiving,updateJungleLiving,drawJungleLiving,interactJungleLiving,jungleLivingPrompt,jungleLivingAbility,jungleLivingSnapshot} from './systems/jungle-living.js';
 import {drawIslandLandmarks} from "./worlds/island-landmarks.js";
 import {enterStitchoTrail,interactStitchoTrail,stitchoTrailPrompt,updateStitchoTrail,drawStitchoTrail,stitchoTrailSnapshot,stitchoAbility} from './systems/stitcho-trail.js';
 import {createStitchoBoss,updateStitchoBoss,drawStitchoBossSignals,drawStitchoBossBody,drawStitchoEnemyAccent,STITCHO_BOSS_ID} from './systems/stitcho-boss.js';
@@ -462,14 +463,15 @@ if(interactQuimeraArena(game)){if(game.quimeraArena?.cue){beep(game.quimeraArena
 if(interactMichiSanctuary(game))return;
 if(game.finalRitualEnabled&&game.finalGauntlet?.phase==='summoning')return;
 if(interactFinalRitual(game))return;
-if(interactNacar(game)||interactKiloInstrument(game)||interactStitchoTrail(game)||interactChispinTrail(game)||interactMichiTrail(game)||interactGrove(game)||portals.tryUse(game.player,game)||interactAdventure(game))return;
+if(interactNacar(game)||interactKiloInstrument(game)||interactStitchoTrail(game)||interactChispinTrail(game)||interactMichiTrail(game)||interactJungleLiving(game)||interactGrove(game)||portals.tryUse(game.player,game)||interactAdventure(game))return;
 const garden=interactKiloA1(game);
-if(garden){
+	if(garden){
  showRoomMessage(garden.name,garden.text,{duration:3600});
  beep(garden.kind==='water'?'windChime1':garden.kind==='flower'?'windChime2':'windChime3');
- return;
-}
-evolve("manual");
+		return;
+	}
+	if(interactCooperativeEncounter(game))return;
+	evolve("manual");
 }
 function escape() {
 if(game.finalHeroChoiceOpen){closeFinalHeroChoice(game);return;}
@@ -744,7 +746,7 @@ game.worldW = (r.width || ROOM_W) * S;
 game.worldH = (r.height || ROOM_H) * S;
 game.platforms = r.plats.map((p) => ({ x: p[0] * S, y: p[1] * S, w: p[2] * S, h: p[3] * S }));
 enterCampaignExploration(game);
-enterKiloGrove(game);enterStitchoTrail(game);enterChispinTrail(game);enterMichiTrail(game);enterDragonTrail(game);enterDinoTrail(game);enterFritaTrail(game);enterPizzaTrail(game);enterYomiTrail(game);enterCuernoTrail(game);enterRoomAlbum(game);enterHeroCollection(game);
+enterKiloGrove(game);enterStitchoTrail(game);enterChispinTrail(game);enterMichiTrail(game);enterDragonTrail(game);enterDinoTrail(game);enterFritaTrail(game);enterPizzaTrail(game);enterYomiTrail(game);enterCuernoTrail(game);enterJungleLiving(game);enterRoomAlbum(game);enterHeroCollection(game);
 // V468: en el Mundo 1 hay UN solo coleccionable (álbum de 100 cromos por sala).
 if(r.world1){if(game.roomAlbums)delete game.roomAlbums[id];game.roomAlbumItems=[];game.heroCollection=null;}
 const returningMichi=fromDir==='ocean-return'&&game._aquariumMichi&&game.player?.id==='cat';
@@ -765,7 +767,7 @@ if(r.world1&&game.world1?.sealed&&game.player?.id===r.hero&&game.player.evo<4&&!
  applyForm(game.player,{silent:true});renderAbilityBar();
 }
 if(game.world1?.cinema&&!r.fusionBoss){game.world1.cinema=null;playWorld1Cine(game,"roomEnter",r.hero);}
-game.onHeroAbility=(p,index)=>{kiloChapterAbility(game,p,index);expeditionAbility(game,p,index);groveAbility(game,p,index);stitchoAbility(game,p,index);chispinAbility(game,p,index);chispinChapterAbility(game,p,index);michiAbility(game,p,index);dragonAbility(game,p,index);dinoAbility(game,p,index);fritaAbility(game,p,index);pizzaAbility(game,p,index);yomiAbility(game,p,index);cuernoAbility(game,p,index);nextChapterAbility(game,p,index);dinoChapterAbility(game,p,index);fryerAstralAbility(game,p,index);};
+game.onHeroAbility=(p,index)=>{kiloChapterAbility(game,p,index);expeditionAbility(game,p,index);groveAbility(game,p,index);jungleLivingAbility(game,p,index);stitchoAbility(game,p,index);chispinAbility(game,p,index);chispinChapterAbility(game,p,index);michiAbility(game,p,index);dragonAbility(game,p,index);dinoAbility(game,p,index);fritaAbility(game,p,index);pizzaAbility(game,p,index);yomiAbility(game,p,index);cuernoAbility(game,p,index);nextChapterAbility(game,p,index);dinoChapterAbility(game,p,index);fryerAstralAbility(game,p,index);};
 game.onDinoLandingHit=(e,dmg)=>hitArenaEnemy(game,e,dmg,{color:'#deedbc',stun:25,ky:-4,kx:Math.sign(e.x-game.player.x)*4,shake:2,parts:6});
 // Never carry a previous room's one-way ledge into the next room.
 if (game.player) game.player._dropPlatform = null;
@@ -1062,7 +1064,7 @@ game.combo = 0; game.score = 0; game.kills = 0; game.shake = 0; game.visited = {
 game.world1Stations = {};
 game.keepsakes=readKeepsakes(game.keepsakeStorage);game.keepsakeSavePending=false;
 game.world1Seals = onlineMode?[]:readWorld1Seals(); game.world1Won = false; game.world1Visited = {};
-game.onWorld1Beat=(kind,hero,progress)=>{if(kind==="seal"){if(!game.onlineAdventure)storeWorld1Seals(game.world1Seals);if(game.world1)game.world1.cinema=null;playWorld1Cine(game,"awaken",hero);beep("win");}else if(kind==="station")beep("pickup");else if(kind==='album-ceremony'){setMusicOverride(themeForRoom('w1-'+hero));}else if(kind==='album-page'||kind==='album-unlock'){beep('win');}else if(kind==='chime')beep('windChime'+Math.max(1,Math.min(3,progress||1)));};
+game.onWorld1Beat=(kind,hero,progress)=>{if(kind==="seal"){if(!game.onlineAdventure)storeWorld1Seals(game.world1Seals);if(game.world1)game.world1.cinema=null;playWorld1Cine(game,"awaken",hero);beep("win");}else if(kind==="station")beep("pickup");else if(kind==='family'){beep('windChime'+Math.max(1,Math.min(3,hero==='yomi'?3:2)));}else if(kind==='album-ceremony'){setMusicOverride(themeForRoom('w1-'+hero));}else if(kind==='album-page'||kind==='album-unlock'){beep('win');}else if(kind==='chime')beep('windChime'+Math.max(1,Math.min(3,progress||1)));};
 game.canWorld1CineStart=()=>!game.relicScene&&!document.querySelector('#evo-stage.show,#supreme-cinema[aria-hidden="false"],#win-cinema.show');
 game.playWorld1Cine=(id,hero)=>playWorld1Cine(game,id,hero);
 game.finalRitualEnabled=!onlineMode;
@@ -2196,6 +2198,7 @@ const claroLesson=kiloLessonPrompt(game);
 if(nacarPrompt(game))setPrompt(nacarPrompt(game),true);
 else if(quimeraArenaPrompt(game))setPrompt(quimeraArenaPrompt(game),true);
 else if(claroLesson)setPrompt(claroLesson,true);
+else if (jungleLivingPrompt(game))setPrompt(jungleLivingPrompt(game),true);
 else if (stitchoTrailPrompt(game))setPrompt(stitchoTrailPrompt(game),true);
 else if (chispinTrailPrompt(game))setPrompt(chispinTrailPrompt(game),true);
 else if(sanctuaryInteractionPrompt(game))setPrompt(sanctuaryInteractionPrompt(game),true);
@@ -3399,7 +3402,7 @@ if(game.stitchoTrail){
 drawHazards(ctx, game.roomId, game.cam, t, game.reduceMotion || reduceMotion);
 drawCheckpoints(ctx,game,game.cam,t);
 drawCampaignExploration(ctx,game,game.cam,t);
-drawKiloGrove(ctx,game,game.cam,t);drawStitchoTrail(ctx,game,game.cam,t);drawChispinTrail(ctx,game,game.cam,t);drawMichiTrail(ctx,game,game.cam,t);drawDragonTrail(ctx,game,game.cam,t);drawDinoTrail(ctx,game,game.cam,t);drawFritaTrail(ctx,game,game.cam,t);drawPizzaTrail(ctx,game,game.cam,t);drawYomiTrail(ctx,game,game.cam,t);drawCuernoTrail(ctx,game,game.cam,t);drawRoomAlbum(ctx,game,game.cam);drawHeroCollection(ctx,game,game.cam,t);
+drawKiloGrove(ctx,game,game.cam,t);drawStitchoTrail(ctx,game,game.cam,t);drawChispinTrail(ctx,game,game.cam,t);drawMichiTrail(ctx,game,game.cam,t);drawDragonTrail(ctx,game,game.cam,t);drawDinoTrail(ctx,game,game.cam,t);drawFritaTrail(ctx,game,game.cam,t);drawPizzaTrail(ctx,game,game.cam,t);drawYomiTrail(ctx,game,game.cam,t);drawCuernoTrail(ctx,game,game.cam,t);drawJungleLiving(ctx,game,game.cam,t);drawRoomAlbum(ctx,game,game.cam);drawHeroCollection(ctx,game,game.cam,t);
 if(!game.roomDef?.world1)drawIslandLandmarks(ctx,game,game.cam,t);
 drawWorld1(ctx,game,game.cam,t);if(game.roomDef?.world1)drawWorld1Collect(ctx,game,game.cam,t);
 const realmTerrain={kilo:{id:'kilo-grove-a1',groundTop:'#91bf69',ground:'#705441',edge:'#e6cb81',platOutline:'#28364c'},frita:{id:'frita-market',groundTop:'#e5cfa5',ground:'#9c8492',edge:'#f7e8c4'},yomi:{id:'yomi-observatory',groundTop:'#d7e6de',ground:'#8ca7af',edge:'#e8f4eb'},pizza:{id:'pizza-harbor',groundTop:'#eacba5',ground:'#b09179',edge:'#fff0cd'},dino:{id:'fossil-valley',groundTop:'#d9deb9',ground:'#90a48a',edge:'#eff1ce'},cat:{id:'lunar-garden',groundTop:'#e4d5e4',ground:'#a598ab',edge:'#f3e6e5'},cuerno:{id:'prism-grove',groundTop:'#cbdca9',ground:'#93a684',edge:'#edf1cb'},dragon:{id:'ember-forge',groundTop:'#e4c4a4',ground:'#9c8070',edge:'#f5dbb3'}}[game.roomDef?.hero];
@@ -3991,7 +3994,7 @@ if (game.finale) {
 tickWorldSummon();
 if (!canAct()) return;
 updateCampaignExploration(game);
-updateKiloGrove(game);updateStitchoTrail(game,hurtPlayer);updateChispinTrail(game,hurtPlayer);updateMichiTrail(game,hurtPlayer);updateDragonTrail(game,hurtPlayer);updateDinoTrail(game,hurtPlayer);updateFritaTrail(game,hurtPlayer);updatePizzaTrail(game,hurtPlayer);updateYomiTrail(game,hurtPlayer);updateCuernoTrail(game,hurtPlayer);
+updateKiloGrove(game);updateStitchoTrail(game,hurtPlayer);updateChispinTrail(game,hurtPlayer);updateMichiTrail(game,hurtPlayer);updateDragonTrail(game,hurtPlayer);updateDinoTrail(game,hurtPlayer);updateFritaTrail(game,hurtPlayer);updatePizzaTrail(game,hurtPlayer);updateYomiTrail(game,hurtPlayer);updateCuernoTrail(game,hurtPlayer);updateJungleLiving(game);
 updateQuimeraArena(game);updatePlayer();updateKiloA1(game);
 updateRoomAlbum(game);updateHeroCollection(game);updateWorld1(game,hurtPlayer);if(game.roomDef?.world1)updateWorld1Collect(game);
 if(game.world1Boss&&game.roomId==="w1-final"){const ev=updateWorld1BossDirector(game);if(ev==="defeated")playWorld1Cine(game,"bossDefeat");}
@@ -4447,6 +4450,8 @@ state() {
     roomId: game.roomId,
     // Read-only campaign snapshots: no grant, bypass, or victory injection.
     world1: world1Snapshot(game),
+    family: game.world1?.family?{id:game.world1.family.id,step:game.world1.family.step,done:game.world1.family.done,partner:game.world1.family.partner||null,target:game.world1.family.target?{x:game.world1.family.target.x,y:game.world1.family.target.y}:null}:null,
+    objective: world1NextObjective(game)?{label:world1NextObjective(game).label,action:world1NextObjective(game).action,x:world1NextObjective(game).x,y:world1NextObjective(game).y}:null,
     kiloInstruments:game.roomDef?.kiloEncounterVersion?game.world1?.stations.map(s=>({id:s.id,name:s.name,x:s.x,y:s.y,done:s.done,tones:s.tones||0,threatened:!!s.threatened})):null,
     world1Won: !!game.world1Won,
     combatReport:{...(game.combatReport||{hits:0,damage:0})},

@@ -29,7 +29,7 @@ export function planTerrainJump(data, requestedFrames) {
  });
  // Never synthesize an extra jump: only press W if the actual player's
  // remaining jumps permit it. The second press is timed around the apex.
- const midairSecond=!!p&&!p.grounded&&!data.s.input.jump&&direction!==0&&
+ const midairSecond=!!p&&!p.grounded&&!data.s.input.jump&&!data.s.input.down&&direction!==0&&
   Number(p.jumps)<Number(p.maxJumps)&&Number(p.vy)>=-1.5&&
   pits.some(h=>{const center=p.x+p.w/2;return center>h.x-10&&center<h.x+h.w+25;});
  return {frames,jump:!!(bankAhead||pitAhead||midairSecond),nearPit:nearWidePit,

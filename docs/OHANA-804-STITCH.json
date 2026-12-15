@@ -1,0 +1,258 @@
+{
+  "release": "ohana-804",
+  "commit": "f9195d78d25c7da68ed0d1ad3c7bb06cc2935f48",
+  "integration_commit": "729ad4c3ef5b37febbc7b59e81a02f08ca496c04",
+  "branch": "feat/selective-home-content-20261214",
+  "scope": "STITCH / Operation OHANA UNITED",
+  "heart_iteration": {
+    "change": "Los objetivos de los cinco encuentros comunican el préstamo L real del dúo antes de invitar al compañero; el texto se deriva de familyDuetDefinition y el runtime sigue ejecutando startFamilyDuet.",
+    "example": "STITCHO · CAOS",
+    "runtime_files": ["systems/world1-play.js", "systems/family-duets.js"],
+    "test_file": "tests/world1-family-encounters.test.js",
+    "offline_revision": "590f4fe268d89ba257935dde0a40cd3b2e8da604",
+    "new_systems": false
+  },
+  "adventure_time_wave": {
+    "change": "Las expediciones conservan la resolución nativa del héroe y añaden una ruta alternativa mediante el préstamo L del dúo oficial activo.",
+    "player_decisions": [
+      "Resolver el nodo con la habilidad nativa del héroe.",
+      "Activar la resonancia del préstamo L compatible con el nodo authored.",
+      "Continuar por la consecuencia inmediata RUTA COMPARTIDA sin duplicar la recompensa."
+    ],
+    "duet_routes": [
+      "quake -> nest",
+      "geyser -> plate",
+      "oven -> spice",
+      "maw -> supper",
+      "rainbow -> archive",
+      "ohana -> arch",
+      "storm -> cell",
+      "tails -> conductor",
+      "meteor -> moon"
+    ],
+    "runtime_files": ["systems/chapter-expedition-v2.js", "systems/family-duets.js"],
+    "test_file": "tests/v2-adventure.test.js",
+    "preload_update": "versus.html añade family-duets.js y sus cuatro dependencias directas del grafo.",
+    "new_save_system": false
+  },
+  "living_world_wave": {
+    "change": "El enfoque de cada descubrimiento de expedición (nativo o ruta compartida del dúo) persiste junto a los IDs ya existentes y se comunica en el siguiente objetivo al regresar a la sala.",
+    "player_sequence": [
+      "Decidir entre la ruta nativa del héroe y la ruta alternativa del préstamo L del dúo activo.",
+      "Resolver el nodo authored; la ruta compartida se celebra como RUTA COMPARTIDA.",
+      "El enfoque queda registrado junto al progreso persistente existente de la expedición.",
+      "Al expirar el dúo o al reentrar en la sala, el objetivo comunica ruta compartida ya tomada n/3.",
+      "Una ruta nativa nunca genera esa memoria compartida."
+    ],
+    "runtime_files": ["systems/chapter-expedition-v2.js", "systems/family-duets.js"],
+    "test_file": "tests/v2-adventure.test.js",
+    "new_save_system": false,
+    "new_reward_system": false
+  },
+  "family_bonds_wave": {
+    "change": "Cada gesto de los cinco encuentros familiares admite al compañero authored o a cualquier compañero cuya L prestada resuene con ese gesto; el dúo ejecutado y la celebración final reflejan la elección.",
+    "player_sequence": [
+      "Elegir y invitar a un compañero: el objetivo nombra al authored y ofrece un donante resonante concreto.",
+      "Sinergia estratégica: solo las resonancias authored del gesto completan el paso; ninguna L resuena en todos los encuentros.",
+      "Encuentro diferenciado: se ejecuta el family-duet real del compañero elegido, con su invitado, color y vínculo.",
+      "Consecuencia narrativa: la celebración final nombra a quien respondió cuando no es el authored.",
+      "Recuerdo persistente: la misma luz de constelación y el secreto family:<id> de los sistemas existentes."
+    ],
+    "resonance_design": "Dos kinds de L por paso (el del authored más uno alternativo con donantes reales entre los 12 héroes); ningún kind aparece en los cinco encuentros, verificado por test.",
+    "runtime_files": ["systems/cooperative-encounters.js", "systems/world1-play.js", "systems/family-duets.js"],
+    "test_files": ["tests/cooperative-encounters.test.js", "tests/world1-family-encounters.test.js"],
+    "new_save_system": false,
+    "playwright_availability": {
+      "package": "1.63.0",
+      "executables_verified_present": ["chromium-1243", "firefox-1543", "webkit-2359"],
+      "method": "rutas de playwright chromium/firefox/webkit executablePath comprobadas con fs.existsSync",
+      "matrix_executed": false,
+      "note": "Disponibilidad verificada; la matriz funcional coordinada sigue pendiente de ejecución y no se declara completa."
+    }
+  },
+  "kingdom_hearts_wave": {
+    "change": "La memoria familiar recuerda quién respondió el último gesto de cada encuentro y la sala sellada saluda a ese compañero al volver; además, los secretos family:* authored ya sobreviven al guardado/carga.",
+    "player_sequence": [
+      "Completar un encuentro familiar con un compañero resonante o el authored.",
+      "La celebración nombra a quien respondió y la luz entra en la constelación.",
+      "El donante queda en el mismo registro de memoria familiar (partners, sanitizado).",
+      "Al recargar y regresar a la sala, el héroe entra con su beat de presencia y el objetivo saluda: <compañero> respondió contigo aquí.",
+      "Los recuerdos anteriores sin donante guardan el saludo genérico de la constelación."
+    ],
+    "bug_found_by_playing": "cleanSecrets descartaba family:* en pack/unpack: completar un encuentro no sobrevivía a recargar la partida. Ahora persisten solo los cinco authored; los falsificados se descartan (regresión de round-trip).",
+    "browser_route": {
+      "script": "tests/browser/family-bonds-return.mjs",
+      "engines_passed": ["chromium", "firefox", "webkit"],
+      "acts": ["Michi completa su reflejo con Yomi resonante y Nácar authored, con teclas reales U/E", "Kilo regresa a un Claro que recuerda a Chispín y camina al este con D real"],
+      "screenshots": "test-results/family-bonds/",
+      "scope_note": "Valida este recorrido representativo en los tres motores; la matriz browser completa sigue pendiente de ejecución integral y no se declara completa."
+    },
+    "runtime_files": ["systems/family-memory.js", "systems/world1-play.js", "systems/save.js", "game.js"],
+    "test_files": ["tests/family-memory.test.js", "tests/world1-family-encounters.test.js", "tests/browser/family-bonds-return.mjs"],
+    "new_save_system": false
+  },
+  "coco_wave": {
+    "change": "Las líneas de presencia authored por héroe y forma se escuchan al volver a una sala con encuentro familiar completado y en el cierre del encuentro; sin puntuaciones, monedas ni tareas nuevas.",
+    "ci_fix": {
+      "workflow": "quality",
+      "failed_commits": ["79dc8fc054feedd8fddcd34a942b34a711e0d138", "26c011f78ce9ccef5b7d982ee34082eed47aa78f", "7be40d528094e92a4559237cb76bb23931702c76"],
+      "root_cause": "tests/browser/visual-regression.mjs fijaba 10 héroes (reparto V45, cuadrícula y semilla ohana-atlas-earned-v1) frente a un roster de 12; el contrato V81 en tests/title-performance-v81.test.js fijaba el literal.",
+      "fix": "Los tres contratos se derivan de ROSTER.length y de la lista completa de IDs; la semilla de formas ganadas cae ahora sobre los 12 héroes.",
+      "visual_matrix_local": "PASS (npm run test:visual, incluidas las cinco formas de Nácar e IA)",
+      "definitive_run_49579640856": "failure tras superar la matriz visual: u-companions-v382 fijaba 1350 escenas y 10 casts (obsoleto frente a 1980/12 reales); corregido derivando del preview y PASS en local (1980 escenas, 12 casts)",
+      "run_49586299108": "failure en V653 scenery (7 zonas fijadas frente a 9 reales y distintas); corregido derivando de las zonas y PASS en local; los pasos posteriores de quality se rejugaron en local en verde; el piloto de V624 se atascaba tratando senderos walkThrough como puertas con E — corregido para cruzarlos a pie, más sonda de vuelo Eclipse desde un hueco de aire real; V624 PASS completo en local"
+    },
+    "runtime_files": ["systems/world1-play.js"],
+    "test_files": ["tests/world1-family-encounters.test.js", "tests/title-performance-v81.test.js", "tests/browser/visual-regression.mjs", "tests/browser/family-bonds-return.mjs"],
+    "new_save_system": false,
+    "new_score_system": false
+  },
+  "nobody_wave": {
+    "change": "Continuidad dentro del objetivo guía (santuario/Acto II) sin ocultarlo, bienvenida alineada al reparto de doce y restauración del chime familiar especial de Yomi.",
+    "integration_strategy": "docs/OHANA-INTEGRATION-STRATEGY-20261215.md",
+    "pr526_contrast": {
+      "pr531": "feat/selective-home-content-20261214 -> main, 50 files, +2216/-172",
+      "pr526": "feat/living-world-v2-jungle-respond-from-525 -> main, 27 files, +936/-83",
+      "merge_base_selective_vs_pr526": "5a33dd9b4b40640a0fd5faecf442f51f0b58bef9 (punta de PR #526, ancestro directo de la selectiva)",
+      "ahead_behind_selective_vs_pr526": "17/0",
+      "ahead_selective_vs_main": 43,
+      "decision": "Un solo PR de integración (recomendado #531); asegurar antes el trabajo sin commitear del clon C sobre la rama de #526."
+    },
+    "runtime_files": ["systems/world1-play.js", "systems/intro.js", "game.js"],
+    "test_files": ["tests/world1-family-encounters.test.js", "tests/browser/family-bonds-return.mjs"],
+    "new_save_system": false,
+    "new_score_system": false,
+    "sanctuary_unification": "Los overrides de geografía de michi-garden-design (pasajes, suelo, memorias) se plegaron en la lista base de michi-sanctuary.js; huella SHA-256 de la sala viva idéntica antes/después (0d90230f…). El garden conserva mecanismos, momentos y ambiente. Verificado: scenery PASS, V624 PASS (piloto cruza senderos walkThrough a pie), acto Michi en navegador PASS, suite 2094/2094.",
+    "first_minute_pass": "Perfil limpio: bienvenida (DOCE VOCES) → intro → atlas (12 héroes) → Claro de Kilo → saltar cinemática → caminar (180→605) → primer J con XP, 0 errores. Fricciones anotadas para STITCH: tarjetas de habilidad densas simultáneas en el primer minuto y objetivo poco visible frente al umbral.",
+    "expedition_resonances_completed": [
+      "storm -> cell (Stitcho, pareja canónica Chispín)",
+      "tails -> conductor (Chispín, pareja canónica Michi)",
+      "meteor -> moon (Michi, pareja canónica Dragón)"
+    ]
+  },
+  "runtime": {
+    "release_gate": "PASS",
+    "node_suite": { "command": "npm test", "passed": 2094, "failed": 0 },
+    "focused_regressions": {
+      "command": "node --test tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 52,
+      "failed": 0,
+      "note": "La ejecución combinada de estos dos archivos contiene 52 tests; no se presenta como 59."
+    },
+    "post_change_regressions": {
+      "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 62,
+      "failed": 0,
+      "change": "El feedback de compañero ausente muestra el nombre canónico del héroe en vez de su ID técnico."
+    },
+    "heart_regressions": {
+      "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 99,
+      "failed": 0,
+      "change": "El objetivo comunica la capacidad L real del compañero antes de la invitación."
+    },
+    "adventure_time_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 101,
+      "failed": 0,
+      "change": "Seis rutas de resonancia L alternativas, ruta nativa preservada, consecuencia RUTA COMPARTIDA e idempotencia de recompensa."
+    },
+    "living_world_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 102,
+      "failed": 0,
+      "change": "El enfoque duet persiste tras expirar el dúo y al reentrar en la sala; el objetivo comunica ruta compartida ya tomada n/3 y la ruta nativa no fabrica memoria."
+    },
+    "family_bonds_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 105,
+      "failed": 0,
+      "change": "Compañero resonante alternativo completa cada gesto ejecutando su dúo real, la ruta authored se conserva, una L no resonante no completa el gesto y ninguna resonancia es universal."
+    },
+    "kingdom_hearts_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 114,
+      "failed": 0,
+      "change": "El donante del último gesto persiste en la memoria familiar y saluda al volver; el secreto family:* authored sobrevive al round-trip del save y el falsificado no."
+    },
+    "browser_route_regressions": {
+      "command": "OHANA_BROWSER=<chromium|firefox|webkit> node tests/browser/family-bonds-return.mjs",
+      "passed_engines": ["chromium", "firefox", "webkit"],
+      "failed": 0,
+      "change": "Recorrido representativo jugado con controles reales en los tres motores; la matriz completa no se declara ejecutada."
+    },
+    "coco_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-presence.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 117,
+      "failed": 0,
+      "change": "La línea de presencia de la forma actual se pronuncia al volver y al cerrar el encuentro; los contratos visuales de héroes se derivan del roster de 12."
+    },
+    "nobody_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-presence.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 118,
+      "failed": 0,
+      "change": "El objetivo guía de una sala recordada nombra a quien respondió sin ocultar la progresión; sin donante registrado no se inventa ninguno."
+    },
+    "duet_integration_regressions": {
+      "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",
+      "passed": 47,
+      "failed": 0,
+      "change": "Cada paso válido inicia el family-duet oficial con el compañero authored; Kilo–Stitcho está verificado mediante _familyDuet y _assist."
+    },
+    "service_worker": {
+      "cache": "ohana-803",
+      "runtime_js_modules": 444,
+      "declared_resources": 538,
+      "duplicate_runtime_modules": 0
+    }
+  },
+  "measured_resources": {
+    "files": [
+      { "path": "index.html", "raw_bytes": 37805, "gzip_bytes": 10862, "brotli_bytes": 9270 },
+      { "path": "sw.js", "raw_bytes": 72021, "gzip_bytes": 23650, "brotli_bytes": 19055 },
+      { "path": "game.js", "raw_bytes": 230646, "gzip_bytes": 67138, "brotli_bytes": 55662 },
+      { "path": "characters/draw.js", "raw_bytes": 71750, "gzip_bytes": 18900, "brotli_bytes": 16641 },
+      { "path": "systems/world1-play.js", "raw_bytes": 58507, "gzip_bytes": 18159, "brotli_bytes": 15971 },
+      { "path": "systems/cooperative-encounters.js", "raw_bytes": 4169, "gzip_bytes": 1593, "brotli_bytes": 1403 },
+      { "path": "systems/family-presence.js", "raw_bytes": 6165, "gzip_bytes": 2624, "brotli_bytes": 2349 }
+    ],
+    "compression_command": "Node zlib gzip level 9 / Brotli quality 11",
+    "total_raw_bytes": 481063,
+    "total_gzip_bytes": 142926,
+    "total_brotli_bytes": 120351
+  },
+  "browser_matrix": {
+    "playwright_package": "1.63.0",
+    "chromium": {
+      "status": "blocked",
+      "cache_candidates": ["chromium-1234", "chromium-1243"],
+      "observation": "BATMAN-PLAYWRIGHT-RESCUE.md reports LAUNCH_OK in OpenCode, but the same exact executable from this Manus runtime returns Access Denied/ENOENT; no ACL or environment bypass was attempted.",
+      "validated": false
+    },
+    "firefox": {
+      "status": "blocked",
+      "cache_candidate": "firefox-1509",
+      "observation": "The cached tree contains application.ini and omni.ja but no firefox.exe at the expected executable path.",
+      "validated": false
+    },
+    "webkit": {
+      "status": "unavailable",
+      "observation": "No authorized compatible WebKit cache was found; no download was retried.",
+      "validated": false
+    },
+    "edge_diagnostic": {
+      "status": "not_run",
+      "observation": "Not used as a silent Chromium substitute."
+    },
+    "matrix_result": "No se declara validación E2E multiplataforma completa."
+  },
+  "mcp_audit": {
+    "workflow": "available_for_orchestration_only",
+    "manus_device": "available_for_environment_status_only",
+    "mushu_or_batman_channel": "not_exposed",
+    "remote_call": "not_attempted",
+    "tunnels_or_permissions_changed": false
+  },
+  "working_tree": "integration commit clean; evidence files updated in this documentation commit",
+  "production_or_merge_actions": false
+}

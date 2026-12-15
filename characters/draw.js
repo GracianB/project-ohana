@@ -1513,6 +1513,11 @@ if(p.id==='stitcho'&&(Number(p._stitchoDanceT)||0)>0){
  pose.stitchoDanceT=Number(p._stitchoDanceT)||0;
  pose.stitchoDanceAge=Number(p._stitchoDanceAge)||0;
 }
+const familyBeat=p._familyPresenceBeat;
+if(familyBeat&&familyBeat.heroId===p.id&&Number(familyBeat.until)>t){
+ pose.state=familyBeat.state||'victory';pose.cast=Math.max(pose.cast||0,.72);pose.atk=Math.max(pose.atk||0,.34);
+ if(p.id==='kilo')pose.kiloPerformance={kind:'dance',time:Math.max(0,(t-(Number(familyBeat.tick)||t))/60)};
+}
 applyPowerPerformance(pose,p,t);
 if(p.id==='cat'&&!p.dead&&pose.state!=='hurt'&&!Number.isFinite(pose.michiDuetAge)){
  const age=t-(p._cast?.t??-9999);

@@ -35,9 +35,9 @@ async function auditPage(page, label) {
   }));
   assert.equal(heldOpening.complete, false, label + ': V45 avanza al carrusel sin acción del usuario');
   assert.equal(heldOpening.mode, 'family-welcome', label + ': modo de apertura V45 incorrecto');
-  assert.equal(heldOpening.cast, 10, label + ': bienvenida no contiene los 10 héroes');
+  assert.equal(heldOpening.cast, 12, label + ': bienvenida no contiene los 12 héroes');
   assert.equal(heldOpening.ready, true, label + ': CTA de entrada no se activa');
-  // Real-browser opening audit: silhouettes must use measured art, all ten
+  // Real-browser opening audit: silhouettes must use measured art, all twelve
   // must remain on-screen on the shared foreground promenade.
   const castAudit=await page.evaluate(()=>({
     width:innerWidth,
@@ -46,11 +46,11 @@ async function auditPage(page, label) {
     cast:window.__OHANA_WELCOME_CAST_AUDIT||[]
   }));
   assert.equal(castAudit.fit,'measured-silhouettes',label+': portada still uses obsolete generic hero scale');
-  assert.equal(castAudit.cast.length,10,label+': opening cast audit missing heroes');
-  assert.equal(new Set(castAudit.cast.map(hero=>hero.id)).size,10);
+  assert.equal(castAudit.cast.length,12,label+': opening cast audit missing heroes');
+  assert.equal(new Set(castAudit.cast.map(hero=>hero.id)).size,12);
   assert.ok(castAudit.measured>=8,label+': visual calibration could not inspect most characters');
   const featuredCast=castAudit.cast.filter(hero=>hero.visible);
-  assert.equal(featuredCast.length,10,'V619 keeps the whole family visible around the featured story pair');
+  assert.equal(featuredCast.length,12,'V619 keeps the whole family visible around the featured story pair');
   assert.ok(featuredCast.every(hero=>hero.x-hero.paintedWidth/2>=-2&&hero.x+hero.paintedWidth/2<=castAudit.width+2),
     label+': character off the welcome stage');
   assert.ok(featuredCast.every(hero=>Number.isFinite(hero.paintedHeight)&&
@@ -425,7 +425,7 @@ async function auditPage(page, label) {
     };
   });
   assert.equal(titleLayout.introComplete, true, label + ': intro no entrega el menú');
-  assert.equal(titleLayout.visibleCards.length, 10, label + ': deben aparecer los diez personajes a la vez');
+  assert.equal(titleLayout.visibleCards.length, 12, label + ': deben aparecer los doce personajes a la vez');
   assert.ok(titleLayout.selected.left >= -2 && titleLayout.selected.right <= titleLayout.viewport.width + 2, label + ': personaje seleccionado fuera del panel');
   assert.ok(titleLayout.title.left >= -2 && titleLayout.title.right <= titleLayout.viewport.width + 2, label + ': cabecera fuera del viewport');
   assert.ok(titleLayout.title.top < titleLayout.hero.top + titleLayout.hero.height * 0.35, label + ': título cae dentro del carrusel');
@@ -434,7 +434,7 @@ async function auditPage(page, label) {
   // On narrow screens the choice panel deliberately scrolls beneath a sticky confirmation.
   if(titleLayout.viewport.width>640)assert.ok(titleLayout.dossier.bottom <= titleLayout.controls.top + 12, label + ': dossier invade los controles');
   assert.ok(titleLayout.scrollWidth <= titleLayout.viewport.width + 2, label + ': portada desborda horizontalmente');
-  // V100 Especial: all ten portraits are visible whether Atrium exists or not.
+  // V100 Especial: all twelve portraits are visible whether Atrium exists or not.
   // while using filter-free Canvas and a low-frequency effects layer.
   if (label === 'desktop' && titleLayout.atriumOn) {
     await page.waitForTimeout(600);
@@ -453,14 +453,14 @@ async function auditPage(page, label) {
         canvasFilter:cv?getComputedStyle(cv).filter:''};
     });
     assert.deepEqual([atriumAudit.live,atriumAudit.accessible,atriumAudit.rendered],
-      [10,10,10], label+': Atrium ten-hero rendering mismatch '+JSON.stringify(atriumAudit));
+      [12,12,12], label+': Atrium twelve-hero rendering mismatch '+JSON.stringify(atriumAudit));
     assert.equal(atriumAudit.filter,'none',label+': Atrium legacy filter still active');
     assert.equal(atriumAudit.canvasFilter,'none',label+': Atrium Canvas filter still active');
   }
   // V81: real browser stress test. Cycle every hero and verify GPU backing
   // stores, computed CSS and ARIA stay in sync after fast navigation.
   if (label === 'desktop') {
-    for (let turn=0;turn<10;turn++) await page.keyboard.press('ArrowRight');
+    for (let turn=0;turn<12;turn++) await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(200);
     const carouselAudit=await page.evaluate(()=>{
       const all=[...document.querySelectorAll('#chars-grid .char-card')];
@@ -488,7 +488,7 @@ async function auditPage(page, label) {
     });
     assert.deepEqual(
       [carouselAudit.displayed,carouselAudit.accessible,carouselAudit.offscreenBuffers],
-      [10,10,0],label+': 10-hero render/ARIA/GPU mismatch: '+JSON.stringify(carouselAudit));
+      [12,12,0],label+': 12-hero render/ARIA/GPU mismatch: '+JSON.stringify(carouselAudit));
     assert.equal(carouselAudit.selected,'kilo',label+': carousel does not wrap back to Kilo');
     assert.ok(carouselAudit.selectedPixels>1000,label+': selected portrait lost backing canvas');
     assert.equal(carouselAudit.canvasFilter,'none',label+': legacy CSS reenabled costly Canvas filter');
@@ -857,10 +857,10 @@ async function auditPage(page, label) {
     return { chars:ROSTER.length, forms:ROSTER.reduce((n,p)=>n+p.forms.length,0), powers:ROSTER.reduce((n,p)=>n+p.forms.length*p.abilities.length,0), abilityDefs:Object.keys(ABILITY_DEFS).length, rooms:Object.keys(ROOMS).length, route, nonZero, sum, js, css, fcp, title:document.title, buttons, dialogs, bars, canvasLabel:canvas?.getAttribute('aria-label') || '' };
   });
 
-  assert.equal(audit.chars, 10, label + ': personajes');
-  assert.equal(audit.forms, 50, label + ': formas');
-  assert.equal(audit.powers, 150, label + ': matriz poderes/formas');
-  assert.equal(audit.abilityDefs, 30, label + ': definiciones de poder');
+  assert.equal(audit.chars, 12, label + ': personajes');
+  assert.equal(audit.forms, 60, label + ': formas');
+  assert.equal(audit.powers, 180, label + ': matriz poderes/formas');
+  assert.equal(audit.abilityDefs, 33, label + ': definiciones de poder');
   assert.equal(audit.rooms, 10, label + ': salas');
   assert.equal(audit.route.length, 10, label + ': recorrido de salas');
   assert.ok(audit.nonZero > 100, label + ': Canvas vacío');

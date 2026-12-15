@@ -22,11 +22,23 @@ export function michiNextPassage(room,source,target,lit=0,sealed=false,echoes=0)
 export function michiZoneAtArrival(room,passage){
  return zoneAt(room.michiSanctuary.zones,passage.toX,passage.toFloor);
 }
-
+export function michiShouldDescendToEcho(player,node,targetX,maxApproach=700){
+ if(!player||!node||!Number.isFinite(targetX)||!Number.isFinite(maxApproach))return false;
+ const centerX=player.x+player.w/2,centerY=player.y+player.h/2;
+ return Math.abs(centerX-targetX)<maxApproach&&centerY<node.y-20;
+}
+export function michiShouldDescendForWalkThrough(player,passage,targetX,targetFloor=passage?.toFloor??passage?.floor){
+ if(!player||!passage?.walkThrough||!Number.isFinite(targetX)||!Number.isFinite(targetFloor))return false;
+ const center=player.x+player.w/2,foot=player.y+player.h;
+ // Walk-through routes can meet the solid side of an overhead terrace; descend
+ // with the real control before crossing at the authored lower arrival floor.
+ return Math.abs(center-targetX)<360&&foot<targetFloor-95;
+}
 
 export function michiShouldDescendToArch(player,passage){
- if(!player||!passage||!player.grounded)return false;
+ if(!player||!passage)return false;
  const center=player.x+player.w/2,foot=player.y+player.h;
- // A real DOWN keypress drops through the current thin ledge, never the solid floor.
- return Math.abs(center-passage.x)<80&&foot<passage.floor-95;
+ // Evo-4 can hover below a one-way terrace and remain stuck against its edge.
+ // Holding real DOWN lets her descend to the authored arch floor before E.
+ return Math.abs(center-passage.x)<125&&foot<passage.floor-95;
 }

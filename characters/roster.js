@@ -1,6 +1,6 @@
 import {applyHeroIdentity} from './identity-v2.js';
 // ============================================================================
-// ROSTER · 10 personajes × 5 formas
+// ROSTER · 12 personajes × 5 formas
 // Stats, habilidades y pasiva. El arte vive en characters/art/<id>.js.
 // Los id antiguos se resuelven con aliasId(): pikachu → chispin, stitch → stitcho.
 // w/h son la hitbox. No se han tocado.

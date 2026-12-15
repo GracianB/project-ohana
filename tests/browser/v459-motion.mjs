@@ -11,7 +11,7 @@ try{
  try{await page.waitForFunction(()=>window.previewReady===true,{timeout:12000});}
  catch(error){throw Error('Animation lab did not boot: '+errors.join(' | ')+'; '+error.message);}
  assert.deepEqual(await page.evaluate(()=>window.__labErrors||[]),[],'animation lab hero renderer errors');
- assert.equal(await page.locator('#heroes canvas').count(),10);
+ assert.equal(await page.locator('#heroes canvas').count(),12);
  assert.equal(await page.locator('#actions button').count(),10);
  const results=await page.evaluate(()=>{
   const hash=c=>{
@@ -28,7 +28,7 @@ try{
   return output;
  });
  assert.equal(results.length,10);
- for(let id=0;id<10;id++){
+ for(let id=0;id<12;id++){
   assert.ok(results.every(x=>x.samples[id][1]>0),'blank hero '+id);
   const signatures=new Set(results.map(x=>x.samples[id][0]));
   assert.equal(signatures.size,10,'indistinguishable 10 poses for hero '+id);
@@ -56,7 +56,7 @@ try{
  await page.setViewportSize({width:390,height:844});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile overflow');
  assert.deepEqual(errors,[]);
- console.log('V459 animation PASS: 100 hero/action Canvas states, 50 Michicornio form/action renders, reduced-motion stable, mobile');
+ console.log('V459 animation PASS: 120 hero/action Canvas states, 50 Michicornio form/action renders, reduced-motion stable, mobile');
 } finally {
  await browser?.close();server.closeAllConnections();
  await new Promise(done=>server.close(done));

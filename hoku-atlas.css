@@ -75,7 +75,7 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-steps .is-current{
 /* Main Split Showcase */
 .atlas-main{
   display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
-  gap:clamp(24px,3.6vw,48px);flex:1;min-height:490px;padding:12px 0 22px;align-items:center;
+  gap:clamp(24px,3.6vw,48px);flex:1;min-height:490px;padding:12px 0 22px;align-items:start;
 }
 .atlas-stage-wrap{
   position:relative;min-width:0;align-self:stretch;border-radius:28px;overflow:hidden;
@@ -121,10 +121,11 @@ body.hoku-atlas-on #char-select #hoku-atlas #chars-grid{
   transform:none!important;height:auto!important;position:static!important;margin:0!important;
   grid-template-areas:none!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;
 }
+@media(min-width:851px){body.hoku-atlas-on #char-select #hoku-atlas #chars-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card{
   position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
   display:flex!important;flex:none!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;
-  width:100%!important;min-width:0!important;max-width:none!important;height:104px!important;padding:4px!important;margin:0!important;
+  width:100%!important;min-width:0!important;max-width:none!important;height:88px!important;padding:4px!important;margin:0!important;
   border-radius:16px!important;overflow:hidden!important;pointer-events:auto!important;
   background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--tint,#9de8e2) 22%,transparent),transparent 72%),
              linear-gradient(175deg,rgba(20,44,66,.92) 0%,rgba(9,23,38,.96) 100%)!important;
@@ -133,7 +134,7 @@ body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card{
   animation:none!important;translate:none!important;rotate:none!important;scale:none!important;transform:none!important;
   opacity:1!important;visibility:visible!important;clip-path:none!important;filter:none!important;
   grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;z-index:auto!important;
-  align-self:stretch!important;justify-self:stretch!important;scroll-margin-block:20px;
+  align-self:stretch!important;justify-self:stretch!important;scroll-margin:20px 0 120px;
   transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
 }
 body.hoku-atlas-on #char-select #hoku-atlas .char-card:hover{
@@ -152,7 +153,7 @@ body.hoku-atlas-on #char-select #hoku-atlas .char-card::before,
 body.hoku-atlas-on #char-select #hoku-atlas .char-card::after,
 body.hoku-atlas-on #char-select #hoku-atlas .char-card h3{display:none!important;content:none!important}
 body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card .portrait{
-  position:absolute!important;inset:4px 4px 25px!important;width:auto!important;height:auto!important;max-width:100%!important;
+  position:absolute!important;inset:4px 4px 23px!important;width:auto!important;height:auto!important;max-width:100%!important;
   background:none!important;border:0!important;margin:0!important;transform:none!important;translate:none!important;overflow:hidden!important;filter:none!important;
 }
 body.hoku-atlas-on #char-select #hoku-atlas #chars #chars-grid .char-card .portrait canvas{

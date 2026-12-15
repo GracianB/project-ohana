@@ -1,4 +1,5 @@
 import {drawExpeditionArtifact,drawExpeditionSupport} from './expedition-art-v630.js';
+import {familyDuetDefinition} from './family-duets.js';
 // Act II uses the fully earned kit. It extends physical space, not enemy HP or
 // the time spent waiting. Its three independent discoveries survive retries.
 const FLOOR=1134;
@@ -14,6 +15,12 @@ export const EXPEDITIONS=Object.freeze({
  frita:{name:'El mercado de los globos',verb:'Salta desde los fuelles y recoge las especias en el aire',kind:'spice',ys:[754,694,634]},
  pizza:{name:'La cena de los fareros',verb:'Recoge el pedido en cada horno y entrégalo al farero',kind:'supper',ys:[1094,1094,1094]},
  yomi:{name:'El archivo de las voces',verb:'Lee la ventana AHORA y pulsa J junto al archivo',kind:'archive',ys:[1054,894,734]}
+});
+// A live official duet opens an authored alternative to one node in each
+// expedition. The borrowed L changes the approach, never the reward schema.
+const DUET_RESONANCE=Object.freeze({
+  quake:'nest',geyser:'plate',oven:'spice',maw:'supper',rainbow:'archive',ohana:'arch',
+  storm:'cell',tails:'conductor',meteor:'moon'
 });
 export function authorExpedition(hero,room){
  const def=EXPEDITIONS[hero];if(!def)return room;
@@ -54,28 +61,63 @@ function readProgress(g){
  return out;
 }
 function persistProgress(g,progress){try{expeditionStorage(g)?.setItem(EXPEDITION_KEY,JSON.stringify(progress));}catch{}}
+// The approach is remembered beside the same discovery ids, never as a
+// second reward or progress list: known ids stay authoritative, and a
+// missing or corrupt record simply reads as no recorded approach.
+export const EXPEDITION_APPROACH_KEY='ohana-expeditions-v2-approaches';
+function readApproaches(g){
+ const storage=expeditionStorage(g);let data={};
+ try{data=JSON.parse(storage?.getItem(EXPEDITION_APPROACH_KEY)||'{}');}catch{}
+ const out={};if(!data||typeof data!=='object'||Array.isArray(data))return out;
+ for(const [room,entries] of Object.entries(data)){
+  if(!entries||typeof entries!=='object'||Array.isArray(entries))continue;
+  out[room]={};for(const [nodeId,approach] of Object.entries(entries))
+   if(approach==='duet'||approach==='native')out[room][nodeId]=approach;
+ }
+ return out;
+}
+function persistApproach(g,roomId,nodeId,approach){
+ try{
+  const all=readApproaches(g);all[roomId]={...(all[roomId]||{}),[nodeId]:approach};
+  expeditionStorage(g)?.setItem(EXPEDITION_APPROACH_KEY,JSON.stringify(all));
+ }catch{}
+}
+function sharedTaken(a){return Object.values(a?.approaches||{}).filter(v=>v==='duet').length;}
 export function enterExpedition(g){
  const r=g.roomDef;if(!r?.expedition){g.expedition=null;return;}
  const progress=readProgress(g),saved=new Set([...(g.secrets?.[r.id]||[]),...(progress[r.id]||[])]);
  progress[r.id]=r.expedition.nodes.filter(n=>saved.has(n.id)).map(n=>n.id);persistProgress(g,progress);
  g.secrets||={};g.secrets[r.id]=[...new Set([...(g.secrets[r.id]||[]),...progress[r.id]])];
- g.expedition={hero:r.hero,tick:0,done:r.expedition.nodes.filter(n=>saved.has(n.id)).map(n=>n.id),carry:null,until:0,wasGrounded:!!g.player?.grounded,fall:0};
+ const doneNodes=r.expedition.nodes.filter(n=>saved.has(n.id)),stored=readApproaches(g)[r.id]||{},approaches={};
+ for(const n of doneNodes)if(stored[n.id]==='duet'||stored[n.id]==='native')approaches[n.id]=stored[n.id];
+ const restored=doneNodes.length?approaches[doneNodes[doneNodes.length-1].id]:null;
+ g.expedition={hero:r.hero,tick:0,done:doneNodes.map(n=>n.id),approaches,...(restored?{lastApproach:restored}:{}),carry:null,until:0,wasGrounded:!!g.player?.grounded,fall:0};
 }
 export function expeditionReady(g){return !g.roomDef?.expedition||g.expedition?.done.length===3;}
-function complete(g,n){
+function activeDuet(g){
+ const s=g?._familyDuet,p=g?.player;
+ if(!s||!p||s.hero!==p.id||String(s.room||'')!==String(g.roomId||'')||s.age>=120)return null;
+ const def=familyDuetDefinition(s);
+ return def&&def.kind?def:null;
+}
+function complete(g,n,approach='native'){
  const a=g.expedition;if(a.done.includes(n.id))return false;
  const progress=readProgress(g);if(progress[g.roomId]?.includes(n.id)){a.done.push(n.id);return false;}
- a.done.push(n.id);progress[g.roomId]=[...(progress[g.roomId]||[]),n.id];persistProgress(g,progress);g.secrets||={};g.secrets[g.roomId]||=[];if(!g.secrets[g.roomId].includes(n.id))g.secrets[g.roomId].push(n.id);
+ a.done.push(n.id);a.lastApproach=approach==='duet'?'duet':'native';a.approaches={...(a.approaches||{}),[n.id]:a.lastApproach};progress[g.roomId]=[...(progress[g.roomId]||[]),n.id];persistProgress(g,progress);persistApproach(g,g.roomId,n.id,a.lastApproach);g.secrets||={};g.secrets[g.roomId]||=[];if(!g.secrets[g.roomId].includes(n.id))g.secrets[g.roomId].push(n.id);
  g.score=(g.score||0)+200;g.onWorld1Beat?.('chime',g.player.id,a.done.length);
- g.nums?.add?.(n.x,n.y-65,'DESCUBRIMIENTO '+a.done.length+'/3',g.roomDef.color,true);
+ g.nums?.add?.(n.x,n.y-65,approach==='duet'?'RUTA COMPARTIDA · '+a.done.length+'/3':'DESCUBRIMIENTO '+a.done.length+'/3',g.roomDef.color,true);
  g.fx?.emit?.(n.x,n.y,{color:g.roomDef.color,count:g.reduceMotion?5:20,size:4,life:32,up:2});g.save?.();return true;
 }
 const distance=(p,n)=>Math.hypot(p.x+p.w/2-n.x,p.y+p.h/2-n.y);
 export function expeditionWindow(g,index){return ((g.expedition?.tick||0)+index*53)%210<65;}
 export function expeditionAbility(g,p,index){
- if(index!==0||!g.expedition||!expeditionUnlocked(g))return;
+ if(!g.expedition||!expeditionUnlocked(g))return;
+ const duet=activeDuet(g),duetKind=duet&&DUET_RESONANCE[duet.kind];
+ const duetRoute=index===2&&duetKind;
+ if(index!==0&&!duetRoute)return;
  for(const [i,n] of g.roomDef.expedition.nodes.entries())if(!g.expedition.done.includes(n.id)&&distance(p,n)<165){
-  if(['bell','cell','conductor','nest'].includes(n.kind)||n.kind==='archive'&&expeditionWindow(g,i))complete(g,n);
+  if(duetRoute&&n.kind===duetKind)complete(g,n,'duet');
+  else if(index===0&&(['bell','cell','conductor','nest'].includes(n.kind)||n.kind==='archive'&&expeditionWindow(g,i)))complete(g,n);
  }
 }
 export function updateExpedition(g){
@@ -102,7 +144,10 @@ export function expeditionObjective(g){
  if(!g.expedition||!expeditionUnlocked(g)||expeditionReady(g))return null;
  const n=g.roomDef.expedition.nodes.find(n=>!g.expedition.done.includes(n.id));if(!n)return null;
  const source=n.kind==='supper'&&g.expedition.carry!==n.id;
- return {x:source?n.x-700:n.x,y:source?FLOOR:n.y,label:`Acto II · ${g.roomDef.expedition.name} · ${g.expedition.done.length}/3`,action:source?'Recoge la cena en el horno encendido':g.roomDef.expedition.verb};
+ const duet=activeDuet(g),duetKind=duet&&DUET_RESONANCE[duet.kind],shared=duetKind===n.kind;
+ const native=source?'Recoge la cena en el horno encendido':g.roomDef.expedition.verb;
+ const taken=sharedTaken(g.expedition);
+ return {x:source?n.x-700:n.x,y:source?FLOOR:n.y,label:`Acto II · ${g.roomDef.expedition.name} · ${g.expedition.done.length}/3`,action:`${shared?`${native} · L del dúo: ruta compartida`:native}${taken>0?` · ruta compartida ya tomada ${taken}/3`:''}`};
 }
 export function drawExpedition(c,g,cam,t){
  if(!g.roomDef?.expedition)return;

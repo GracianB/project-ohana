@@ -84,7 +84,7 @@ export function playTitleIntro(options = {}) {
   el._played = true;
   el.innerHTML =
     '<canvas aria-hidden="true"></canvas>' +
-    '<div class="oi-welcome" aria-hidden="true"><span>DIEZ VOCES. UNA FAMILIA.</span><strong class="ohana-wordmark" aria-label="Ohana"><i>O</i><i>H</i><i>A</i><i>N</i><i>A</i></strong><small>Un mundo que despierta cuando jugamos juntos.</small></div>' +
+    '<div class="oi-welcome" aria-hidden="true"><span>DOCE VOCES. UNA FAMILIA.</span><strong class="ohana-wordmark" aria-label="Ohana"><i>O</i><i>H</i><i>A</i><i>N</i><i>A</i></strong><small>Un mundo que despierta cuando jugamos juntos.</small></div>' +
     '<div class="oi-story-dialogue" aria-live="polite" aria-atomic="true"><span class="oi-story-chapter"></span><strong class="oi-story-speaker"></strong><p class="oi-story-line"></p></div>' +
     '<div class="oi-story-controls"><button type="button" class="oi-pause" aria-pressed="false">Pausar</button><a class="oi-online" href="https://project-ohana-multiplayer.netlify.app/multiplayer">2 jugadores · Online ↗</a></div>' +
     '<button class="oi-enter" type="button">EMPEZAR LA AVENTURA →</button>';
@@ -113,7 +113,7 @@ export function playTitleIntro(options = {}) {
     frozenSceneTime = Number.isFinite(at) ? Math.max(0,at) : null;
   };
   if(isE2E)window.__OHANA_WELCOME_SET_STORY_TIME = at => {storyTime=Math.max(0,Number(at)||0);};
-  const CAST = WELCOME_CAST_ORDER;
+  const CAST = WELCOME_CAST_ORDER.filter(id => ROSTER.some(r => r.id === id));
   const actors = Object.fromEntries(CAST.map((id) => {
     const def = ROSTER.find((r) => r.id === id) || ROSTER[0];
     const player = makeDummy(id, 0, def.color);
