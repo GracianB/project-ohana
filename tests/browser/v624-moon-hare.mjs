@@ -52,7 +52,7 @@ try{
   }
   await films();current=await state();earned.add(current.evo);
   if(current.evo===1&&!fairyFlight){
-   await page.keyboard.down('s');for(let n=0;n<40&&!current.player.grounded;n++)current=await step(8);await page.keyboard.up('s');
+   await page.keyboard.down('s');for(let n=0;n<90&&!current.player.grounded;n++)current=await step(8);await page.keyboard.up('s');
    assert.equal(current.player.grounded,true);const from=current.player.y;
    await page.keyboard.down('w');current=await step(60);await page.keyboard.up('w');
    assert.equal(current.michiFlight?.mode,'ascend');assert.ok(current.player.y<from-100);

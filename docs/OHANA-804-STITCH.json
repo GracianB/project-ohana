@@ -122,6 +122,8 @@
     "test_files": ["tests/world1-family-encounters.test.js", "tests/browser/family-bonds-return.mjs"],
     "new_save_system": false,
     "new_score_system": false,
+    "sanctuary_unification": "Los overrides de geografía de michi-garden-design (pasajes, suelo, memorias) se plegaron en la lista base de michi-sanctuary.js; huella SHA-256 de la sala viva idéntica antes/después (0d90230f…). El garden conserva mecanismos, momentos y ambiente. Verificado: scenery PASS, V624 PASS (piloto cruza senderos walkThrough a pie), acto Michi en navegador PASS, suite 2094/2094.",
+    "first_minute_pass": "Perfil limpio: bienvenida (DOCE VOCES) → intro → atlas (12 héroes) → Claro de Kilo → saltar cinemática → caminar (180→605) → primer J con XP, 0 errores. Fricciones anotadas para STITCH: tarjetas de habilidad densas simultáneas en el primer minuto y objetivo poco visible frente al umbral.",
     "expedition_resonances_completed": [
       "storm -> cell (Stitcho, pareja canónica Chispín)",
       "tails -> conductor (Chispín, pareja canónica Michi)",
