@@ -97,7 +97,7 @@
       "fix": "Los tres contratos se derivan de ROSTER.length y de la lista completa de IDs; la semilla de formas ganadas cae ahora sobre los 12 héroes.",
       "visual_matrix_local": "PASS (npm run test:visual, incluidas las cinco formas de Nácar e IA)",
       "definitive_run_49579640856": "failure tras superar la matriz visual: u-companions-v382 fijaba 1350 escenas y 10 casts (obsoleto frente a 1980/12 reales); corregido derivando del preview y PASS en local (1980 escenas, 12 casts)",
-      "run_49586299108": "failure en V653 scenery (7 zonas fijadas frente a 9 reales y distintas); corregido derivando de las zonas y PASS en local; los pasos posteriores de quality se rejugaron en local en verde salvo el piloto de V624, atascado en el tercer farol (x≈5541), atasco previo a la rama selectiva en territorio del santuario"
+      "run_49586299108": "failure en V653 scenery (7 zonas fijadas frente a 9 reales y distintas); corregido derivando de las zonas y PASS en local; los pasos posteriores de quality se rejugaron en local en verde; el piloto de V624 se atascaba tratando senderos walkThrough como puertas con E — corregido para cruzarlos a pie, más sonda de vuelo Eclipse desde un hueco de aire real; V624 PASS completo en local"
     },
     "runtime_files": ["systems/world1-play.js"],
     "test_files": ["tests/world1-family-encounters.test.js", "tests/title-performance-v81.test.js", "tests/browser/visual-regression.mjs", "tests/browser/family-bonds-return.mjs"],

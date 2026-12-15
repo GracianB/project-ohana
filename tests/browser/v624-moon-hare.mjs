@@ -70,7 +70,12 @@ try{
     current=await step(16);await page.keyboard.up('s');continue;
    }
    const center=p.x+p.w/2,foot=p.y+p.h;
-   if(Math.abs(center-arch.x)<55&&Math.abs(foot-arch.floor)<80){
+   if(arch.walkThrough){
+    // Same-height trails are walked, never teleported: cross to the far
+    // side on foot, like a player, instead of waiting at the threshold.
+    if(Math.abs(center-arch.toX)<140&&Math.abs(foot-arch.toFloor)<120){michiZone=michiZoneAtArrival(sanctuary,arch);continue;}
+    target=arch.toX;
+   }else if(Math.abs(center-arch.x)<55&&Math.abs(foot-arch.floor)<80){
     await page.keyboard.up('d');await page.keyboard.up('a');
     await page.keyboard.up('w');await page.keyboard.up('s');
     await page.keyboard.press('e');
@@ -116,7 +121,7 @@ try{
     if(!(await fly.evaluate(()=>window.__OHANA_E2E.state().world1Cine)))break;
     await fly.keyboard.press('Enter');await ft(90);
    }
-   await fly.evaluate(()=>window.__OHANA_E2E.setPlayer(4360,900));
+   await fly.evaluate(()=>window.__OHANA_E2E.setPlayer(4360,750)); // feet (750+42) clear the 930 ledge: a genuine air gap
    await fly.locator('#game').focus();let a=await ft(2);
    assert.equal(a.evo,4);assert.equal(a.paused,false,'the test must not be paused');
    assert.equal(a.world1Cine,null,'entry films must finish before held-input flight');
