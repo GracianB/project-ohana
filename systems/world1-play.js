@@ -33,7 +33,7 @@ import { ROSTER } from "../characters/roster.js";
 import { cooperativeEncounter, cooperativeEncounterStep } from "./cooperative-encounters.js";
 import { familyPresenceBeat } from "./family-presence.js";
 import { readFamilyMemory, rememberFamilyLight } from "./family-memory.js";
-import { startFamilyDuet } from "./family-duets.js";
+import { familyDuetDefinition, startFamilyDuet } from "./family-duets.js";
 
 // Hot deliveries need to remain reachable at the base Kilo walking speed.
 // Furthest guest is ~5,360 px from the oven; 25 seconds left no hazard margin.
@@ -84,7 +84,9 @@ export function cooperativeEncounterObjective(g) {
   if (!w || !target || !encounter || !w.sealed) return null;
   const step = encounter.steps[w.family.step];
   if (!step) return null;
-  return { x: target.x, y: target.y, label: encounter.title, action: `L para invitar a ${heroName(step.partner)} · después pulsa E: ${step.prompt}` };
+  const duet = familyDuetDefinition({hero: g.player?.id || w.hero, ally: step.partner});
+  const cue = duet?.cue ? ` · ${duet.cue}` : '';
+  return { x: target.x, y: target.y, label: encounter.title, action: `L para invitar a ${heroName(step.partner)}${cue} · después pulsa E: ${step.prompt}` };
 }
 
 export function interactCooperativeEncounter(g) {

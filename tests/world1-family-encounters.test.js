@@ -22,6 +22,7 @@ test('World 1 cooperative encounter uses real room state, companion assist and f
   const {g} = run;
   const objective = cooperativeEncounterObjective(g);
   assert.equal(objective.label, 'La nota bajo la arena');
+  assert.match(objective.action, /STITCHO · CAOS/);
   g.player.x = objective.x - g.player.w / 2;
   g.player._familyPresenceBeat = null;
   g._assist = {heroId:'wrong-partner', t:120};

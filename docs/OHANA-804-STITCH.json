@@ -4,6 +4,14 @@
   "integration_commit": "729ad4c3ef5b37febbc7b59e81a02f08ca496c04",
   "branch": "feat/selective-home-content-20261214",
   "scope": "STITCH / Operation OHANA UNITED",
+  "heart_iteration": {
+    "change": "Los objetivos de los cinco encuentros comunican el préstamo L real del dúo antes de invitar al compañero; el texto se deriva de familyDuetDefinition y el runtime sigue ejecutando startFamilyDuet.",
+    "example": "STITCHO · CAOS",
+    "runtime_files": ["systems/world1-play.js", "systems/family-duets.js"],
+    "test_file": "tests/world1-family-encounters.test.js",
+    "offline_revision": "590f4fe268d89ba257935dde0a40cd3b2e8da604",
+    "new_systems": false
+  },
   "runtime": {
     "release_gate": "PASS",
     "node_suite": { "command": "npm test", "passed": 2085, "failed": 0 },
@@ -18,6 +26,12 @@
       "passed": 62,
       "failed": 0,
       "change": "El feedback de compañero ausente muestra el nombre canónico del héroe en vez de su ID técnico."
+    },
+    "heart_regressions": {
+      "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 99,
+      "failed": 0,
+      "change": "El objetivo comunica la capacidad L real del compañero antes de la invitación."
     },
     "duet_integration_regressions": {
       "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",
