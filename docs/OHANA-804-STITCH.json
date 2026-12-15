@@ -12,9 +12,29 @@
     "offline_revision": "590f4fe268d89ba257935dde0a40cd3b2e8da604",
     "new_systems": false
   },
+  "adventure_time_wave": {
+    "change": "Las expediciones conservan la resolución nativa del héroe y añaden una ruta alternativa mediante el préstamo L del dúo oficial activo.",
+    "player_decisions": [
+      "Resolver el nodo con la habilidad nativa del héroe.",
+      "Activar la resonancia del préstamo L compatible con el nodo authored.",
+      "Continuar por la consecuencia inmediata RUTA COMPARTIDA sin duplicar la recompensa."
+    ],
+    "duet_routes": [
+      "quake -> nest",
+      "geyser -> plate",
+      "oven -> spice",
+      "maw -> supper",
+      "rainbow -> archive",
+      "ohana -> arch"
+    ],
+    "runtime_files": ["systems/chapter-expedition-v2.js", "systems/family-duets.js"],
+    "test_file": "tests/v2-adventure.test.js",
+    "preload_update": "versus.html añade family-duets.js y sus cuatro dependencias directas del grafo.",
+    "new_save_system": false
+  },
   "runtime": {
     "release_gate": "PASS",
-    "node_suite": { "command": "npm test", "passed": 2085, "failed": 0 },
+    "node_suite": { "command": "npm test", "passed": 2086, "failed": 0 },
     "focused_regressions": {
       "command": "node --test tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
       "passed": 52,
@@ -32,6 +52,12 @@
       "passed": 99,
       "failed": 0,
       "change": "El objetivo comunica la capacidad L real del compañero antes de la invitación."
+    },
+    "adventure_time_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 101,
+      "failed": 0,
+      "change": "Seis rutas de resonancia L alternativas, ruta nativa preservada, consecuencia RUTA COMPARTIDA e idempotencia de recompensa."
     },
     "duet_integration_regressions": {
       "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",
