@@ -1,6 +1,7 @@
 {
   "release": "ohana-804",
   "commit": "f9195d78d25c7da68ed0d1ad3c7bb06cc2935f48",
+  "integration_commit": "ad1da2020eef24774d74094b622cdb68ff9bd96d",
   "branch": "feat/selective-home-content-20261214",
   "scope": "STITCH / Operation OHANA UNITED",
   "runtime": {
@@ -12,6 +13,12 @@
       "failed": 0,
       "note": "La ejecución combinada de estos dos archivos contiene 52 tests; no se presenta como 59."
     },
+    "post_change_regressions": {
+      "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 62,
+      "failed": 0,
+      "change": "El feedback de compañero ausente muestra el nombre canónico del héroe en vez de su ID técnico."
+    },
     "service_worker": {
       "cache": "ohana-803",
       "runtime_js_modules": 444,
@@ -21,24 +28,25 @@
   },
   "measured_resources": {
     "files": [
-      { "path": "index.html", "raw_bytes": 37805 },
-      { "path": "sw.js", "raw_bytes": 72002 },
-      { "path": "game.js", "raw_bytes": 230638 },
-      { "path": "characters/draw.js", "raw_bytes": 71737 },
-      { "path": "systems/world1-play.js", "raw_bytes": 58188 },
-      { "path": "systems/cooperative-encounters.js", "raw_bytes": 4169 },
-      { "path": "systems/family-presence.js", "raw_bytes": 6165 }
+      { "path": "index.html", "raw_bytes": 37805, "gzip_bytes": 10862, "brotli_bytes": 9270 },
+      { "path": "sw.js", "raw_bytes": 72021, "gzip_bytes": 23648, "brotli_bytes": 19012 },
+      { "path": "game.js", "raw_bytes": 230646, "gzip_bytes": 67138, "brotli_bytes": 55662 },
+      { "path": "characters/draw.js", "raw_bytes": 71750, "gzip_bytes": 18900, "brotli_bytes": 16641 },
+      { "path": "systems/world1-play.js", "raw_bytes": 58417, "gzip_bytes": 18128, "brotli_bytes": 15937 },
+      { "path": "systems/cooperative-encounters.js", "raw_bytes": 4169, "gzip_bytes": 1593, "brotli_bytes": 1403 },
+      { "path": "systems/family-presence.js", "raw_bytes": 6165, "gzip_bytes": 2624, "brotli_bytes": 2349 }
     ],
-    "total_raw_bytes": 480704,
-    "total_gzip_bytes": 142943,
-    "total_brotli_bytes": 120354
+    "compression_command": "Node zlib gzip level 9 / Brotli quality 11",
+    "total_raw_bytes": 480973,
+    "total_gzip_bytes": 142893,
+    "total_brotli_bytes": 120274
   },
   "browser_matrix": {
     "playwright_package": "1.63.0",
     "chromium": {
       "status": "blocked",
       "cache_candidates": ["chromium-1234", "chromium-1243"],
-      "observation": "PowerShell enumerates chrome.exe, but Test-Path and direct execution return Access Denied in this runtime; Playwright launch returns ENOENT.",
+      "observation": "BATMAN-PLAYWRIGHT-RESCUE.md reports LAUNCH_OK in OpenCode, but the same exact executable from this Manus runtime returns Access Denied/ENOENT; no ACL or environment bypass was attempted.",
       "validated": false
     },
     "firefox": {
@@ -65,6 +73,6 @@
     "remote_call": "not_attempted",
     "tunnels_or_permissions_changed": false
   },
-  "working_tree": "code unchanged; evidence files added",
+  "working_tree": "integration commit clean; evidence files updated in this documentation commit",
   "production_or_merge_actions": false
 }
