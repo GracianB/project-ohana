@@ -1,7 +1,7 @@
 {
   "release": "ohana-804",
   "commit": "f9195d78d25c7da68ed0d1ad3c7bb06cc2935f48",
-  "integration_commit": "ad1da2020eef24774d74094b622cdb68ff9bd96d",
+  "integration_commit": "729ad4c3ef5b37febbc7b59e81a02f08ca496c04",
   "branch": "feat/selective-home-content-20261214",
   "scope": "STITCH / Operation OHANA UNITED",
   "runtime": {
@@ -19,6 +19,12 @@
       "failed": 0,
       "change": "El feedback de compañero ausente muestra el nombre canónico del héroe en vez de su ID técnico."
     },
+    "duet_integration_regressions": {
+      "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",
+      "passed": 47,
+      "failed": 0,
+      "change": "Cada paso válido inicia el family-duet oficial con el compañero authored; Kilo–Stitcho está verificado mediante _familyDuet y _assist."
+    },
     "service_worker": {
       "cache": "ohana-803",
       "runtime_js_modules": 444,
@@ -29,17 +35,17 @@
   "measured_resources": {
     "files": [
       { "path": "index.html", "raw_bytes": 37805, "gzip_bytes": 10862, "brotli_bytes": 9270 },
-      { "path": "sw.js", "raw_bytes": 72021, "gzip_bytes": 23648, "brotli_bytes": 19012 },
+      { "path": "sw.js", "raw_bytes": 72021, "gzip_bytes": 23650, "brotli_bytes": 19055 },
       { "path": "game.js", "raw_bytes": 230646, "gzip_bytes": 67138, "brotli_bytes": 55662 },
       { "path": "characters/draw.js", "raw_bytes": 71750, "gzip_bytes": 18900, "brotli_bytes": 16641 },
-      { "path": "systems/world1-play.js", "raw_bytes": 58417, "gzip_bytes": 18128, "brotli_bytes": 15937 },
+      { "path": "systems/world1-play.js", "raw_bytes": 58507, "gzip_bytes": 18159, "brotli_bytes": 15971 },
       { "path": "systems/cooperative-encounters.js", "raw_bytes": 4169, "gzip_bytes": 1593, "brotli_bytes": 1403 },
       { "path": "systems/family-presence.js", "raw_bytes": 6165, "gzip_bytes": 2624, "brotli_bytes": 2349 }
     ],
     "compression_command": "Node zlib gzip level 9 / Brotli quality 11",
-    "total_raw_bytes": 480973,
-    "total_gzip_bytes": 142893,
-    "total_brotli_bytes": 120274
+    "total_raw_bytes": 481063,
+    "total_gzip_bytes": 142926,
+    "total_brotli_bytes": 120351
   },
   "browser_matrix": {
     "playwright_package": "1.63.0",
