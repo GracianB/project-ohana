@@ -95,16 +95,33 @@
       "failed_commits": ["79dc8fc054feedd8fddcd34a942b34a711e0d138", "26c011f78ce9ccef5b7d982ee34082eed47aa78f", "7be40d528094e92a4559237cb76bb23931702c76"],
       "root_cause": "tests/browser/visual-regression.mjs fijaba 10 héroes (reparto V45, cuadrícula y semilla ohana-atlas-earned-v1) frente a un roster de 12; el contrato V81 en tests/title-performance-v81.test.js fijaba el literal.",
       "fix": "Los tres contratos se derivan de ROSTER.length y de la lista completa de IDs; la semilla de formas ganadas cae ahora sobre los 12 héroes.",
-      "visual_matrix_local": "PASS (npm run test:visual, incluidas las cinco formas de Nácar e IA)"
+      "visual_matrix_local": "PASS (npm run test:visual, incluidas las cinco formas de Nácar e IA)",
+      "definitive_run_49579640856": "failure tras superar la matriz visual: u-companions-v382 fijaba 1350 escenas y 10 casts (obsoleto frente a 1980/12 reales); corregido derivando del preview y PASS en local (1980 escenas, 12 casts)"
     },
     "runtime_files": ["systems/world1-play.js"],
     "test_files": ["tests/world1-family-encounters.test.js", "tests/title-performance-v81.test.js", "tests/browser/visual-regression.mjs", "tests/browser/family-bonds-return.mjs"],
     "new_save_system": false,
     "new_score_system": false
   },
+  "nobody_wave": {
+    "change": "Continuidad dentro del objetivo guía (santuario/Acto II) sin ocultarlo, bienvenida alineada al reparto de doce y restauración del chime familiar especial de Yomi.",
+    "integration_strategy": "docs/OHANA-INTEGRATION-STRATEGY-20261215.md",
+    "pr526_contrast": {
+      "pr531": "feat/selective-home-content-20261214 -> main, 50 files, +2216/-172",
+      "pr526": "feat/living-world-v2-jungle-respond-from-525 -> main, 27 files, +936/-83",
+      "merge_base_selective_vs_pr526": "5a33dd9b4b40640a0fd5faecf442f51f0b58bef9 (punta de PR #526, ancestro directo de la selectiva)",
+      "ahead_behind_selective_vs_pr526": "17/0",
+      "ahead_selective_vs_main": 43,
+      "decision": "Un solo PR de integración (recomendado #531); asegurar antes el trabajo sin commitear del clon C sobre la rama de #526."
+    },
+    "runtime_files": ["systems/world1-play.js", "systems/intro.js", "game.js"],
+    "test_files": ["tests/world1-family-encounters.test.js", "tests/browser/family-bonds-return.mjs"],
+    "new_save_system": false,
+    "new_score_system": false
+  },
   "runtime": {
     "release_gate": "PASS",
-    "node_suite": { "command": "npm test", "passed": 2093, "failed": 0 },
+    "node_suite": { "command": "npm test", "passed": 2094, "failed": 0 },
     "focused_regressions": {
       "command": "node --test tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
       "passed": 52,
@@ -158,6 +175,12 @@
       "passed": 117,
       "failed": 0,
       "change": "La línea de presencia de la forma actual se pronuncia al volver y al cerrar el encuentro; los contratos visuales de héroes se derivan del roster de 12."
+    },
+    "nobody_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-presence.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 118,
+      "failed": 0,
+      "change": "El objetivo guía de una sala recordada nombra a quien respondió sin ocultar la progresión; sin donante registrado no se inventa ninguno."
     },
     "duet_integration_regressions": {
       "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",

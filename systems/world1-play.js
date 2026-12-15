@@ -226,9 +226,15 @@ export function world1NextObjective(g) {
   const w = g?.world1, p = g?.player, r = g?.roomDef;
   if(r?.fusionBoss)return world1FinalObjective(g);
   if (!w || !p || !r) return null;
+  // Progression stays the guiding objective, but the room also remembers
+  // who answered its family story — continuity without hiding the path.
+  const rememberFamily = objective => (objective && w.family?.done && w.family.partner)
+    ? {...objective, action:`${objective.action} · ${heroName(w.family.partner)} respondió aquí`}
+    : objective;
   const ocean=nacarObjective(g);if(ocean)return ocean;
-  const sanctuary=sanctuaryObjective(g);if(sanctuary)return sanctuary;
-  const expedition=expeditionObjective(g);if(expedition)return expedition;
+  const sanctuary=sanctuaryObjective(g);if(sanctuary)return rememberFamily(sanctuary);
+  const expedition=expeditionObjective(g);
+  if(expedition) return rememberFamily(expedition);
   const family=cooperativeEncounterObjective(g);if(family)return family;
   if(r?.growthChapter==='cuerno'){const co=cuernoObjective(g);if(co)return co;}
   if(r?.growthChapter==='dragon'){const dgo=dragonObjective(g);if(dgo)return dgo;}

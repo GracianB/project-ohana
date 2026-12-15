@@ -84,7 +84,7 @@ export function playTitleIntro(options = {}) {
   el._played = true;
   el.innerHTML =
     '<canvas aria-hidden="true"></canvas>' +
-    '<div class="oi-welcome" aria-hidden="true"><span>DIEZ VOCES. UNA FAMILIA.</span><strong class="ohana-wordmark" aria-label="Ohana"><i>O</i><i>H</i><i>A</i><i>N</i><i>A</i></strong><small>Un mundo que despierta cuando jugamos juntos.</small></div>' +
+    '<div class="oi-welcome" aria-hidden="true"><span>DOCE VOCES. UNA FAMILIA.</span><strong class="ohana-wordmark" aria-label="Ohana"><i>O</i><i>H</i><i>A</i><i>N</i><i>A</i></strong><small>Un mundo que despierta cuando jugamos juntos.</small></div>' +
     '<div class="oi-story-dialogue" aria-live="polite" aria-atomic="true"><span class="oi-story-chapter"></span><strong class="oi-story-speaker"></strong><p class="oi-story-line"></p></div>' +
     '<div class="oi-story-controls"><button type="button" class="oi-pause" aria-pressed="false">Pausar</button><a class="oi-online" href="https://project-ohana-multiplayer.netlify.app/multiplayer">2 jugadores · Online ↗</a></div>' +
     '<button class="oi-enter" type="button">EMPEZAR LA AVENTURA →</button>';

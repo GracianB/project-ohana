@@ -4,6 +4,7 @@ import {WORLD1_FLOOR, WORLD1_ROOMS} from '../systems/world1-rooms.js';
 import {enterWorld1, interactCooperativeEncounter, cooperativeEncounterObjective, world1NextObjective} from '../systems/world1-play.js';
 import {readFamilyMemory, FAMILY_MEMORY_KEY} from '../systems/family-memory.js';
 import {packSave, unpackSave} from '../systems/save.js';
+import {ROSTER} from '../characters/roster.js';
 
 function gameForKilo() {
   const room = WORLD1_ROOMS['w1-kilo'];
@@ -127,4 +128,30 @@ test('a completed family encounter survives the real save round trip', () => {
   const round = unpackSave(packSave(g), 'kilo');
   assert.deepEqual(round.secrets['w1-kilo'], ['family:family-echo', 'w1-kilo-v2-trial-0'],
     'earned family memories persist through the save sanitizer; forged ones do not');
+});
+
+test('remembered rooms carry the family answer inside the guiding objective', () => {
+  const gameForCat = (withPartner) => {
+    const room = WORLD1_ROOMS['w1-cat'];
+    const hero = ROSTER.find(r => r.id === 'cat');
+    const form = hero.forms[4];
+    const record = {v:1, world:1, hero:'cat', lights:['cat'], ...(withPartner ? {partners:{'family-reflection':'nacar'}} : {})};
+    const g = {
+      roomId: room.id, roomDef: {...room}, reduceMotion: true, world1Seals: ['cat'], world1Visited: {},
+      world1Stations: {}, clearedEncounters: {'w1-cat':['w1-cat-guardian']}, enemies: [],
+      secrets: {'w1-cat':['family:family-reflection']},
+      storage: {getItem:k => k === FAMILY_MEMORY_KEY ? JSON.stringify(record) : null, setItem() {}},
+      player: {...hero, ...form, id:'cat', dead:false, facing:1, evo:4, x:100, y:WORLD1_FLOOR-form.h, w:form.w, h:form.h, grounded:true, vx:0, vy:0, health:form.hp, maxHealth:form.hp, xp:420},
+      nums:{add(){}}, fx:{emit(){}}, onWorld1Beat(){}, save(){}
+    };
+    enterWorld1(g);
+    return g;
+  };
+
+  const remembered = world1NextObjective(gameForCat(true));
+  assert.match(remembered.action, /Nácar respondió aquí/, 'the room names who answered its family story');
+  assert.ok(remembered.label.length && remembered.action.length > 'Nácar respondió aquí'.length, 'progression guidance stays in the same objective');
+
+  const anonymous = world1NextObjective(gameForCat(false));
+  assert.doesNotMatch(anonymous.action, /respondió aquí/, 'no recorded answer, no invented name');
 });

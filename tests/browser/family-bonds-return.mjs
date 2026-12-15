@@ -122,6 +122,7 @@ try {
     s = await state(page);
     assert.equal(s.family.done, true);
     assert.equal(s.family.partner, 'nacar', 'the final answerer is the companion who is remembered');
+    assert.match(s.objective?.action || '', /Nácar respondió aquí/, 'the Act II objective carries the family answer inside it');
     const memory = await page.evaluate(() => JSON.parse(localStorage.getItem('ohana-family-memory-v500') || 'null'));
     assert.equal(memory?.partners?.['family-reflection'], 'nacar', 'the answer persists in family memory');
     assert.ok((memory?.lights || []).includes('cat'), 'the constellation light persists with it');
