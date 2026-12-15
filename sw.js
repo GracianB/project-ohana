@@ -699,7 +699,7 @@ const PRECACHE_REVISIONS = {
   "systems/chapter-boss-v2.js": "710f62dc3d6395ac60773caa25b25577f843f6c5",
   "systems/chapter-boss-art-v2.js": "bb5169e79b5e5acd839730d5293d79e610b04a9a",
   "systems/mirror-echo-art.js": "1867befc36f6bcf05729ac850dac3ae7ecf4cc5d",
-  "systems/chapter-expedition-v2.js": "ed64fb13da3c52cf1c385c5d685b4113ad4b34ed",
+  "systems/chapter-expedition-v2.js": "0e45e851bb3e86700804b154fc7b1752e741190f",
   "systems/memory-rewards-v2.js": "1e05028207ff79facac051d6396fb5e9a9a0ed41",
   "systems/adventure-guide-v2.js": "2d7c5fa6c731649e23bb05856ac295d18b3bfea6",
   "systems/enemy-hero-counterplay.js": "3ed7df907f0a349cdb92aab12c7e539ad566ca78",

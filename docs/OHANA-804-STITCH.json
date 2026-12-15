@@ -25,7 +25,10 @@
       "oven -> spice",
       "maw -> supper",
       "rainbow -> archive",
-      "ohana -> arch"
+      "ohana -> arch",
+      "storm -> cell",
+      "tails -> conductor",
+      "meteor -> moon"
     ],
     "runtime_files": ["systems/chapter-expedition-v2.js", "systems/family-duets.js"],
     "test_file": "tests/v2-adventure.test.js",
@@ -118,7 +121,12 @@
     "runtime_files": ["systems/world1-play.js", "systems/intro.js", "game.js"],
     "test_files": ["tests/world1-family-encounters.test.js", "tests/browser/family-bonds-return.mjs"],
     "new_save_system": false,
-    "new_score_system": false
+    "new_score_system": false,
+    "expedition_resonances_completed": [
+      "storm -> cell (Stitcho, pareja canónica Chispín)",
+      "tails -> conductor (Chispín, pareja canónica Michi)",
+      "meteor -> moon (Michi, pareja canónica Dragón)"
+    ]
   },
   "runtime": {
     "release_gate": "PASS",

@@ -76,7 +76,7 @@ test('V2 adaptive selection cannot erase the four-pattern native boss cycle',()=
 });
 
 test('V2 official duets open a real alternative expedition route and pay once',()=>{
- const pairs=[['dragon','dino'],['dino','frita'],['frita','pizza'],['pizza','yomi'],['yomi','cuerno'],['cuerno','kilo']];
+ const pairs=[['dragon','dino'],['dino','frita'],['frita','pizza'],['pizza','yomi'],['yomi','cuerno'],['cuerno','kilo'],['stitcho','chispin'],['chispin','cat'],['cat','dragon']];
  for(const [hero,ally] of pairs){
   const g=fixture(hero),node=g.roomDef.expedition.nodes[0];
   assert.equal(startFamilyDuet(g,1,[],ally),true,hero+' duet starts');

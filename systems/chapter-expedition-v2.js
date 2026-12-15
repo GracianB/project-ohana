@@ -19,7 +19,8 @@ export const EXPEDITIONS=Object.freeze({
 // A live official duet opens an authored alternative to one node in each
 // expedition. The borrowed L changes the approach, never the reward schema.
 const DUET_RESONANCE=Object.freeze({
-  quake:'nest',geyser:'plate',oven:'spice',maw:'supper',rainbow:'archive',ohana:'arch'
+  quake:'nest',geyser:'plate',oven:'spice',maw:'supper',rainbow:'archive',ohana:'arch',
+  storm:'cell',tails:'conductor',meteor:'moon'
 });
 export function authorExpedition(hero,room){
  const def=EXPEDITIONS[hero];if(!def)return room;
