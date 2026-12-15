@@ -4450,6 +4450,8 @@ state() {
     roomId: game.roomId,
     // Read-only campaign snapshots: no grant, bypass, or victory injection.
     world1: world1Snapshot(game),
+    family: game.world1?.family?{id:game.world1.family.id,step:game.world1.family.step,done:game.world1.family.done,partner:game.world1.family.partner||null,target:game.world1.family.target?{x:game.world1.family.target.x,y:game.world1.family.target.y}:null}:null,
+    objective: world1NextObjective(game)?{label:world1NextObjective(game).label,action:world1NextObjective(game).action,x:world1NextObjective(game).x,y:world1NextObjective(game).y}:null,
     kiloInstruments:game.roomDef?.kiloEncounterVersion?game.world1?.stations.map(s=>({id:s.id,name:s.name,x:s.x,y:s.y,done:s.done,tones:s.tones||0,threatened:!!s.threatened})):null,
     world1Won: !!game.world1Won,
     combatReport:{...(game.combatReport||{hits:0,damage:0})},

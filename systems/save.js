@@ -4,6 +4,7 @@ import {cleanRoomAlbums} from './room-album.js';
 // Save v3 (reads v2). Ids viejos se canonizan para no romper partidas.
 import {sanitizeUBonds} from "./u-partners.js";
 import {WORLD1_IDS,cleanWorld1Seals,cleanWorld1Stations} from "./world1-rooms.js";
+import {COOPERATIVE_ENCOUNTERS} from "./cooperative-encounters.js";
 const SAVE_ROOMS=['hub','beach','jungle','cave','lab','ridge','space','reef','volcano','boss','w1-nacar',...WORLD1_IDS];
 export const ID_LEGACY = { lilo: "kilo", stitch: "stitcho", pikachu: "chispin" };
 
@@ -17,6 +18,7 @@ function cleanProgress(raw,arrays=false){
 // V453: 100 personal items + 1 trophy + older room secrets exceed
 // cleanProgress' 64-item cap. Maintain that strict cap for enemy/checkpoint
 // state but validate full personal collections separately, per room.
+const FAMILY_SECRETS=new Set(COOPERATIVE_ENCOUNTERS.map(encounter=>`family:${encounter.id}`));
 function cleanSecrets(raw){
  const rooms=SAVE_ROOMS;
  const heroes=['kilo','stitcho','chispin','cat','dragon','dino','frita','pizza','yomi','cuerno','nacar','ia'];
@@ -30,6 +32,8 @@ function cleanSecrets(raw){
    if(m)return heroes.includes(m[1]);
    // The Stitcho chapter occupies a separate single-player hub variant.
    if(id==='hub'&&/^stitcho-(?:spark|echo|star|trail-v1|combo-v1|fragment-[a-h])$/.test(value))return true;
+   // Completed family encounters are earned memories, keyed by encounter.
+   if(FAMILY_SECRETS.has(value))return true;
    return false;
   }))].slice(0,256);
  }

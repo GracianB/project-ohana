@@ -32,7 +32,7 @@ import { WORLD1_ROOM_STORY, FUSION_STORY, WORLD1_TITLE } from "./world1-story.js
 import { ROSTER } from "../characters/roster.js";
 import { cooperativeEncounter, cooperativeEncounterStep } from "./cooperative-encounters.js";
 import { familyPresenceBeat } from "./family-presence.js";
-import { readFamilyMemory, rememberFamilyLight } from "./family-memory.js";
+import { readFamilyMemory, rememberFamilyLight, rememberFamilyPartner } from "./family-memory.js";
 import { familyDuetDefinition, startFamilyDuet } from "./family-duets.js";
 
 // Hot deliveries need to remain reachable at the base Kilo walking speed.
@@ -60,7 +60,7 @@ export function enterWorld1(g) {
   g.world1 = {
     room: r.id, hero: r.hero, kind: r.seal?.kind || null, stations, sealed: !!done,
     carry: null, chainUntil: 0, order: ["prismas", "cadena"].includes(r.seal?.kind) ? stations.filter(s => s.done).length : 0, pizzaUntil: 0, wasGrounded: true, prevVy: 0, tick: 0, flash: 0,
-    family: familyEncounter ? { id: familyEncounter.id, step: familyDone ? familyEncounter.steps.length : 0, done: familyDone, target: { x: (r.seal?.altar?.x || r.width - 520) - 220, y: r.seal?.altar?.y || WORLD1_FLOOR }, glow: 0, message: familyDone ? familyEncounter.title : '' } : null,
+    family: familyEncounter ? { id: familyEncounter.id, step: familyDone ? familyEncounter.steps.length : 0, done: familyDone, partner: familyDone ? readFamilyMemory(g.storage)?.partners?.[familyEncounter.id] || null : null, target: { x: (r.seal?.altar?.x || r.width - 520) - 220, y: r.seal?.altar?.y || WORLD1_FLOOR }, glow: 0, message: familyDone ? familyEncounter.title : '' } : null,
     cinema: first ? {
       t: 0, max: g.reduceMotion ? 90 : 210,
       kicker: r.fusionBoss ? WORLD1_TITLE + " · Sala final" : WORLD1_TITLE + " · Sala " + (idx + 1) + "/10",
@@ -68,6 +68,12 @@ export function enterWorld1(g) {
     } : null,
     statuesLit: r.statues ? r.statues.map((s) => g.world1Seals.includes(s.hero)) : null
   };
+  // Returning to a room whose family story already happened: the hero
+  // arrives carrying that presence for a moment, before any new objective.
+  if (g.world1.family?.done && g.player) {
+    const beat = familyPresenceBeat(g.player.id, g.player.evo, g.world1.tick);
+    if (beat) g.player._familyPresenceBeat = { ...beat, until: (Number(g.t) || g.world1.tick) + 100 };
+  }
   kiloNoteGrowth(g);stitchoGrowth(g);chispinGrowth(g);catGrowth(g);cuernoGrowth(g);dragonGrowth(g);dinoGrowth(g);nextChapterGrowth(g);enterKiloAirTrail(g);
   enterExpedition(g);
   enterNacarChapter(g);
@@ -136,7 +142,8 @@ export function interactCooperativeEncounter(g) {
     if (!memories.includes(`family:${encounter.id}`)) memories.push(`family:${encounter.id}`);
     const previous = readFamilyMemory(g.storage);
     const memory = previous || { v: 1, world: 1, hero: p.id, lights: [] };
-    rememberFamilyLight(result.memoryEvent.id, memory, g.storage);
+    const lit = rememberFamilyLight(result.memoryEvent.id, memory, g.storage);
+    rememberFamilyPartner(encounter.id, ally, lit || memory, g.storage);
     g.onWorld1Beat?.('family', result.memoryEvent.id);
   }
   g.save?.();
@@ -220,6 +227,10 @@ export function world1NextObjective(g) {
   if(r?.growthChapter==='cuerno'){const co=cuernoObjective(g);if(co)return co;}
   if(r?.growthChapter==='dragon'){const dgo=dragonObjective(g);if(dgo)return dgo;}
   if(r?.growthChapter==='dino'){const dno=dinoObjective(g);if(dno)return dno;}
+  if (w.family?.done && w.sealed) {
+    const encounter = cooperativeEncounter(w.family.id), partner = w.family.partner;
+    return { x: w.family.target?.x || r.width - 80, y: w.family.target?.y || r.seal?.altar?.y || 1134, label: encounter?.title || "La familia", action: partner ? `${heroName(partner)} respondió contigo aquí · la salida sigue al este` : "Esta historia ya brilla en la constelación · la salida sigue al este" };
+  }
   if (w.sealed) return { x: r.width - 80, y: r.seal?.altar?.y || 1134, label: "Salida del este", action: "Sigue hacia la siguiente sala" };
   const launched=r.fritaChapter&&!p.grounded&&w.stations.find(s=>s.id===w.launchedGeyser);
   if(launched?.done){

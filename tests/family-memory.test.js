@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readFamilyMemory,rememberFamilyVictory,rememberFamilyLight,FAMILY_MEMORY_KEY,migrateFamilyMemory} from '../systems/family-memory.js';
+import {readFamilyMemory,rememberFamilyVictory,rememberFamilyLight,rememberFamilyPartner,FAMILY_MEMORY_KEY,migrateFamilyMemory} from '../systems/family-memory.js';
 import {WORLD1_ORDER} from '../systems/world1-rooms.js';
 const store=()=>{const map=new Map();return {map,getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)}};
 test('only a World 1 result creates its own memory; game save remains untouched',()=>{
@@ -62,4 +62,22 @@ test('IA and Nácar light memories persist independently of World 1 victories',(
 
  s.setItem(FAMILY_MEMORY_KEY,JSON.stringify({...withBoth,lights:['ia','unknown','nacar','ia']}));
  assert.deepEqual(readFamilyMemory(s).lights,['ia','nacar']);
+});
+
+test('remembers who answered each encounter inside the same memory record',()=>{
+ const s=store();
+ let m=rememberFamilyVictory({world:1,id:'kilo'},s);
+ m=rememberFamilyLight('kilo',m,s);
+ m=rememberFamilyPartner('family-echo','chispin',m,s);
+ assert.equal(m.partners['family-echo'],'chispin');
+ assert.deepEqual(readFamilyMemory(s).partners,{'family-echo':'chispin'});
+ assert.deepEqual(readFamilyMemory(s).lights,['kilo'],'lights and answering companions live in one record');
+ const lit=rememberFamilyLight('cat',readFamilyMemory(s),s);
+ assert.equal(lit.partners['family-echo'],'chispin','a later light does not erase who answered');
+ rememberFamilyVictory({world:1,id:'pizza'},s);
+ assert.equal(readFamilyMemory(s).partners['family-echo'],'chispin','a later victory does not erase who answered');
+ assert.equal(rememberFamilyPartner('family-echo','unknown',readFamilyMemory(s),s).partners['family-echo'],'chispin','an unknown companion is never remembered');
+ assert.equal(rememberFamilyPartner('unknown-encounter','kilo',readFamilyMemory(s),s).partners['family-echo'],'chispin','an unknown encounter is never remembered');
+ s.setItem(FAMILY_MEMORY_KEY,JSON.stringify({v:1,world:1,hero:'kilo',lights:['kilo'],partners:{'family-echo':'chispin','family-pause':'dragon','nope':'kilo','family-table':'nope'}}));
+ assert.deepEqual(readFamilyMemory(s).partners,{'family-echo':'chispin','family-pause':'dragon'},'stored partners are sanitized on read');
 });

@@ -67,9 +67,30 @@
       "note": "Disponibilidad verificada; la matriz funcional coordinada sigue pendiente de ejecución y no se declara completa."
     }
   },
+  "kingdom_hearts_wave": {
+    "change": "La memoria familiar recuerda quién respondió el último gesto de cada encuentro y la sala sellada saluda a ese compañero al volver; además, los secretos family:* authored ya sobreviven al guardado/carga.",
+    "player_sequence": [
+      "Completar un encuentro familiar con un compañero resonante o el authored.",
+      "La celebración nombra a quien respondió y la luz entra en la constelación.",
+      "El donante queda en el mismo registro de memoria familiar (partners, sanitizado).",
+      "Al recargar y regresar a la sala, el héroe entra con su beat de presencia y el objetivo saluda: <compañero> respondió contigo aquí.",
+      "Los recuerdos anteriores sin donante guardan el saludo genérico de la constelación."
+    ],
+    "bug_found_by_playing": "cleanSecrets descartaba family:* en pack/unpack: completar un encuentro no sobrevivía a recargar la partida. Ahora persisten solo los cinco authored; los falsificados se descartan (regresión de round-trip).",
+    "browser_route": {
+      "script": "tests/browser/family-bonds-return.mjs",
+      "engines_passed": ["chromium", "firefox", "webkit"],
+      "acts": ["Michi completa su reflejo con Yomi resonante y Nácar authored, con teclas reales U/E", "Kilo regresa a un Claro que recuerda a Chispín y camina al este con D real"],
+      "screenshots": "test-results/family-bonds/",
+      "scope_note": "Valida este recorrido representativo en los tres motores; la matriz browser completa sigue pendiente de ejecución integral y no se declara completa."
+    },
+    "runtime_files": ["systems/family-memory.js", "systems/world1-play.js", "systems/save.js", "game.js"],
+    "test_files": ["tests/family-memory.test.js", "tests/world1-family-encounters.test.js", "tests/browser/family-bonds-return.mjs"],
+    "new_save_system": false
+  },
   "runtime": {
     "release_gate": "PASS",
-    "node_suite": { "command": "npm test", "passed": 2090, "failed": 0 },
+    "node_suite": { "command": "npm test", "passed": 2093, "failed": 0 },
     "focused_regressions": {
       "command": "node --test tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
       "passed": 52,
@@ -105,6 +126,18 @@
       "passed": 105,
       "failed": 0,
       "change": "Compañero resonante alternativo completa cada gesto ejecutando su dúo real, la ruta authored se conserva, una L no resonante no completa el gesto y ninguna resonancia es universal."
+    },
+    "kingdom_hearts_regressions": {
+      "command": "node --test tests/v2-adventure.test.js tests/family-duets-v306-v310.test.js tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/hardening.test.js tests/v369-offline-upgrade-report.test.js",
+      "passed": 114,
+      "failed": 0,
+      "change": "El donante del último gesto persiste en la memoria familiar y saluda al volver; el secreto family:* authored sobrevive al round-trip del save y el falsificado no."
+    },
+    "browser_route_regressions": {
+      "command": "OHANA_BROWSER=<chromium|firefox|webkit> node tests/browser/family-bonds-return.mjs",
+      "passed_engines": ["chromium", "firefox", "webkit"],
+      "failed": 0,
+      "change": "Recorrido representativo jugado con controles reales en los tres motores; la matriz completa no se declara ejecutada."
     },
     "duet_integration_regressions": {
       "command": "node --test tests/world1-family-encounters.test.js tests/cooperative-encounters.test.js tests/family-memory.test.js tests/family-duets-v306-v310.test.js",

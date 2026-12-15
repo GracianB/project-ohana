@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WORLD1_FLOOR, WORLD1_ROOMS} from '../systems/world1-rooms.js';
-import {enterWorld1, interactCooperativeEncounter, cooperativeEncounterObjective} from '../systems/world1-play.js';
+import {enterWorld1, interactCooperativeEncounter, cooperativeEncounterObjective, world1NextObjective} from '../systems/world1-play.js';
+import {readFamilyMemory, FAMILY_MEMORY_KEY} from '../systems/family-memory.js';
+import {packSave, unpackSave} from '../systems/save.js';
 
 function gameForKilo() {
   const room = WORLD1_ROOMS['w1-kilo'];
@@ -79,4 +81,48 @@ test('World 1 family encounter honours a resonant alternative companion', () => 
   assert.deepEqual(g.secrets['w1-kilo'], ['family:family-echo'], 'the shared memory persists through the existing secret');
   assert.ok(run.hints.at(-1).includes('Chispín'), 'the final celebration names the chosen companion');
   assert.equal(interactCooperativeEncounter(g), false, 'completed encounter stays completed');
+});
+
+test('returning to a remembered room greets the companion who answered', () => {
+  const run = gameForKilo();
+  const {g} = run;
+  const values = new Map();
+  const storage = {getItem:k => values.get(k) || null, setItem:(k,v) => values.set(k,v)};
+  g.storage = storage;
+  const objective = cooperativeEncounterObjective(g);
+  g.player.x = objective.x - g.player.w / 2;
+  g.player._familyPresenceBeat = null;
+  g._assist = {heroId:'stitcho', t:120};
+  assert.equal(interactCooperativeEncounter(g), true);
+  g.player.evo = 2;
+  g._assist = {heroId:'chispin', t:120};
+  assert.equal(interactCooperativeEncounter(g), true);
+  assert.equal(g.world1.family.done, true);
+  assert.equal(readFamilyMemory(storage)?.partners?.['family-echo'], 'chispin', 'the answering companion is remembered, not only the light');
+
+  g.player._familyPresenceBeat = null;
+  enterWorld1(g);
+  assert.equal(g.world1.family.done, true);
+  assert.equal(g.world1.family.partner, 'chispin', 'returning re-reads who answered from the same memory');
+  const back = world1NextObjective(g);
+  assert.equal(back.label, 'La nota bajo la arena');
+  assert.match(back.action, /Chispín respondió contigo aquí/);
+  assert.equal(g.player._familyPresenceBeat?.heroId, 'kilo', 'returning carries the presence beat');
+
+  const legacy = gameForKilo();
+  const lg = legacy.g;
+  lg.storage = {getItem:k => k === FAMILY_MEMORY_KEY ? JSON.stringify({v:1, world:1, hero:'kilo', lights:['kilo']}) : null, setItem() {}};
+  lg.secrets = {'w1-kilo':['family:family-echo']};
+  enterWorld1(lg);
+  assert.equal(lg.world1.family.done, true);
+  assert.equal(lg.world1.family.partner, null, 'older memories without a recorded answer keep no invented name');
+  assert.match(world1NextObjective(lg).action, /ya brilla en la constelación/);
+});
+
+test('a completed family encounter survives the real save round trip', () => {
+  const {g} = gameForKilo();
+  g.secrets = {'w1-kilo':['family:family-echo', 'family:forged', 'w1-kilo-v2-trial-0']};
+  const round = unpackSave(packSave(g), 'kilo');
+  assert.deepEqual(round.secrets['w1-kilo'], ['family:family-echo', 'w1-kilo-v2-trial-0'],
+    'earned family memories persist through the save sanitizer; forged ones do not');
 });
