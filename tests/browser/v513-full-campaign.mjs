@@ -204,6 +204,9 @@ try{
     if(!node&&s.evo>=3&&i%15===0)await press('i');if(!node&&s.evo===4&&s.finisherCharge>=100)await press('p');
    }
    if(!station&&b?.phase==='warn'&&i%3===0&&(hero!=='cat'||b.attack===0))jump=true;
+   // Mirror case: hovering below an airborne echo needs real ascent (W),
+   // not another descent — otherwise she parks under the node forever.
+   if(hero==='cat'&&node&&!michiPassage&&(p.y+p.h/2)>node.y+65)jump=true;
    // Evo-4 Michi sustains lift, so she can orbit above an echo or the guardian
    // forever. Hold the real DOWN key (S) during an actual step, never a
    // side-channel simulation, until her body is level with the target.

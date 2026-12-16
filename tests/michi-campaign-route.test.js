@@ -17,7 +17,7 @@ test('Michi route follows authored lantern gates without skipping locked passage
  assert.equal(next('maze','gallery',4)?.id,'maze-court');
  assert.equal(next('court','gallery',4)?.id,'court-gallery');
  assert.equal(next('gallery','arena',5)?.id,'gallery-court');
- assert.equal(next('court','arena',5)?.id,'court-maze');
+ assert.equal(next('court','arena',5)?.id,'court-arena');
  assert.equal(next('arena','court',5)?.id,'arena-court');
  assert.equal(next('court','return',5,true,2),null);
  assert.equal(next('court','return',5,true,3)?.id,'court-maze');
@@ -30,6 +30,14 @@ test('Michi maze stone thresholds are passable before the fairy flight unlock',(
   assert.equal(wall[1]+wall[3],roomFloor);
   assert.ok(wall[3]<=130,'maze threshold must be jumpable as evo 2, not require evo 1/4 flight');
  }
+});
+test('Michi canopy floor is a one-way terrace, never a lateral wall at the maze entrance',()=>{
+ const canopy=room.plats.find(q=>q[0]===5800&&q[2]===2400);
+ assert.ok(canopy,'missing authored canopy terrace');
+ assert.equal(canopy[1],620);
+ assert.ok(canopy[3]<=24,'canopy terrace must not block the physical maze-to-arena route laterally');
+ const arena=room.plats.find(q=>q[0]===8200&&q[1]===1134);
+ assert.ok(arena&&arena[3]>24,'arena floor remains a solid authored floor');
 });
 test('every legal Michi entrance arrives at a named chapter floor',()=>{
  for(const arch of room.michiSanctuary.passages){
