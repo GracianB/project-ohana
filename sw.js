@@ -606,7 +606,7 @@ const PRECACHE_REVISIONS = {
   "worlds/michi-memory-tree.js": "d8630e5a5dc8ac85e90b7660adc0b50dd1c99666",
   "worlds/michi-moth-guardian.js": "ee4233f1fd4c9e685dd7a5ad4036baba2c06975b",
   "worlds/michi-living-architecture.js": "a9cf3b1457bd35b168d018af3c374297035e8f0d",
-  "systems/michi-sanctuary.js": "d7752ca109c51d597d54c0b9efb80c59c97ca6ba",
+  "systems/michi-sanctuary.js": "bd1f831fc1e64aac9049060a2e07eab138a26959",
   "worlds/michi-sanctuary-art.js": "4df82e489b8763c7d3080213e84c8f40e7f88269",
   "worlds/michi-living-backdrop.js": "f29e26f5d69c216b1d3d7bf5fd3860236a6fb930",
   "worlds/michi-living-terrain.js": "146ad3026a7ffcc33a6128ab4a725bab2eb3cf2a",

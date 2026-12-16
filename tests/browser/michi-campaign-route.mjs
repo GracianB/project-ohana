@@ -6,6 +6,13 @@ const zoneAt=(zones,x,floor)=>zones.find(z=>x>=z.x&&x<z.x+z.w&&(Number.isFinite(
 export function michiNextPassage(room,source,target,lit=0,sealed=false,echoes=0){
  const r=room?.michiSanctuary;
  if(!r||!source||!target||source===target)return null;
+ // Once all five faroles are lit, the authored court-arena trail is the
+ // shortest physical route to the guardian. Prefer it over the maze return
+ // edge, which otherwise creates a court → maze → court planning cycle.
+ if(target==='arena'){
+  const direct=r.passages.find(a=>a.id==='court-arena'&&source==='court'&&a.need<=lit);
+  if(direct)return direct;
+ }
  const q=[{zone:source,first:null}],visited=new Set();
  while(q.length){
   const node=q.shift();if(visited.has(node.zone))continue;visited.add(node.zone);
