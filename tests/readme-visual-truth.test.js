@@ -8,10 +8,16 @@ import {ROSTER} from '../characters/roster.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const readme=await readFile(path.join(root,'README.md'),'utf8');
 
-test('README official showcase does not reuse old raster portraits, sprites or backgrounds',()=>{
-  assert.doesNotMatch(readme, /<img[^>]+src=["'][^"']+\.(?:png|jpe?g|webp|gif)(?:["'?])/i);
+test('README showcase uses current official portraits, never old sprites or world backgrounds',()=>{
+  // Policy update (2026-12-16): the shipped gallery portraits and photobooth
+  // strips are current official art, so the showcase may embed them. Old
+  // sprite sheets and static world backgrounds stay banned — living scenes
+  // are drawn by Canvas, not reused raster backdrops.
+  assert.doesNotMatch(readme, /assets\/(?:sprites|worlds)\/[^\s)"]+\.(?:png|jpe?g|webp|gif)/i);
   assert.doesNotMatch(readme, /!\[[^\]]*\]\((?!assets\/og\/ohana-og\.jpg\))[^)]*\.(?:png|jpe?g|webp|gif)(?:\)|\?)/i);
-  assert.doesNotMatch(readme, /assets\/(?:portraits|worlds|sprites)\/[^\s)"]+\.(?:png|jpe?g|webp|gif)/i);
+  assert.match(readme,/assets\/portraits\/kilo\.jpg/);
+  assert.match(readme,/assets\/photobooth\/nacar\.webp/);
+  assert.match(readme,/assets\/photobooth\/ia\.webp/);
   assert.match(readme,/gallery\.html/);
   assert.match(readme,/Canvas 2D/);
 });
