@@ -1,0 +1,51 @@
+name: HOME · V823 reconciliation rehearsal
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/home-reconcile.mjs'
+      - 'tests/home-reconcile.test.mjs'
+      - '.github/workflows/home-reconciliation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-reconciliation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reconcile:
+    name: Compare both histories without merging or deploying
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test reconciliation tool
+        run: node --test tests/home-reconcile.test.mjs
+      - name: Obtain exact audited refs
+        env:
+          MAIN_SHA: 4865eb8760bd33e4a1e7049902a422d0f84ece0f
+          PREVIEW_SHA: 96055a777233372825b4debf0038ce17856da5cf
+        run: |
+          git fetch --no-tags origin refs/heads/main refs/heads/codex/nacar-pecio
+          git cat-file -e "${MAIN_SHA}^{commit}"
+          git cat-file -e "${PREVIEW_SHA}^{commit}"
+      - name: Rehearse pinned V802 and V823 histories
+        run: node tools/home-reconcile.mjs 4865eb8760bd33e4a1e7049902a422d0f84ece0f 96055a777233372825b4debf0038ce17856da5cf
+      - name: Upload precise conflict and blob evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-v823-reconciliation
+          path: test-results/home/reconciliation.json
+          if-no-files-found: warn
+          retention-days: 7
