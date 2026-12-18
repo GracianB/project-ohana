@@ -26,7 +26,7 @@ OHANA is an original, browser-playable 2D platform adventure. Explore character-
 
 The game is being built around its heroes: each one brings a different silhouette, personality, movement specialty, combat rhythm, abilities, and themed room. OHANA is an evolving project—not a claim that the full game or multiplayer is finished.
 
-> **The adventure is still growing.** Kilo's V1 design is closed at [`ohana-445` / `kilo-v1.0.0`](docs/KILO-V1.md), and Kilo's selection and Claro miniboss are finalized in phase 1 (`ohana-452`). The remaining heroes and rooms are being delivered against the shared [character-phase checklist](docs/CHARACTER-PHASES.md). Kilo's accepted design is a compatibility reference, not an invitation to rebalance or redesign the character.
+> **The adventure is still growing.** Kilo's historical V1 design reference is [`ohana-445` / `kilo-v1.0.0`](docs/KILO-V1.md), and phase 1 recorded the selection and Claro miniboss (`ohana-452`). The remaining heroes and rooms are being delivered against the shared [character-phase checklist](docs/CHARACTER-PHASES.md). Kilo's accepted design is a compatibility reference, not an invitation to rebalance or redesign the character.
 
 ## Step into the game
 
@@ -116,6 +116,8 @@ OHANA uses native JavaScript ES modules and Canvas 2D—no application bundler i
 | Kilo's locked V1 reference | [`docs/KILO-V1.md`](docs/KILO-V1.md) |
 
 ## Project status
+
+The current `ohana-802` baseline contains 12 heroes, 60 forms and ten campaign seals, plus an additional underwater chapter. See the [current verification baseline](docs/CONSOLIDATION-2026-12-08.md) for the distinction between historical acceptance, current CI and pending browser/device checks. The historic Kilo design remains a compatibility reference; later user-authorized work is recorded in PROGRESS.md.
 
 OHANA is under active development. Hero and room deliveries follow the same [phase checklist](docs/CHARACTER-PHASES.md), covering character identity, movement, combat, effects, presentation, room design, collection, minibosses, enemies, and verification. Closing Kilo's V1 scope does **not** mean the entire game's V1 or multiplayer is complete.
 
