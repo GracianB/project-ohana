@@ -30,7 +30,7 @@ The game is being built around its heroes: each one brings a different silhouett
 
 ## Step into the game
 
-The live hero art is rendered by the game's Canvas engine rather than shown through old sprite sheets or static portraits.
+The portraits below are the family's official gallery art. In the game itself, every hero is drawn live by the Canvas 2D engine.
 
 [**Open the interactive hero gallery**](https://gracianb.github.io/project-ohana/gallery.html) to inspect the current forms and animations.
 
@@ -44,23 +44,31 @@ The live hero art is rendered by the game's Canvas engine rather than shown thro
 - **A world that reacts.** Characters and effects are drawn with Canvas 2D; the game combines animation, combat feedback, interface, and scene presentation in the browser.
 - **Made for keyboard and touch.** Play with a keyboard or use the on-screen touch controls on a compatible mobile device.
 - **A story about belonging.** OHANA means family—and the heart of the adventure is making sure nobody is left behind.
+- **A world that remembers you.** Shared expedition routes, the companion who answered a family encounter, and each hero's own presence line are remembered when you return — rooms greet you by the name of who was there with you.
+- **Choose your companion.** Summon any hero with U and borrow their L: the right partner opens alternative routes and answers family encounters differently. No single duo is the universal key — every choice changes the path, none is mandatory.
 
 ## Meet the family
 
-| Hero | A hint of their play style |
-| :--- | :--- |
-| **Kilo** | Ukelele, rhythm, and a graceful glide |
-| **Stitcho** | Plasma, acrobatics, and wall-climbing |
-| **Chispín** | Electric speed and chained attacks |
-| **Michi** | A nimble, mischievous spirit with nine lives |
-| **Dragón** | Wings, fire, and aerial control |
-| **Dino** | Heavy hits, sturdy presence, and ground-shaking force |
-| **Frita** | Fast movement and a satisfying slide |
-| **Pizza** | Elastic bounces and fiery attacks |
-| **Yomi** | Protective lanterns and clever movement |
-| **Cuerno** | Light, momentum, and a swift dash through the air |
-| **Nácar** | Bioluminescent tides, currents, and stars |
-| **IA** | A curious mind built around the family's ideas |
+<table>
+<tr>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/kilo.jpg" width="220" alt="Kilo" /></a><br /><b>Kilo</b><br /><sub>Ukelele, rhythm, and a graceful glide</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/stitcho.jpg" width="220" alt="Stitcho" /></a><br /><b>Stitcho</b><br /><sub>Plasma, acrobatics, and wall-climbing</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/chispin.jpg" width="220" alt="Chispín" /></a><br /><b>Chispín</b><br /><sub>Electric speed and chained attacks</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/cat.jpg" width="220" alt="Michi" /></a><br /><b>Michi</b><br /><sub>A nimble, mischievous spirit with nine lives</sub></td>
+</tr>
+<tr>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/dragon.jpg" width="220" alt="Dragón" /></a><br /><b>Dragón</b><br /><sub>Wings, fire, and aerial control</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/dino.jpg" width="220" alt="Dino" /></a><br /><b>Dino</b><br /><sub>Heavy hits, sturdy presence, and ground-shaking force</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/frita.jpg" width="220" alt="Frita" /></a><br /><b>Frita</b><br /><sub>Fast movement and a satisfying slide</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/pizza.jpg" width="220" alt="Pizza" /></a><br /><b>Pizza</b><br /><sub>Elastic bounces and fiery attacks</sub></td>
+</tr>
+<tr>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/yomi.jpg" width="220" alt="Yomi" /></a><br /><b>Yomi</b><br /><sub>Protective lanterns and clever movement</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/portraits/cuerno.jpg" width="220" alt="Cuerno" /></a><br /><b>Cuerno</b><br /><sub>Light, momentum, and a swift dash through the air</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/photobooth/nacar.webp" width="220" alt="Nácar sprite strip" /></a><br /><b>Nácar</b><br /><sub>Bioluminescent tides, currents, and stars</sub></td>
+<td align="center"><a href="https://gracianb.github.io/project-ohana/gallery.html"><img src="assets/photobooth/ia.webp" width="220" alt="IA sprite strip" /></a><br /><b>IA</b><br /><sub>A curious mind built around the family's ideas</sub></td>
+</tr>
+</table>
 
 These are starting points, not a complete guide to every ability. Discover the current designs in the [live gallery](https://gracianb.github.io/project-ohana/gallery.html); choose a hero to inspect their forms and animations.
 
