@@ -42,9 +42,10 @@ import { sfx } from "../engine/audio.js";
 import { damageEnemy, healPlayer, addPlayerXp, addScore, addCombo } from "./mutations.js";
 import { MAX_RUNTIME_GHOSTS, MAX_RUNTIME_PROJECTILES, pushRuntime } from "./runtime.js";
 
-import { ABILITY_DEFS } from "./ability-catalog.js";
+import { ABILITY_DEFS, abilityDef } from "./ability-catalog.js";
+import { juiceSpecial, applySpecialEvolution, yomiLanternCast, nacarTideCast, nacarStarsCast } from "./hero-specials.js";
 import { MICHI_L_SHOTS, michiLaunchFrame, michiShotAnchors, michiShotPalette, drawMichiTailShot } from "./michi-tail-shots.js";
-export { ABILITY_DEFS };
+export { ABILITY_DEFS, abilityDef };
 
 
 const FLOW_KEYS = ["H", "J", "K", "L", "U", "I", "P"];
@@ -218,6 +219,10 @@ if(bondGain){try{persistUBonds(globalThis.localStorage,p.id,p.uBonds);}catch{}}
 if (index > 3) castEvolutionAttack(game,index);
 else if (index === 3) castSupreme(game, p, flow);
 else if (!cuernoKey) fn(game, p, evo);
+if (index < 3) {
+juiceSpecial(game, p, index);
+applySpecialEvolution(game, p, index, evo);
+}
 game.onHeroAbility?.(p,index);
 if (signatureLink) game._combatFlow = { ...game._combatFlow, signature: signatureLink.name };
 
@@ -1243,11 +1248,11 @@ boom(g,h.x,h.y,"#9de8e2",10,{star:true,up:1.6});
 g.shake=Math.min(18,(g.shake||0)+3);
 },
 tideguard(g,p,evo){
-CASTERS.purr(g,p,evo);
-boom(g,cx(p),cy(p),"#9de8e2",14,{star:true,up:2});
-g.nums?.add?.(cx(p),p.y-36,"MAREA","#b8f0dc",true);
+nacarTideCast(g,p,evo,{add,boom,hitEnemy,canHit,healPlayer,pw});
 },
-tidestars(g,p,evo){CASTERS.ninetails(g,p,evo);},
+tidestars(g,p,evo){
+nacarStarsCast(g,p,evo,{add,boom,canHit,pw});
+},
 ukulele(g, p, evo) {
 const h = hand(p);
 const n = evo >= 4 ? 3 : evo >= 2 ? 2 : 1;
@@ -1373,7 +1378,7 @@ boom(g, cx(p), p.y - 60, "#9cf", 10);
 
 yarn(g, p, evo) {
 const h = hand(p);
-add({ kind: "yarn", x: h.x, y: h.y, vx: (12 + evo) * p.facing, vy: 0, out: true, life: 42, hitA: new Set(), hitB: new Set(), r: 10 + evo, dmg: (15 + evo * 2) * pw(p), rot: 0 });
+add({ kind: "yarn", x: h.x, y: h.y, vx: (12 + evo) * p.facing, vy: 0, out: true, life: 42 + evo * 3, hitA: new Set(), hitB: new Set(), r: 10 + evo, dmg: (15 + evo * 2) * pw(p), rot: 0, pierce: evo >= 3 });
 },
 purr(g, p, evo) {
 const R = 320 + evo * 70;
@@ -1584,18 +1589,30 @@ boom(g, x, y, "#ffb347", 22, {
 // compatibilidad con partidas guardadas, red y dúos; el diseño es nuevo.
 // J · Ping curioso: una pregunta que vuela, ANALIZA al enemigo y rebota a otro.
 ofuda(g, p, evo) {
+if (p.id === "yomi") {
+  yomiLanternCast("ofuda", g, p, evo, { add, boom, hand, pw });
+  return;
+}
 const h = hand(p), face = p.facing || 1;
-const scan = p.id === "ia";
 add({
-  kind: "ofuda", x: h.x, y: h.y, vx: ((scan ? 13 : 10) + evo) * face, vy: scan ? 0 : 0,
-  life: scan ? 48 : 70, max: scan ? 48 : 70, hops: scan ? Math.max(1, YOMI_PING_HOPS[clamp(evo, 0, 4) | 0] - 1) : YOMI_PING_HOPS[clamp(evo, 0, 4) | 0], hit: new Set(), trail: [],
-  target: null, dmg: ((scan ? 16 : 18) + evo * 3) * pw(p), scan,
+  kind: "ofuda", x: h.x, y: h.y, vx: (13 + evo) * face, vy: 0,
+  life: 48, max: 48, hops: Math.max(1, YOMI_PING_HOPS[clamp(evo, 0, 4) | 0] - 1), hit: new Set(), trail: [],
+  target: null, dmg: (16 + evo * 3) * pw(p), scan: true,
 });
-boom(g, h.x, h.y, scan ? "#7ef7e4" : "#ffcb91", 6);
+boom(g, h.x, h.y, "#7ef7e4", 6);
 },
 // K · Escáner: un barrido de radar que analiza a todos en su radio y borra
 // los proyectiles enemigos que toca (cortafuegos). L consume lo analizado.
 sleeve(g, p, evo) {
+if (p.id === "yomi") {
+  yomiLanternCast("sleeve", g, p, evo, { add, boom, healPlayer, pw });
+  const f = FX[FX.length - 1];
+  if (f?.kind === "sleeve") {
+    f.R = YOMI_SCAN_RADIUS[clamp(evo, 0, 4) | 0];
+    yomiScanStep(g, f, p);
+  }
+  return;
+}
 const R = YOMI_SCAN_RADIUS[clamp(evo, 0, 4) | 0];
 const f = add({ kind:"sleeve", life:30, max:30, evo, face:p.facing||1, x:cx(p), y:cy(p), R, r:0,
   hit:new Set(), erased:0, targets:0, dmg:(16 + evo * 4) * pw(p) });
@@ -1606,6 +1623,10 @@ g.nums?.add(cx(p),p.y-48,"ESCANEO","#bff9ea",true);
 // L · Síntesis: Yomi junta lo aprendido en un prisma y responde con un haz.
 // Cada enemigo analizado recibe daño crítico, pierde la marca y cura a Yomi.
 maw(g, p, evo) {
+if (p.id === "yomi") {
+  yomiLanternCast("maw", g, p, evo, { add, pw });
+  return;
+}
 add({ kind: "maw", life: 22, max: 22, evo, face: p.facing || 1, hit: new Set(),
   len: 300 + evo * 35, half: 20 + evo * 3, dmg: (30 + evo * 6) * pw(p), learned: 0 });
 g.flash = Math.max(g.flash || 0, 6);
@@ -2111,6 +2132,7 @@ for (const e of g.enemies) {
   set.add(e);
   hitEnemy(g, e, f.dmg, { kx: Math.sign(f.vx || 1) * 7, ky: -3, stun: 18, color: "#ff8ad4" });
   michiYomiImpact(cx(e), cy(e), "¡ZARPA LUNAR!", "#ff8ad4");
+  if (f.pierce) { f.pierce = false; continue; }
 }
 return f.life > 0;
 },
@@ -2439,19 +2461,19 @@ f.x += f.vx; f.y += f.vy;
 for (const e of g.enemies) {
   if (!canHit(e) || f.hit.has(e) || !circleHit(f.x, f.y, 13, e)) continue;
   f.hit.add(e);
-  hitEnemy(g, e, f.dmg, { kx: (Math.sign(f.vx) || 1) * 2, ky: -1.5, stun: 12, color: "#4ff0c8" });
+  hitEnemy(g, e, f.dmg, { kx: (Math.sign(f.vx) || 1) * 2, ky: -1.5, stun: 12, color: f.lantern ? "#ffcb91" : "#4ff0c8" });
   e._yomiMarkUntil = Math.max(Number(e._yomiMarkUntil) || 0, (Number(g.t) || 0) + YOMI_MARK_FRAMES);
-  michiYomiImpact(cx(e), cy(e) - 6, "¿?", "#4ff0c8");
+  michiYomiImpact(cx(e), cy(e) - 6, f.lantern ? "OFUDA" : "¿?", f.lantern ? "#ffcb91" : "#4ff0c8");
   if (f.hops > 0) {
     f.target = nearestEnemy(g, cx(e), cy(e), YOMI_PING_RANGE, f.hit);
-    if (f.target) { f.hops--; f.life = Math.max(f.life, 36); boom(g, f.x, f.y, "#ff7f6e", 4); break; }
+    if (f.target) { f.hops--; f.life = Math.max(f.life, 36); boom(g, f.x, f.y, f.lantern ? "#ffd279" : "#ff7f6e", 4); break; }
   }
-  boom(g, f.x, f.y, "#4ff0c8", 8, { star: true });
+  boom(g, f.x, f.y, f.lantern ? "#ffcb91" : "#4ff0c8", 8, { star: true });
   return false;
 }
 if (!f.target) {
   const outside = f.x < 0 || f.x > (g.worldW || 1600) || f.y > (g.worldH || 900) || f.y < -200;
-  if (solidAt(g, f.x, f.y) || outside) { boom(g, f.x, f.y, "#4ff0c8", 4); return false; }
+  if (solidAt(g, f.x, f.y) || outside) { boom(g, f.x, f.y, f.lantern ? "#ffcb91" : "#4ff0c8", 4); return false; }
 }
 return f.life > 0;
 },
@@ -2473,14 +2495,49 @@ if (f.life === strikeFrame) {
     if (dx < -16 || dx > f.len || Math.abs(dy) > f.half + e.h * .5) continue;
     f.hit.add(e);
     const marked=(Number(e._yomiMarkUntil)||0)>(Number(g.t)||0);
-    const landed=hitEnemy(g, e, f.dmg * (marked ? 1.7 : 1), { kx: f.face * 7, ky: -2, stun: marked ? 36 : 18, color: "#4ff0c8", crit:marked });
+    const landed=hitEnemy(g, e, f.dmg * (marked ? 1.7 : 1), { kx: f.face * 7, ky: -2, stun: marked ? 36 : 18, color: f.lantern ? "#ffb35c" : "#4ff0c8", crit:marked });
     if (marked && landed) { e._yomiMarkUntil = 0; f.learned++; }
   }
   if (f.learned) {
     healPlayer(p, (2 + f.evo) * f.learned);
-    g.nums?.add(cx(p), p.y - 40, "APRENDIDO +" + f.learned, "#bff9ea", true);
+    g.nums?.add(cx(p), p.y - 40, "APRENDIDO +" + f.learned, f.lantern ? "#ffe6b5" : "#bff9ea", true);
   }
-  boom(g, f.x0 + f.face * 30, f.y0, "#4ff0c8", 10, { star: true });
+  boom(g, f.x0 + f.face * 30, f.y0, f.lantern ? "#ffb35c" : "#4ff0c8", 10, { star: true });
+}
+return f.life > 0;
+},
+tideguard(g, f, p) {
+f.life--;
+if (p) { f.x = cx(p); f.y = cy(p); }
+const u = 1 - f.life / (f.max || 54);
+const rad = Math.min(f.R, 28 + u * f.R);
+if (f.life % 12 === 0) {
+  for (const e of g.enemies || []) {
+    if (!canHit(e) || f.hit.has(e)) continue;
+    if (Math.hypot(cx(e) - f.x, cy(e) - f.y) > rad) continue;
+    f.hit.add(e);
+    hitEnemy(g, e, f.dmg * 0.45, { kx: 0, ky: -1, stun: 16, color: "#b8f0dc", hitstop: 0 });
+    if (!e.boss) e.vx *= 0.4;
+  }
+}
+return f.life > 0;
+},
+tidestar(g, f) {
+if (f.delay > 0) { f.delay--; return true; }
+f.life--;
+if (f.target && canHit(f.target)) {
+  const dx = cx(f.target) - f.x, dy = cy(f.target) - f.y, d = Math.hypot(dx, dy) || 1;
+  f.vx += (dx / d) * 0.38;
+  f.vy += (dy / d) * 0.38;
+  const sp = Math.hypot(f.vx, f.vy), max = 9.5;
+  if (sp > max) { f.vx *= max / sp; f.vy *= max / sp; }
+}
+f.x += f.vx; f.y += f.vy;
+for (const e of g.enemies || []) {
+  if (!canHit(e) || !circleHit(f.x, f.y, 11, e)) continue;
+  hitEnemy(g, e, f.dmg, { kx: Math.sign(f.vx) * 5, ky: -3, stun: 14, color: f.color });
+  boom(g, f.x, f.y, f.color, 7, { star: true });
+  return false;
 }
 return f.life > 0;
 },
@@ -2499,9 +2556,9 @@ function yomiScanStep(g, f, p) {
     if (!canHit(e) || f.hit.has(e) || !circleHit(f.x, f.y, f.r, e)) continue;
     f.hit.add(e); f.targets++;
     const dir = Math.sign(cx(e) - f.x) || 1;
-    hitEnemy(g, e, f.dmg * (e.boss ? .75 : 1), { kx: dir * 3, ky: -2, stun: 24, color: "#4ff0c8", parts: 6, hitstop: 0 });
+    hitEnemy(g, e, f.dmg * (e.boss ? .75 : 1), { kx: dir * 3, ky: -2, stun: 24, color: f.lantern ? "#ffd279" : "#4ff0c8", parts: 6, hitstop: 0 });
     e._yomiMarkUntil = Math.max(Number(e._yomiMarkUntil) || 0, (Number(g.t) || 0) + YOMI_MARK_FRAMES);
-    michiYomiImpact(cx(e), cy(e) - 8, "ANALIZADO", "#4ff0c8");
+    michiYomiImpact(cx(e), cy(e) - 8, f.lantern ? "LUZ" : "ANALIZADO", f.lantern ? "#ffd279" : "#4ff0c8");
   }
   // Cortafuegos: hostile shots touched by the ring are deleted.
   for (const pr of g.projectiles || []) {
@@ -4009,6 +4066,20 @@ ctx.rotate(f.rot);
 drawSlice(ctx, 1);
 },
 ofuda(ctx, f, cam, t) {
+if (f.lantern) {
+  const x=f.x-cam.x,y=f.y-cam.y;
+  ctx.save();
+  for(let i=0;i<f.trail.length;i+=2){
+    const k=i/f.trail.length;ctx.globalAlpha=.18+.5*k;ctx.fillStyle=(i/2)%2?"#ffd279":"#ffcb91";
+    ctx.fillRect(f.trail[i]-cam.x-2,f.trail[i+1]-cam.y-3,4,6);
+  }
+  ctx.globalAlpha=1;ctx.translate(x,y);ctx.rotate(Math.sin((t||0)*.2)*.2);
+  ctx.fillStyle="#fff5d8";ctx.strokeStyle="#bd704a";ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(-6,-9);ctx.lineTo(6,-9);ctx.lineTo(6,9);ctx.lineTo(-6,9);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle="#bd704a";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-3,-4);ctx.lineTo(1,-5);ctx.lineTo(-1,1);ctx.lineTo(3,1);ctx.lineTo(0,6);ctx.stroke();
+  ctx.restore();
+  return;
+}
 // J · Ping: a dark data bubble with a coral "?" and a mint pixel trail.
 const x=f.x-cam.x,y=f.y-cam.y;
 ctx.save();
@@ -4029,6 +4100,17 @@ for(let i=0;i<2;i++){const a=(t||0)*.18+i*Math.PI;ctx.globalAlpha=.8;yomiRune(ct
 ctx.restore();
 },
 sleeve(ctx, f, cam, t, g, p) {
+if (f.lantern) {
+  const x=f.x-cam.x,y=f.y-cam.y,k=Math.max(0,Math.min(1,1-f.life/f.max)),r=f.r||0;
+  ctx.save();
+  ctx.globalAlpha=.10*(1-k);ctx.fillStyle="#ffd279";ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+  ctx.globalAlpha=.85*(1-k*.6);ctx.strokeStyle="#ffe6b5";ctx.lineWidth=3.2;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();
+  ctx.globalAlpha=.4*(1-k);ctx.strokeStyle="#ffb35c";ctx.lineWidth=1.4;
+  for(const q of [.4,.7]){ctx.beginPath();ctx.arc(x,y,r*q,0,TAU);ctx.stroke();}
+  ctx.restore();
+  drawYomiMarks(ctx,cam,t,g);
+  return;
+}
 // K · Escáner: one readable radar ring + sweeping beam. The ring IS the hit front.
 const x=f.x-cam.x,y=f.y-cam.y,k=Math.max(0,Math.min(1,1-f.life/f.max)),r=f.r||0;
 ctx.save();
@@ -4042,25 +4124,26 @@ ctx.restore();
 drawYomiMarks(ctx,cam,t,g);
 },
 maw(ctx, f, cam, t, g, p) {
-// L · Síntesis: the exact beam rectangle is outlined while charging, then fires.
+// L · Síntesis / Juicio del farol: the exact beam rectangle is outlined while charging, then fires.
 if (!p) return;
 const face=f.face||1,strike=Math.ceil(f.max*.55),charging=f.life>strike;
 const x0=(charging?cx(p):f.x0)-cam.x,y0=(charging?p.y+p.h*.42:f.y0)-cam.y;
 const k=charging?1-(f.life-strike)/(f.max-strike):f.life/strike;
+const beam=f.lantern?"#ffb35c":"#4ff0c8", core=f.lantern?"#fff4d0":"#eafffa", spark=f.lantern?"#ffd279":"#ff7f6e";
 ctx.save();ctx.translate(x0,y0);ctx.scale(face,1);
 if(charging){
-  ctx.globalAlpha=.18+.3*k;ctx.strokeStyle="#4ff0c8";ctx.lineWidth=1.5;ctx.setLineDash?.([6,6]);
+  ctx.globalAlpha=.18+.3*k;ctx.strokeStyle=beam;ctx.lineWidth=1.5;ctx.setLineDash?.([6,6]);
   ctx.strokeRect(0,-f.half,f.len,f.half*2);ctx.setLineDash?.([]);
-  for(let i=0;i<6;i++){const a=i*TAU/6+(t||0)*.12,r=34*(1-k)+6;ctx.globalAlpha=.7;ctx.fillStyle=i%2?"#ff7f6e":"#4ff0c8";ctx.fillRect(18+Math.cos(a)*r-2,Math.sin(a)*r-2,4,4);}
+  for(let i=0;i<6;i++){const a=i*TAU/6+(t||0)*.12,r=34*(1-k)+6;ctx.globalAlpha=.7;ctx.fillStyle=i%2?spark:beam;ctx.fillRect(18+Math.cos(a)*r-2,Math.sin(a)*r-2,4,4);}
   // magic: a vertical rune circle compiles at the muzzle
   ctx.globalAlpha=.3+.5*k;ctx.strokeStyle="#ffd56b";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(16,0,8,f.half+6,0,0,TAU);ctx.stroke();
   for(let i=0;i<4;i++)yomiRune(ctx,16,-f.half+i*(f.half*2/3),.55,i,"#ffd56b");
 } else {
   const w=f.half*(.55+.45*k);
-  ctx.globalAlpha=.3*k;ctx.fillStyle="#4ff0c8";ctx.fillRect(0,-f.half,f.len,f.half*2);
+  ctx.globalAlpha=.3*k;ctx.fillStyle=beam;ctx.fillRect(0,-f.half,f.len,f.half*2);
   ctx.globalAlpha=.85*k;ctx.fillRect(0,-w*.6,f.len,w*1.2);
-  ctx.globalAlpha=k;ctx.fillStyle="#eafffa";ctx.fillRect(0,-w*.18,f.len,w*.36);
-  ctx.globalAlpha=.8*k;ctx.fillStyle="#ff7f6e";
+  ctx.globalAlpha=k;ctx.fillStyle=core;ctx.fillRect(0,-w*.18,f.len,w*.36);
+  ctx.globalAlpha=.8*k;ctx.fillStyle=spark;
   for(let i=0;i<7;i++){const xx=(i*53+(t||0)*9)%f.len;ctx.fillRect(xx,(i%2?-1:1)*w*.7-2,5,4);}
   ctx.globalAlpha=.7*k;for(let i=0;i<4;i++)yomiRune(ctx,(i*79+(t||0)*6)%f.len,0,.7,i,"#0d1430");
 }
@@ -4144,6 +4227,45 @@ if (snap > 0.65) {
     ctx.stroke();
   }
 }
+ctx.restore();
+},
+tideguard(ctx, f, cam, t, g, p) {
+const x = (p ? cx(p) : f.x) - cam.x, y = (p ? cy(p) : f.y) - cam.y;
+const u = 1 - f.life / (f.max || 54);
+const rad = Math.min(f.R, 28 + u * f.R);
+ctx.save();
+ctx.globalAlpha = 0.18 * (1 - u * 0.4);
+ctx.fillStyle = "#9de8e2";
+ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
+ctx.globalAlpha = 0.8 * (1 - u * 0.3);
+ctx.strokeStyle = "#b8f0dc"; ctx.lineWidth = 3;
+ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.stroke();
+ctx.strokeStyle = "#d6c2ee"; ctx.lineWidth = 1.4;
+ctx.beginPath(); ctx.arc(x, y, rad * 0.62, 0, TAU); ctx.stroke();
+if (!g?.reduceMotion) {
+  for (let i = 0; i < 6; i++) {
+    const a = i * TAU / 6 + (t || 0) * 0.04;
+    ctx.fillStyle = i % 2 ? "#f6cfaa" : "#b8f0dc";
+    ctx.beginPath(); ctx.arc(x + Math.cos(a) * rad, y + Math.sin(a) * rad * 0.7, 2.4, 0, TAU); ctx.fill();
+  }
+}
+ctx.restore();
+},
+tidestar(ctx, f, cam, t) {
+if (f.delay > 0) return;
+const x = f.x - cam.x, y = f.y - cam.y;
+ctx.save();
+ctx.translate(x, y);
+ctx.rotate((t || 0) * 0.08);
+ctx.fillStyle = f.color || "#f6cfaa";
+ctx.strokeStyle = "#593d65";
+ctx.lineWidth = 1.2;
+ctx.beginPath();
+for (let i = 0; i < 10; i++) {
+  const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4.2 : 9;
+  ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+}
+ctx.closePath(); ctx.fill(); ctx.stroke();
 ctx.restore();
 },
 };

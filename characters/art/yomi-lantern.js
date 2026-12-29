@@ -332,6 +332,10 @@ function draw(ctx,pose,R){
   line(ctx,"#35233c",3.2);ctx.stroke();
   ctx.save();ctx.globalAlpha=.13+.07*pulse;
   ellipse(ctx,0,-h*.41,w*.69,h*.30,glow);ctx.restore();
+  ctx.save();ctx.globalAlpha=.22;line(ctx,"#fff6de",1.1);
+  for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*w*.18,-h+14);ctx.quadraticCurveTo(i*w*.22,-h*.5,i*w*.16,-16);ctx.stroke();}
+  ctx.restore();
+  ctx.save();ctx.globalAlpha=.35;ellipse(ctx,-w*.22,-h*.58,w*.16,h*.12,"#fff8e4");ctx.restore();
   line(ctx,trim,1.45);
   for(const i of [-1,1]){
     ctx.beginPath();ctx.moveTo(i*w*.57,-h+11);

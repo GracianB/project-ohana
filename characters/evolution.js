@@ -66,7 +66,7 @@ dragon:  Object.freeze({ motif: "flame",    silhouette: "wing",     span: 1.16, 
 dino:    Object.freeze({ motif: "crystal",  silhouette: "back",     span: 1.10, spin: 0.08, nodes: 8, accent: "#b8ef6b", profile: "crystal-spine" }),
 frita:   Object.freeze({ motif: "fries",    silhouette: "crest",    span: 1.04, spin: -0.20, nodes: 8, accent: "#fff1b3", profile: "crisp-crest" }),
 pizza:   Object.freeze({ motif: "crust",    silhouette: "ring",     span: 1.10, spin: 0.10, nodes: 7, accent: "#ffd84a", profile: "volcanic-ring" }),
-yomi:    Object.freeze({ motif: "signal",   silhouette: "none",     span: 1.04, spin: 0.00, nodes: 6, accent: "#4ff0c8", profile: "neural-constellation" }), ia:Object.freeze({ motif: "circuit",   silhouette: "none",     span: 1.04, spin: 0.00, nodes: 6, accent: "#4ff0c8", profile: "neural-constellation" }),
+yomi:    Object.freeze({ motif: "signal",   silhouette: "none",     span: 1.04, spin: 0.00, nodes: 6, accent: "#ffd279", profile: "lantern-halo" }), ia:Object.freeze({ motif: "circuit",   silhouette: "none",     span: 1.04, spin: 0.00, nodes: 6, accent: "#7ef7e4", profile: "neural-constellation" }),
 cuerno:  Object.freeze({ motif: "aurora",   silhouette: "antler",     span: 1.12, spin: 0.18, nodes: 8, accent: "#f2c1ff", profile: "aurora-mane" }),
 });
 export const EVOLUTION_CINEMA_PROFILES = Object.freeze({

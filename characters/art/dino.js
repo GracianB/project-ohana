@@ -1285,6 +1285,13 @@ function drawHead(ctx, R, pose, o) {
 
   R.ellipse(ctx, hw * 0.8, -hh * 0.45, 1.8, 1.3, R.INK, { line: false, shade: false, rot: -0.3 });
   R.blush(ctx, hw * 0.3, -hh * 0.02, hh * 0.18 * T.blush[f], "#ff6a7a");
+  ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.ellipse(-hw * 0.15, -hh * 0.55, hw * 0.22, hh * 0.1, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  if (f >= 2) {
+    ctx.strokeStyle = PAL[f].plate; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-hw * 0.1, -hh * 0.2); ctx.lineTo(hw * 0.15, -hh * 0.05); ctx.stroke();
+  }
   void dark;
 
   const mx = hw * 1.1, my = hh * 0.25;

@@ -146,7 +146,7 @@ export const ALL_ROSTER = [
     id: "yomi", name: "Yomi", role: "guardiana", tag: "Faroles · ofudas · guardiana de la familia",
     color: "#4ff0c8",
     speed: 4.4, jumpPower: 12.0, maxJumps: 2, health: 84, w: 26, h: 36,
-    // Internal ids kept for saves, net and duets: ofuda=J Ping, sleeve=K Escáner, maw=L Síntesis.
+    // Internal ids kept for saves, net and duets. Yomi casts lantern ofuda/bell/judgement; IA keeps ping/scan/synthesis.
     abilities: ["ofuda", "sleeve", "maw"],
     passive: { id: "hollow", name: "Salto recalculado", desc: "Cae más rápido para recolocarse. En el aire, pulsa salto para un microteletransporte de datos con un instante de invulnerabilidad." },
     evoNames: ["Yomi · Lumbre", "Yomi", "Yomi · Guardiana", "Yomi · Custodia Lunar", "Yomi · Farol del Hogar"],

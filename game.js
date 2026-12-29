@@ -131,7 +131,7 @@ import { getLook, paintFit, PAINT_WORLD } from "./characters/look.js";
 import { clearRank, formatClear, rememberBest } from "./systems/save.js";
 import { earnKiloPetal } from "./systems/kilo-rhythm.js";
 import {POWER_LEVELS,extraAbility,powerAbility} from "./systems/evolution-attacks.js";
-import { ABILITY_DEFS, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy } from "./systems/abilities.js";
+import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy } from "./systems/abilities.js";
 import { showSystemMessage, showRoomMessage, showErrorMessage, showObjectiveMessage, showCombatMessage, showBossMessage, showEvolutionMessage, dismissNotifications, setPersistentObjective, clearPersistentObjective, messageManager } from "./systems/notify.js";
 import { ParticleSystem } from "./engine/particles.js";
 import { sfx, heroContactSound, guardianCombatSound, relicMemoryPhrase, relicUkulele, setMuted as setAudioMuted } from "./engine/audio.js";
@@ -158,7 +158,7 @@ import { DeathFx } from "./systems/death-fx.js";
 import { Rain } from "./systems/rain.js";
 import { Surprises } from "./systems/surprises.js";
 import { Festival } from "./systems/v1002-festival.js";
-import { createBossNido, updateBossNido } from "./systems/boss-nido.js";
+import { createBossNido, updateBossNido, syncNestPhase } from "./systems/boss-nido.js";
 import { isAirFoe, applyElite, makeFoe } from "./engine/foes.js";
 import { sense, think } from "./engine/foe-brain.js";
 import { directEnemyEncounter, enemyCanCommit, enemySteering, enemyDirectorSnapshot } from "./systems/enemy-director.js";
@@ -1389,6 +1389,7 @@ e.vx = shieldBlock ? 0 : face * (e.boss ? 3 : 8) * push;
 e.vy = shieldBlock ? e.vy : Math.min(e.vy || 0, -2.2 * Math.abs(push));
 e.stun = Math.max(e.stun || 0, shieldBlock ? 3 : 10);
 e.flash = crit ? 18 : 14;
+e._impactFrame = reduceMotion ? 0 : Math.max(2, meleeKit(p.id, evo).hitstop || 2);
 e.invuln = Math.max(e.invuln || 0, shieldBlock ? 4 : 8);
 e._hitT = crit ? 16 : 12;
 e._hitMax = e._hitT;
@@ -2439,6 +2440,7 @@ if (!e.boss && e.hp <= 0 && posed && !molts) {
   continue;
 }
 if (e.flash > 0) e.flash--;
+if (e._impactFrame > 0) e._impactFrame--;
 if (e._hitT > 0) e._hitT--;
 if (e.stun > 0) {
   e.stun--;
@@ -3688,7 +3690,7 @@ slots.push({ id: "supreme", need: 0, supreme: true, index:3 });
 bar.innerHTML = slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
-  : slot.index>3?extraAbility(game.player.id,slot.index):ABILITY_DEFS[slot.id];
+  : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id);
 if (!d) return "";
 const locked = evo < slot.need;
 const visibleName = locked ? "Forma " + (slot.need + 1) : d.name;
@@ -3962,6 +3964,7 @@ if (game.hitstop > 0) {
 game.hitstop--;
 if (game.shake > 0) game.shake *= 0.92;
 if (game.flash > 0) game.flash--;
+if (game.boss && !game.boss._fusionBoss) syncNestPhase(game.boss, game, { reduceMotion: game.reduceMotion || reduceMotion, beep, showBossMessage });
 return;
 }
 if (!game.won) game.clearTicks = (game.clearTicks || 0) + 1;

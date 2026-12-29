@@ -58,7 +58,8 @@ export function drawEnemy(ctx, e, cam, t, {reduceMotion=false}={}) {
     );
   }
   // Hit feedback: flash blanco fuerte, luego rojo
-  if (e.flash > 12) ctx.filter = reduceMotion ? "brightness(1.1)" : "brightness(1.4)";
+  if ((e._impactFrame || 0) > 0 && !reduceMotion) ctx.filter = "brightness(2.1) saturate(0.2)";
+  else if (e.flash > 12) ctx.filter = reduceMotion ? "brightness(1.1)" : "brightness(1.4)";
   else if (e.invuln > 0 && !e.boss && (e.invuln % 8) < 4) ctx.filter = "brightness(1.45)";
   if (e.alertPing > 0 && !e.boss) {
     ctx.fillStyle = "#ffe66a";
@@ -113,6 +114,15 @@ export function drawEnemy(ctx, e, cam, t, {reduceMotion=false}={}) {
     ctx.ellipse(0, 0, e.w * 0.46, e.h * 0.58, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
+  }
+  if ((e._impactFrame || 0) > 0 && !e.boss) {
+    ctx.save();
+    ctx.globalAlpha = reduceMotion ? 0.25 : 0.55;
+    ctx.fillStyle = "#fff8e0";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, e.w * 0.42, e.h * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   if (hitK > 0.001 && !e.boss) {
     const dir = e._hitDir || (e.vx >= 0 ? 1 : -1);
