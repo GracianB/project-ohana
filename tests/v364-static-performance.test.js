@@ -89,7 +89,7 @@ test("V364 leaves dynamic backends untouched and never caches external origins",
 test("static distribution links to the reactivated lobby without caching its backend", () => {
   assert.ok(currentVersion && Number(currentVersion.slice(6)) >= 364);
   assert.ok([...home.matchAll(/ohana-\d+/g)].every(x => x[0] === currentVersion));
-  assert.match(home, /<a id="btn-coop"[^>]+href="https:\/\/project-ohana-multiplayer\.netlify\.app\/multiplayer"/);
+  assert.match(home, /<a id="btn-coop"[^>]+href="https:\/\/gracianb\.github\.io\/project-ohana-multiplayer\/multiplayer"/);
   assert.doesNotMatch(home, /id="btn-coop"[^>]+(?:disabled|hidden)/);
   assert.match(sw, /const isScript = url\.pathname\.endsWith\("\.js"\)/);
   const precachedScripts = [...sw.matchAll(/"\.\/[^"]+\.js\?v=" \+ VERSION/g)];

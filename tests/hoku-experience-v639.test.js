@@ -27,7 +27,7 @@ test('gamepad moves and confirms on an edge, never repeatedly while held',()=>{
 });
 test('multiplayer mode links go to the configured live lobby with explicit intents',()=>{
  assert.deepEqual(ATLAS_MODES.map(m=>new URL(m.href).searchParams.get('mode')),['adventure','versus']);
- assert.ok(ATLAS_MODES.every(m=>new URL(m.href).hostname==='project-ohana-multiplayer.netlify.app'));
+ assert.ok(ATLAS_MODES.every(m=>new URL(m.href).hostname==='gracianb.github.io'&&new URL(m.href).pathname==='/project-ohana-multiplayer/multiplayer'));
 });
 test('Kilo hover notes follow deliberate steering from the second form; ground notes keep bouncing',()=>{
  for(let evo=1;evo<=4;evo++){
