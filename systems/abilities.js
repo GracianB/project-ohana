@@ -1229,8 +1229,24 @@ ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1, width * 0.4); ctx.stroke()
 }
 
 const CASTERS = {
-bubble(g,p,evo){CASTERS.plasma(g,p,evo);},
-tideguard(g,p,evo){CASTERS.purr(g,p,evo);},
+bubble(g,p,evo){
+const h=hand(p),face=p.facing||1,n=1+(evo>=2?1:0)+(evo>=4?1:0);
+for(let i=0;i<n;i++){
+  const k=i-(n-1)/2;
+  pushRuntime(g.projectiles,{
+    x:h.x,y:h.y+k*6,vx:face*(8.2+evo*0.4),vy:-1.8+k*0.7,
+    w:16+evo,h:16+evo,life:46+evo*4,dmg:(14+evo*3)*pw(p),
+    color:i%2?"#d6c2ee":"#b8f0dc",shape:"foam",owner:"player",trail:true,pierce:evo>=3?1:0
+  },MAX_RUNTIME_PROJECTILES);
+}
+boom(g,h.x,h.y,"#9de8e2",10,{star:true,up:1.6});
+g.shake=Math.min(18,(g.shake||0)+3);
+},
+tideguard(g,p,evo){
+CASTERS.purr(g,p,evo);
+boom(g,cx(p),cy(p),"#9de8e2",14,{star:true,up:2});
+g.nums?.add?.(cx(p),p.y-36,"MAREA","#b8f0dc",true);
+},
 tidestars(g,p,evo){CASTERS.ninetails(g,p,evo);},
 ukulele(g, p, evo) {
 const h = hand(p);
@@ -1569,12 +1585,13 @@ boom(g, x, y, "#ffb347", 22, {
 // J · Ping curioso: una pregunta que vuela, ANALIZA al enemigo y rebota a otro.
 ofuda(g, p, evo) {
 const h = hand(p), face = p.facing || 1;
+const scan = p.id === "ia";
 add({
-  kind: "ofuda", x: h.x, y: h.y, vx: (10 + evo) * face, vy: 0,
-  life: 70, max: 70, hops: YOMI_PING_HOPS[clamp(evo, 0, 4) | 0], hit: new Set(), trail: [],
-  target: null, dmg: (18 + evo * 3) * pw(p),
+  kind: "ofuda", x: h.x, y: h.y, vx: ((scan ? 13 : 10) + evo) * face, vy: scan ? 0 : 0,
+  life: scan ? 48 : 70, max: scan ? 48 : 70, hops: scan ? Math.max(1, YOMI_PING_HOPS[clamp(evo, 0, 4) | 0] - 1) : YOMI_PING_HOPS[clamp(evo, 0, 4) | 0], hit: new Set(), trail: [],
+  target: null, dmg: ((scan ? 16 : 18) + evo * 3) * pw(p), scan,
 });
-boom(g, h.x, h.y, "#4ff0c8", 6);
+boom(g, h.x, h.y, scan ? "#7ef7e4" : "#ffcb91", 6);
 },
 // K · Escáner: un barrido de radar que analiza a todos en su radio y borra
 // los proyectiles enemigos que toca (cortafuegos). L consume lo analizado.
@@ -4287,6 +4304,14 @@ ctx.stroke();
 ctx.strokeStyle = "#fff";
 ctx.lineWidth = 1;
 ctx.stroke();
+} else if (shape === "foam") {
+ctx.fillStyle = pr.color || "#b8f0dc";
+ctx.beginPath(); ctx.arc(0, 0, Math.max(w, h) * 0.55, 0, TAU); ctx.fill();
+ctx.fillStyle = "#ffffff";
+ctx.beginPath(); ctx.arc(-w * 0.12, -h * 0.14, Math.max(2, w * 0.16), 0, TAU); ctx.fill();
+ctx.strokeStyle = "#7ec8c4";
+ctx.lineWidth = 1.4;
+ctx.beginPath(); ctx.arc(0, 0, Math.max(w, h) * 0.55, 0, TAU); ctx.stroke();
 } else if (shape === "flame") {
 ctx.beginPath();
 ctx.moveTo(-w / 2, 0);
@@ -4736,24 +4761,34 @@ for (let i = 0; i < 3; i++) {
 }
 ctx.restore();
 } else if (kind === "poke") {
-const len = reach * (0.28 + open * 0.78);
+const len = reach * (0.32 + open * 0.82);
 ctx.save();
 ctx.globalAlpha = fade;
-ctx.strokeStyle = col;
-ctx.lineWidth = 6;
 ctx.lineCap = "round";
+ctx.strokeStyle = "#f2c1ff";
+ctx.lineWidth = 12;
 ctx.beginPath();
 ctx.moveTo(0, 0);
 ctx.lineTo(len, 0);
 ctx.stroke();
+ctx.strokeStyle = col;
+ctx.lineWidth = 7;
+ctx.stroke();
 ctx.strokeStyle = "#fffef6";
-ctx.lineWidth = 2;
+ctx.lineWidth = 2.4;
 ctx.stroke();
 ctx.fillStyle = "#fff6c8";
 ctx.beginPath();
-ctx.moveTo(len + 12, 0);
-ctx.lineTo(len - 4, -7);
-ctx.lineTo(len - 4, 7);
+ctx.moveTo(len + 16, 0);
+ctx.lineTo(len - 6, -10);
+ctx.lineTo(len - 6, 10);
+ctx.closePath();
+ctx.fill();
+ctx.fillStyle = "#ff8fb8";
+ctx.beginPath();
+ctx.moveTo(len + 10, 0);
+ctx.lineTo(len - 2, -5);
+ctx.lineTo(len - 2, 5);
 ctx.closePath();
 ctx.fill();
 ctx.restore();
@@ -4789,6 +4824,64 @@ for (let p = 0; p < 4; p++) {
   ctx.fill();
 }
 ctx.restore();
+} else if (kind === "paper") {
+swingArc(ctx, reach * 0.86, a0, a1, 20, "#ffcb91", 0.28 * fade);
+swingArc(ctx, reach * 0.80, a0, a1, 8, col, 0.7 * fade);
+swingArc(ctx, reach * 0.74, a0, a1, 3, "#fff8e0", 0.95 * fade);
+for (let i = 0; i < 4; i++) {
+  const ang = a0 + (a1 - a0) * (0.2 + i * 0.2);
+  ctx.save();
+  ctx.translate(Math.cos(ang) * reach * 0.78, Math.sin(ang) * reach * 0.78);
+  ctx.rotate(ang);
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = i % 2 ? "#fff4d2" : "#f0b27a";
+  ctx.fillRect(-5, -7, 10, 14);
+  ctx.strokeStyle = "#7a3b4a";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(-5, -7, 10, 14);
+  ctx.restore();
+}
+} else if (kind === "scanner") {
+ctx.save();
+ctx.globalAlpha = fade;
+ctx.strokeStyle = "#7ef7e4";
+ctx.lineWidth = 3.2;
+ctx.beginPath();
+ctx.moveTo(6, 0);
+ctx.lineTo(reach * (0.35 + open * 0.7), 0);
+ctx.stroke();
+ctx.strokeStyle = "#ffffff";
+ctx.lineWidth = 1.4;
+ctx.stroke();
+for (let i = 0; i < 5; i++) {
+  const x = 14 + i * reach * 0.16;
+  ctx.strokeStyle = i % 2 ? "#91f6d2" : "#7aa7ff";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x, -10 - i);
+  ctx.lineTo(x, 10 + i);
+  ctx.stroke();
+}
+ctx.fillStyle = "#eafff8";
+ctx.fillRect(reach * (0.35 + open * 0.7) - 4, -5, 8, 10);
+ctx.restore();
+} else if (kind === "foam") {
+swingArc(ctx, reach * 0.84, a0, a1, 18, "#9de8e2", 0.3 * fade);
+swingArc(ctx, reach * 0.78, a0, a1, 7, "#e8fffb", 0.8 * fade);
+for (let i = 0; i < 6; i++) {
+  const ang = a0 + (a1 - a0) * (i / 5);
+  ctx.save();
+  ctx.globalAlpha = fade * 0.9;
+  ctx.fillStyle = i % 2 ? "#d6c2ee" : "#b8f0dc";
+  ctx.beginPath();
+  ctx.arc(Math.cos(ang) * reach * 0.8, Math.sin(ang) * reach * 0.8, 4.2 + (i % 3), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(Math.cos(ang) * reach * 0.8 - 1, Math.sin(ang) * reach * 0.8 - 1, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
 } else {
 swingArc(ctx, reach * 0.8, a0, a1, 14, col, 0.3 * fade);
 swingArc(ctx, reach * 0.8, a0, a1, 4.5, "#fff", fade);

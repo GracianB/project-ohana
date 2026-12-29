@@ -1,11 +1,11 @@
 // Five jellyfish anatomies. Sea stars belong to her attacks, never her body.
 const TAU=Math.PI*2;
 export const NACAR_FORMS=Object.freeze([
- {name:'Gota de Luna',rx:17,ry:18,top:-57,tendrils:4,length:20,frills:0,hue:'#bdeee8'},
- {name:'Medusa de Nácar',rx:31,ry:16,top:-70,tendrils:8,length:39,frills:7,hue:'#9de3ef'},
- {name:'Medusa Brújula',rx:24,ry:32,top:-100,tendrils:6,length:49,frills:4,hue:'#a0edcc'},
- {name:'Medusa Aurora',rx:41,ry:25,top:-111,tendrils:14,length:55,frills:11,hue:'#d9bcf0'},
- {name:'Reina Abisal',rx:48,ry:30,top:-128,tendrils:18,length:66,frills:13,hue:'#b3eeea'}
+ {name:'Gota de Luna',rx:14,ry:16,top:-50,tendrils:3,length:14,frills:0,hue:'#bdeee8'},
+ {name:'Medusa de Nácar',rx:30,ry:18,top:-74,tendrils:8,length:42,frills:8,hue:'#9de3ef'},
+ {name:'Medusa Brújula',rx:22,ry:36,top:-108,tendrils:5,length:54,frills:3,hue:'#a0edcc'},
+ {name:'Medusa Aurora',rx:44,ry:22,top:-118,tendrils:16,length:62,frills:12,hue:'#d9bcf0'},
+ {name:'Reina Abisal',rx:54,ry:34,top:-138,tendrils:22,length:78,frills:16,hue:'#b3eeea'}
 ].map(Object.freeze));
 const oval=(c,x,y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,TAU);c.fill();};
 export function drawSeaStar(c,x,y,size=10,t=0,col='#f6cfaa'){

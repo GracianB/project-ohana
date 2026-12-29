@@ -1574,7 +1574,7 @@ drawShadow(ctx, 0, 2 + (air ? 3 : 0), H * (michiRig&&evo===4?.21:.3) * airK * sx
 ctx.scale(facing, 1);
 ctx.translate(recoilX + lunge, -formLift-(pose.powerLift||0)*H);
 
-if (!michiRig && p.id!=="chispin" && evo >= 3 && !air) drawGroundRing(ctx, H, color, t);
+if (!michiRig && p.id!=="chispin" && evo >= 1 && !air) drawGroundRing(ctx, H, color, t);
 if(!michiRig&&p.id!=="chispin")drawFlavor(ctx, p.id, H, t, evo, false);
 // Kilo's pale solar orbit belongs behind the body; the active L hoop keeps its own split depth.
 if(p.id==='kilo')drawEvolutionSignatureFX(ctx,p,H,pose,t);

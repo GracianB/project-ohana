@@ -116,7 +116,8 @@ import {forwardCoopAbilityHit} from './systems/coop-ability-hits.js';
 import { ROSTER, applyForm, tickEvoTween } from "./characters/roster.js";
 import { mountSelectScreen } from "./systems/select-screen.js";
 import { evolutionMessage } from "./characters/evolution.js";
-import { signature, markAt, difficulty } from "./characters/signature.js";
+import { signature, markAt, difficulty, meleeKit } from "./characters/signature.js";
+import { kitFor, meleeHitbox, meleeSlash, applyMeleeMotion, spawnMeleeShots, chainMeleeTarget } from "./systems/hero-melee.js";
 import { drawCharacter } from "./characters/draw.js";
 import {chooseUPartner,uPartnerInfo,uExpRank,loadUPartnerChoice,storeUPartnerChoice,
  readStoredUBonds,persistUBonds,combineUBonds,bondXP,switchUPartner,uBondProgress} from "./systems/u-partners.js";
@@ -1452,86 +1453,58 @@ game.nums.add(e.x, e.y - 16, "x" + game.combo, "#fff6c8");
 }
 function cuernoDeathT(p) { return Number.isFinite(p?._cuernoDeadAt) ? Math.max(0, (t - p._cuernoDeadAt) / 60) : Infinity; }
 function hornPoke(p, evo, def) {
-const face = p.facing || 1;
-p._thrust = 6;
-p._thrustFace = face;
-const reach = 92 + evo * 12;
-const box = {
-x: face > 0 ? p.x + p.w - 6 : p.x - reach,
-y: p.y - 2,
-w: reach,
-h: Math.max(22, p.h * 0.62),
-};
-pushRuntime(game.slashes, {
-x: p.x + p.w / 2 + face * 20,
-y: p.y + 4,
-facing: face,
-life: 14,
-max: 14,
-color: "#ffe9a8",
-kind: "poke",
-w: reach,
-}, MAX_RUNTIME_SLASHES);
-p._swing = { reach, low: false, dmg: def.dmg, kb: 1.2, hit: new Set() };
-for (const e of game.enemies) {
-if (!e || e.dying || e.hp <= 0 || e.invuln > 0) continue;
-if (aabb(box, e)) {
-  p._swing.hit.add(e);
-  markHit(p, e, def.dmg, 1.2);
-}
-}
-game.fx.emit(box.x + box.w * 0.7, box.y + 8, { color: "#fff6c8", count: 8, size: 3, star: true, speed: 2.4 });
-game.shake = Math.min(10, (game.shake || 0) + 3);
+showSwing(p, evo, def);
 }
 function showSwing(p, evo, def) {
+const kit = meleeKit(p.id, evo);
 const face = p.facing || 1;
-const sig = signature(p.id);
-p._thrust = sig.heavy ? 7 : 5;
+p._thrust = kit.heavy ? 7 : 5;
 p._thrustFace = face;
-if (sig.hop) p.vy = Math.min(p.vy || 0, sig.hop);
-const reach = Math.max(48, (def.reach || 64) + (sig.reach || 0));
-const low = !!sig.low;
-const box = low
-? { x: p.x - reach * 0.12, y: p.y + p.h * 0.42, w: p.w + reach, h: p.h * 0.7 }
-: { x: face > 0 ? p.x + p.w - 8 : p.x - reach, y: p.y - 10, w: reach, h: p.h + 22 };
-const mouth = p.id === "dino" || p.id === "yomi";
-const life = sig.heavy ? 20 : 16;
-const slash = {
-x: p.x + p.w / 2 + face * (low ? 8 : 18),
-y: low ? p.y + p.h * 0.72 : (mouth ? p.y + p.h * 0.4 : p.y + p.h * 0.32),
-facing: face, life, max: life,
-color: def.color || p.color,
-kind: def.kind || "slice",
-w: reach,
-};
+if (signature(p.id).hop) p.vy = Math.min(p.vy || 0, signature(p.id).hop);
+applyMeleeMotion(p, kit);
+const box = meleeHitbox(p, kit);
+const reach = Math.max(48, kit.reach);
+const slash = meleeSlash(p, kit, reach);
 pushRuntime(game.slashes, slash, MAX_RUNTIME_SLASHES);
-pushRuntime(game.slashes, { ...slash, life: 8, max: 8, w: reach * 0.72, y: slash.y - 8 }, MAX_RUNTIME_SLASHES);
-p._swing = { reach, low, dmg: def.dmg, kb: sig.kb || 1, hit: new Set() };
+if (!reduceMotion) pushRuntime(game.slashes, { ...slash, life: 9, max: 9, w: reach * 0.78, y: slash.y - 10 }, MAX_RUNTIME_SLASHES);
+const combo = p._meleeCombo || 1;
+const dmg = Math.round(def.dmg * (1 + (combo - 1) * 0.12 + evo * 0.04));
+p._swing = { reach, low: !!kit.low, dmg, kb: kit.kb || 1, hit: new Set(), kit, box };
 for (const e of game.enemies) {
 if (!e || e.dying || e.hp <= 0 || e.invuln > 0) continue;
 if (aabb(box, e)) {
   p._swing.hit.add(e);
-  markHit(p, e, def.dmg, sig.kb || 1);
+  markHit(p, e, dmg, kit.kb || 1);
 }
 }
+const chained = chainMeleeTarget(game, p, kit, p._swing.hit);
+if (chained) {
+  p._swing.hit.add(chained);
+  markHit(p, chained, Math.round(dmg * 0.72), (kit.kb || 1) * 0.8);
+  game.bolts = game.bolts || [];
+  pushRuntime(game.bolts, { x1: p.x + p.w / 2, y1: p.y + p.h * 0.4, x2: chained.x + chained.w / 2, y2: chained.y + chained.h / 2, life: 14 }, MAX_RUNTIME_BOLTS);
+}
+spawnMeleeShots(game, p, kit);
 const tipX = face > 0 ? box.x + box.w - 6 : box.x + 6;
+const juice = reduceMotion ? 0.45 : 1;
 game.fx.emit(tipX, box.y + box.h * 0.45, {
-color: def.color || p.color, count: sig.heavy ? 18 : 12, size: 3.6,
-star: true, speed: 3.4, angle: face > 0 ? 0 : Math.PI, spread: 0.8,
+color: kit.color || p.color, count: Math.round((kit.heavy ? 18 : 14) * juice + evo * 2), size: 4.2 + evo * 0.3,
+star: true, speed: 4.1, angle: face > 0 ? 0 : Math.PI, spread: 1.05,
 });
-game.fx.emit(tipX, box.y + box.h * 0.45, { color: "#fff", count: 6, size: 2, speed: 2.2, life: 10 });
-game.shake = Math.min(14, (game.shake || 0) + (sig.heavy ? 6 : 4));
-if (sig.heavy) hitStop(2);
+game.fx.emit(tipX, box.y + box.h * 0.45, { color: "#fff", count: reduceMotion ? 4 : 10, size: 2.6, speed: 2.8, life: 14 });
+game.shake = Math.min(18, (game.shake || 0) + Math.round((kit.shake || 4) * juice));
+if (!reduceMotion) {
+  game.flash = Math.max(game.flash || 0, kit.heavy ? 5 : 3);
+  game.flashColor = kit.color || "#fff6c8";
+}
+hitStop(kit.hitstop || 2);
 }
 
 function tickSwing(p) {
 const s = p._swing;
 if (!s || !(p.melee > 0)) { p._swing = null; return; }
-const face = p.facing || 1;
-const reach = s.reach;
-const box = s.low
-? { x: p.x - reach * 0.12, y: p.y + p.h * 0.42, w: p.w + reach, h: p.h * 0.7 }
-: { x: face > 0 ? p.x + p.w - 8 : p.x - reach, y: p.y - 10, w: reach, h: p.h + 22 };
+const kit = s.kit || kitFor(p);
+const box = meleeHitbox(p, kit);
 for (const e of game.enemies) {
 if (!e || e.dying || e.hp <= 0 || e.invuln > 0 || s.hit.has(e)) continue;
 if (!aabb(box, e)) continue;
@@ -1552,7 +1525,11 @@ if (!p.facing) p.facing = 1;
 const evo = Math.max(0, Math.min(4, Number(p.evo) || 0));
 const def = markAt(p.id, evo);
 
-p.melee = Math.max(7, 12 - evo)+(p.id==="dino"?8:p.id==="dragon"?4:0);
+const kit = meleeKit(p.id, evo);
+const comboReady = (Number(p._meleeCombo) || 0) > 0 && (Number(game.t) || 0) - (Number(p._meleeComboAt) || 0) <= 22;
+p._meleeCombo = comboReady ? Math.min(kit.hits, (Number(p._meleeCombo) || 0) + 1) : 1;
+p._meleeComboAt = Number(game.t) || 0;
+p.melee = Math.max(6, kit.frames);
 p.meleeBuf = 0;
 
 beep("slash");
@@ -1573,9 +1550,23 @@ action: "attack",
 characterId: p.id,
 });
 
-if (p.id === "cuerno") {
-if (game.cuernoFx) { castCuerno("M", p, game, def); return; }
-hornPoke(p, evo, def);
+if (p.id === "cuerno" && game.cuernoFx) {
+if (castCuerno("M", p, game, def)) {
+  const reach = Math.max(48, kit.reach);
+  const slash = meleeSlash(p, kit, reach);
+  pushRuntime(game.slashes, slash, MAX_RUNTIME_SLASHES);
+  if (!reduceMotion) pushRuntime(game.slashes, { ...slash, life: 10, max: 10, w: reach * 0.82, y: slash.y - 8 }, MAX_RUNTIME_SLASHES);
+  spawnMeleeShots(game, p, kit);
+  const juice = reduceMotion ? 0.45 : 1;
+  const tipX = p.x + p.w / 2 + (p.facing || 1) * 30;
+  game.fx.emit(tipX, p.y + p.h * 0.38, {
+    color: kit.color || "#ffe9a8", count: Math.round((14 + evo * 2) * juice), size: 4,
+    star: true, speed: 3.8, angle: (p.facing || 1) > 0 ? 0 : Math.PI, spread: 0.7,
+  });
+  game.shake = Math.min(18, (game.shake || 0) + Math.round((kit.shake || 4) * juice));
+  if (!reduceMotion) { game.flash = Math.max(game.flash || 0, 3); game.flashColor = kit.color || "#ffe9a8"; }
+  hitStop(kit.hitstop || 2);
+}
 return;
 }
 

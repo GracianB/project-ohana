@@ -230,7 +230,7 @@ function draw(ctx,pose,R){
   let open=st==="attack"?atk:cast===2?acting.maw:st==="victory"?.3:.05;
   let swing=(reduced?0:Math.sin(t*(run?.26:.08))*(run?5:2.4))+(Number(p.sway)||0)*3;
   let hover=(st==="dead"?1:(reduced?0:Math.sin(t*.067)*2.1))-(flight?3:0)+(acting?.rise||0);
-  const w=20+f*2.9,h=55+f*4.2;
+  const w=[16,20,26,30,36][f],h=[42,56,68,80,94][f];
   // V348 · Yomi stays physically connected during the title performance.
   // No substitute silhouette or combat casts: head, lantern ribs, sleeves,
   // trailing ribbon and hearth all belong to this ORIGINAL five-form art.

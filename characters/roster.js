@@ -183,7 +183,7 @@ ALL_ROSTER.push({id:'nacar',name:'Nácar',role:'marea',tag:'Medusa bioluminiscen
  {name:'Nácar · Reina Abisal',color:'#b8f0dc',speed:6.8,jump:15.2,jumps:3,hp:200,w:40,h:40,glide:true,aura:true} ]});
 
 const guardian=ALL_ROSTER.find(h=>h.id==='yomi');
-ALL_ROSTER.push({...guardian,id:'ia',name:'IA',role:'inteligencia',tag:'La inteligencia de la familia · curiosidad y memoria',evoNames:['IA · Bit','IA · Eco','IA · Red','IA · Oráculo','IA · Constelación'],forms:guardian.forms.map((f,i)=>({...f,name:['IA · Bit','IA · Eco','IA · Red','IA · Oráculo','IA · Constelación'][i]}))});
+ALL_ROSTER.push({...guardian,id:'ia',name:'IA',role:'inteligencia',tag:'La inteligencia de la familia · curiosidad y memoria',color:'#7ef7e4',abilities:['ofuda','sleeve','maw'],evoNames:['IA · Bit','IA · Eco','IA · Red','IA · Oráculo','IA · Constelación'],forms:guardian.forms.map((f,i)=>({...f,name:['IA · Bit','IA · Eco','IA · Red','IA · Oráculo','IA · Constelación'][i],color:['#d7f7ff','#7ef7e4','#91f6d2','#8fb4ff','#ffe08a'][i]}))});
 
 applyHeroIdentity(ALL_ROSTER);
 
