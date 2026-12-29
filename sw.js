@@ -1,4 +1,4 @@
-const VERSION = "ohana-804";
+const VERSION = "ohana-805";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -622,10 +622,10 @@ const PRECACHE_REVISIONS = {
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "a0a0b1203883dd6316e09ab3d7c6a70730c8dbb0",
-  "systems/hoku-atlas-model.js": "43a9455fc619f88e4475e9dfc5710d4d804e748a",
+  "systems/hoku-atlas-model.js": "09f9dfe21440178026d5c3ba82946a681ad0721a",
   "hoku-atlas.css": "1aa9aba74949605c3645620ec52e334d542b82b4",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
-  "multiplayer/entry-route.js": "41d98a5b44ec9d397c4677de0c83f6017f373b5d",
+  "multiplayer/entry-route.js": "b87581ae8aa936db3b7d1e390f9e13176793bad2",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
   "systems/expedition-art-v630.js": "96ed88a7a897c8a90d84e7e31e98e99b62aec340",
   "systems/final-ritual.js": "98c6c39b3aac4c7f15ac6367c038c98e113cc0f6",
@@ -845,8 +845,8 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "349aadedc2df18aeff7c76c1cf850a4cde1bdc22",
-  "multiplayer.html": "9eef7accd8db08805d75f96dac777a1f508a2661",
+  "index.html": "bd750c9f8ab24aaf70d67efb28a96429ab409a43",
+  "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
   "multiplayer/mission.js": "e94f85833c4c66f3ac8e2e51d1162d7e6db1cdd1",
@@ -1034,7 +1034,7 @@ const PRECACHE_REVISIONS = {
   "systems/frame-pressure.js": "0386d6604ecfaa482a482eb9216962bf7413c720",
   "systems/hero-mastery.js": "aa88e1fe3c3d904d345f57fde9b33b7756735db4",
   "systems/hazards.js": "f3b2c2825f8fdf134d8fe71611ed66de71e9922a",
-  "systems/intro.js": "cb6e4ba0f4df3ccde2b4583a87c944d9c5d4e6bb",
+  "systems/intro.js": "564b956446d1473567714e183c179f9919582352",
   "systems/intro-cast-fit.js": "4187d66c65fe2b6088678c820fb850130073ca9c",
   "systems/welcome-spotlight.js": "bde0b1deb3a2f1fc80eb182dd761fc09c93014bc",
   "systems/intro-dragon-stage.js": "d7a0d895dc6406011b408fc16c4ae6a0a9566eed",

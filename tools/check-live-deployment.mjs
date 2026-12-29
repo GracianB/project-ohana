@@ -12,8 +12,8 @@ const sha=data=>crypto.createHash("sha256").update(data).digest("hex");
 // Permit only that known single-tag transformation on the production host.
 export function expectedNetlifyHtml(html){
  return html.replace(
-  /<a id="btn-coop" class="cta ghost" href="https:\/\/project-ohana-multiplayer\.netlify\.app\/multiplayer\.html" title="El mismo OHANA original, ahora con dos jugadores">/,
-  "<a class='cta ghost' href='https://project-ohana-multiplayer.netlify.app/multiplayer' id='btn-coop' title='El mismo OHANA original, ahora con dos jugadores'>"
+  /<a id="btn-coop" class="cta ghost" href="https:\/\/gracianb\.github\.io\/project-ohana-multiplayer\/multiplayer\.html" title="El mismo OHANA original, ahora con dos jugadores">/,
+  "<a class='cta ghost' href='https://gracianb.github.io/project-ohana-multiplayer/multiplayer' id='btn-coop' title='El mismo OHANA original, ahora con dos jugadores'>"
  );
 }
 let failed=false;
