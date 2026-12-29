@@ -8,7 +8,7 @@ const server=external?null:await startServer(0);
 const local=server?'http://127.0.0.1:'+server.address().port+'/':null;
 const base=external||local;
 const dir='test-results/v635',prefix=external?'public-':'';
-const destination='https://project-ohana-multiplayer.netlify.app/multiplayer';
+const destination='https://gracianb.github.io/project-ohana-multiplayer/multiplayer';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/chromium'});
 const reports=[];
 try{
@@ -19,7 +19,7 @@ try{
   const page=await context.newPage(),errors=[],api=[],navigations=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(r.url().includes('/.netlify/functions/'))api.push(r.url());});
-  await context.route('https://project-ohana-multiplayer.netlify.app/**',async route=>{
+  await context.route('https://gracianb.github.io/project-ohana-multiplayer/**',async route=>{
    navigations.push(route.request().url());
    await route.fulfill({contentType:'text/html',body:'<!doctype html><title>Destino online interceptado</title><h1>Vestíbulo online</h1>'});
   });
@@ -73,10 +73,10 @@ try{
   await context.close();
  }
  // The public-shaped local fixture tests the real location-based bootstrap.
- // Netlify is intercepted at the navigation boundary: no remote session claim.
+ // The live Pages lobby is intercepted at the navigation boundary: no remote session claim.
  const context=await browser.newContext({serviceWorkers:'block',...(external?{ignoreHTTPSErrors:true}:{})});
  const page=await context.newPage(),requests=[],scripts=[];page.on('request',r=>{requests.push(r.url());if(r.resourceType()==='script')scripts.push(r.url());});
- await context.route('https://project-ohana-multiplayer.netlify.app/**',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Destino online interceptado</title><h1>Vestíbulo online</h1>'}));
+ await context.route('https://gracianb.github.io/project-ohana-multiplayer/**',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Destino online interceptado</title><h1>Vestíbulo online</h1>'}));
  if(!external)await context.route('https://gracianb.github.io/project-ohana/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname.slice('/project-ohana/'.length);
   const response=await route.fetch({url:local+path+url.search});await route.fulfill({response});
@@ -88,5 +88,5 @@ try{
  assert.equal(scripts.some(u=>/\/multiplayer\.js(?:\?|$)|\/lobby-ux\.js(?:\?|$)/.test(u)),false,'Pages must leave before starting same-origin lobby clients');
  reports.push({directPagesLobby:true,source:external?'actual public Pages':'Pages-shaped local source fixture',destination:target,invitationPreserved:true,noPagesApiRequests:true,noLobbyClientsInitialized:true});
  await context.close();
- await fs.writeFile(dir+'/'+prefix+'public-entry.json',JSON.stringify({environment:external?'public Pages with intercepted Netlify destination':'local source and Pages-shaped routing fixture',reports,limits:'Netlify navigation is deliberately intercepted; these checks verify visible entry, native keyboard/touch and the invitation redirect, not remote backend availability or a two-device match.'},null,2)+'\n');
+ await fs.writeFile(dir+'/'+prefix+'public-entry.json',JSON.stringify({environment:external?'public Pages with intercepted live lobby destination':'local source and Pages-shaped routing fixture',reports,limits:'Live lobby navigation is deliberately intercepted; these checks verify visible entry, native keyboard/touch and the invitation redirect, not remote backend availability or a two-device match.'},null,2)+'\n');
 }finally{await browser.close();if(server){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}}

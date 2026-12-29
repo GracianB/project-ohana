@@ -22,8 +22,8 @@ export function atlasProgress(storage,save,seals=[]){
  return {save,seals,earned};
 }
 export const ATLAS_MODES=Object.freeze([
- {id:'adventure',name:'Aventura cooperativa',text:'Recorred Hoku juntos. Una historia compartida.',href:'https://project-ohana-multiplayer.netlify.app/multiplayer?mode=adventure'},
- {id:'versus',name:'Versus',text:'Dos héroes. Una arena. Un duelo entre amigos.',href:'https://project-ohana-multiplayer.netlify.app/multiplayer?mode=versus'}
+ {id:'adventure',name:'Aventura cooperativa',text:'Recorred Hoku juntos. Una historia compartida.',href:'https://gracianb.github.io/project-ohana-multiplayer/multiplayer?mode=adventure'},
+ {id:'versus',name:'Versus',text:'Dos héroes. Una arena. Un duelo entre amigos.',href:'https://gracianb.github.io/project-ohana-multiplayer/multiplayer?mode=versus'}
 ]);
 export function atlasGamepadIntent(pad,previous={}){
  const pressed=i=>!!pad?.buttons?.[i]?.pressed;
