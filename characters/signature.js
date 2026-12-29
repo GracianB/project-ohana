@@ -77,7 +77,7 @@ export function markAt(id, evo) {
 // Distinct H kits. markAt keeps the historical damage/reach contract used by
 // regression tests; the live swing reads shape, timing, combo and projectiles here.
 export const MELEE = Object.freeze({
-  kilo:    Object.freeze({ shape:"arc",    slash:"note",    frames:[12,11,10,9,8],  combo:[1,1,2,2,3], width:1.00, height:1.00, startup:1, projectileFrom:2, projectile:"note",    chain:false, air:1.00, shake:5, hitstop:3, reachMul:[1.00,1.06,1.14,1.22,1.34] }),
+  kilo:    Object.freeze({ shape:"arc",    slash:"note",    frames:[12,11,10,9,8],  combo:[1,1,2,2,3], width:1.00, height:1.00, startup:1, projectileFrom:99, projectile:"note",    chain:false, air:1.00, shake:5, hitstop:3, reachMul:[1.00,1.06,1.14,1.22,1.34] }),
   stitcho: Object.freeze({ shape:"claws",  slash:"claws",   frames:[9,8,8,7,7],    combo:[2,2,3,3,4], width:0.86, height:1.05, startup:0, projectileFrom:3, projectile:"bolt",    chain:false, air:1.12, shake:4, hitstop:2, reachMul:[0.92,0.98,1.06,1.14,1.24] }),
   chispin: Object.freeze({ shape:"zap",    slash:"spark",   frames:[8,7,7,6,6],    combo:[1,2,2,3,3], width:0.90, height:0.92, startup:0, projectileFrom:1, projectile:"bolt",    chain:true,  air:1.08, shake:4, hitstop:2, reachMul:[1.04,1.10,1.18,1.26,1.38] }),
   cat:     Object.freeze({ shape:"pounce", slash:"paw",     frames:[10,9,8,8,7],   combo:[1,1,2,2,3], width:0.78, height:0.88, startup:1, projectileFrom:2, projectile:"yarn",    chain:false, air:1.35, shake:4, hitstop:3, reachMul:[0.88,0.94,1.02,1.10,1.22] }),

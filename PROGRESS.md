@@ -1,3 +1,5 @@
+ohana-807 · **Redibujo del elenco y tacto de plataformas.** Los 12 héroes y sus cinco formas se redibujan en Canvas con siluetas, paletas y accesorios propios. La cámara anticipa la carrera, los aterrizajes dejan polvo y los avisos de ataque se leen con más contraste. Caché `ohana-807`.
+
 ohana-806 · **Especiales, siluetas y golpe.** Cada héroe tiene J/K/L con rol propio. Yomi lanza ofudas, campanada y juicio de farol; IA conserva ping, escáner y síntesis. Nácar calma con marea y dispara estrellas propias. Las evoluciones abren disparos, radios y remates extra. Cuerno, Yomi, IA, Nácar, Pizza y Dino ganan sombreado, contorno y accesorios por forma. El golpe añade fotograma de impacto, flash de especial y temblor por héroe, con movimiento reducido. La fase de la Reina del Nido ya no se congela durante el hitstop. Caché `ohana-806`.
 
 ohana-805 · **Identidad de combate.** Cada héroe pega con H propio: forma, cadencia, combo y proyectil de evolución. IA deja de clonar el tacto de Yomi. Nácar lanza perlas de espuma. Faroles de Yomi y medusas de Nácar crecen con siluetas más distintas. Caché `ohana-805`.

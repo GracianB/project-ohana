@@ -21,7 +21,8 @@ test("cada héroe tiene un kit H distinto: forma, cadencia, combo y proyectil", 
     assert.ok(grown.reach > kit.reach, hero.id + " reach grows");
     assert.ok(grown.hits >= kit.hits, hero.id + " combo grows");
     assert.ok(grown.frames <= kit.frames, hero.id + " recovery shortens");
-    assert.equal(grown.firesShot, true, hero.id + " final form fires a melee shot");
+    if (hero.id === "kilo") assert.equal(grown.firesShot, false, "Kilo J remains the note attack");
+    else assert.equal(grown.firesShot, true, hero.id + " final form fires a melee shot");
   }
   assert.equal(signatures.size, 12, "no two heroes share the same H signature");
   assert.ok(shapes.size >= 10);

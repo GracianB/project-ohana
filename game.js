@@ -1459,8 +1459,10 @@ showSwing(p, evo, def);
 function showSwing(p, evo, def) {
 const kit = meleeKit(p.id, evo);
 const face = p.facing || 1;
+if (p.id !== "kilo") {
 p._thrust = kit.heavy ? 7 : 5;
 p._thrustFace = face;
+}
 if (signature(p.id).hop) p.vy = Math.min(p.vy || 0, signature(p.id).hop);
 applyMeleeMotion(p, kit);
 const box = meleeHitbox(p, kit);
@@ -1650,10 +1652,13 @@ function landOn(p, plat) {
 const wasAir = !p.grounded;
 const impactSpeed = Number(p.vy) || 0;
 
-if (wasAir && impactSpeed > 7) {
+if (wasAir && impactSpeed > 3.2) {
+if (impactSpeed > 7) {
 beep("land");
 game.experience?.land(p, impactSpeed);
-game.fx.emit(p.x + p.w / 2, plat.y, { color: p.color || "#fff", count: impactSpeed > 11 ? 16 : 8, size: 3, speed: 2.4, up: 0.4, life: 14 });
+}
+if (!reduceMotion) game.fx.emit(p.x + p.w / 2, plat.y, { color: p.color || "#fff", count: impactSpeed > 11 ? 16 : impactSpeed > 7 ? 8 : 4, size: 3, speed: 2.4, up: 0.4, life: 14 });
+p._land = Math.max(p._land || 0, impactSpeed > 11 ? 10 : 6);
 // V468: no screen shake on normal landings, only on very long falls.
 if (impactSpeed > 20) game.shake = Math.min(6, (game.shake || 0) + 2);
 }
@@ -3187,7 +3192,7 @@ const duelFrame=guardianCameraFrame(game,viewW);
 if(duelFrame)game._guardianZoom=game.reduceMotion?duelFrame.zoom:(game._guardianZoom??duelFrame.zoom)*.83+duelFrame.zoom*.17;
 else game._guardianZoom=null;
 const vw = camW(), vh = camH();
-let lerp = 0.24;
+let lerp = Math.abs(p.vx || 0) > 4 ? 0.30 : 0.24;
 const look = horizontalLook(p);
 let tx = p.x + p.w / 2 + look - vw / 2;
 // V468 calm camera: Y follows a platform anchor, not every jump. The anchor
