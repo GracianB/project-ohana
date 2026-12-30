@@ -1,6 +1,6 @@
 import {atlasSelection,atlasProgress} from '../systems/hoku-atlas-model.js';
 import {packSave,unpackSave} from '../systems/save.js';
-import {createNacarBoss,nacarCoreOpen,updateNacarBoss} from '../systems/nacar-chapter.js';
+import {createNacarBoss,nacarCoreOpen,updateNacarBoss,NACAR_ATTACK_NAMES} from '../systems/nacar-chapter.js';
 import {drawNacarBoss} from '../worlds/nacar-seabed.js';
 import test from'node:test';import assert from'node:assert/strict';
 import{WORLD1_ROOMS,WORLD1_ORDER}from'../systems/world1-rooms.js';
@@ -21,9 +21,14 @@ test('the aquarium return snapshot survives a Nácar save and belongs only to th
  assert.deepEqual(unpackSave(saved,'nacar').aquariumMichi,snapshot);
  assert.equal(unpackSave({...saved,roomId:'hub'}).aquariumMichi,null);
  assert.equal(unpackSave({...saved,id:'cat'}).aquariumMichi,null);
- assert.equal(unpackSave({...saved,aquariumMichi:{...snapshot,hp:0}}).aquariumMichi,null);
- delete saved.aquariumMichi;
- assert.equal(unpackSave(saved).aquariumMichi,null);
+ assert.deepEqual(saved.aquariumReturn,snapshot);
+ assert.equal(unpackSave({...saved,aquariumReturn:{...snapshot,hp:0}}).aquariumMichi,null);
+ assert.equal(unpackSave({...saved,aquariumReturn:null}).aquariumMichi,null);
+ const legacy={...saved};delete legacy.aquariumReturn;
+ assert.deepEqual(unpackSave(legacy).aquariumMichi,snapshot);
+ assert.equal(unpackSave({...legacy,aquariumMichi:{...snapshot,hp:0}}).aquariumMichi,null);
+ delete legacy.aquariumMichi;
+ assert.equal(unpackSave(legacy).aquariumMichi,null);
 });
 
 test('the Anemone opens only after releasing its attack and closes with the actual damage window',()=>{
@@ -36,21 +41,27 @@ test('the Anemone opens only after releasing its attack and closes with the actu
   return labels.at(-1);
  };
  assert.equal(nacarCoreOpen(boss),false);
- assert.equal(cue(),'NÚCLEO CERRADO');
+ assert.match(cue(),/CINCO PERLAS/);
+ updateNacarBoss(boss,game);
+ assert.equal(boss._nacarBoss.phase,'approach');
+ assert.match(cue(),/DESPIERTA/);
+ assert.equal(nacarCoreOpen(boss),false);
  for(const phase of ['warn','attack','rest']){
   boss._nacarBoss.clock=1;
   updateNacarBoss(boss,game);
   assert.equal(boss._nacarBoss.phase,phase);
   assert.equal(nacarCoreOpen(boss),phase==='rest');
  }
- assert.match(cue(),/núcleo abierto/);
+ assert.match(cue(),/núcleo abierto/i);
  boss.damageWindowRemaining=0;
  assert.equal(nacarCoreOpen(boss),false);
- assert.equal(cue(),'NÚCLEO CERRADO');
+ assert.match(cue(),/NÚCLEO SE CIERRA/);
  boss._nacarBoss.phase='warn';
- for(const [attack,label] of ['ABANICO','COLUMNAS','ONDA RADIAL'].entries()){
+ assert.equal(NACAR_ATTACK_NAMES.length,5,'preview adds two authored attack patterns');
+ for(const [attack,label] of NACAR_ATTACK_NAMES.entries()){
   boss._nacarBoss.attack=attack;
-  assert.ok(cue().startsWith(label));
+  assert.equal(cue(),label.toUpperCase());
+  assert.equal(nacarCoreOpen(boss),false);
  }
 });
 const game=()=>({roomId:'w1-cat',roomDef:room,worldW:14400,worldH:2100,viewW:1280,viewH:720,cam:{x:0,y:0},player:{id:'cat',x:4360,y:1092,w:40,h:42,evo:4,xp:480,health:100,maxHealth:155,grounded:true,vy:0,vx:0},platforms:room.plats.map(([x,y,w,h])=>({x,y,w,h})),enemies:[],secrets:{},world1:{stations:room.seal.stations.map(s=>({...s,done:true}))},save(){this.saves=(this.saves||0)+1;}});

@@ -1,3 +1,4 @@
+import {paintOceanJournal} from './ocean-journal.js';
 import {ROSTER} from '../characters/roster.js';
 import {drawFamilyActor,drawFramedFamilyActor} from './family-actor.js';
 import {saveStore,canonId} from './save.js';
@@ -6,7 +7,7 @@ import {WORLD1_ORDER} from './world1-rooms.js';
 import {world1SelectCards} from './world1-select.js';
 import {readKeepsakes} from './keepsakes.js';
 import {masteryOf} from './hero-mastery.js';
-import {atlasEarnedForm,atlasProgress,atlasSelection,atlasGamepadIntent,ATLAS_MODES} from './hoku-atlas-model.js';
+import {atlasEarnedForm,atlasProgress,atlasSelection,atlasControllerGate,ATLAS_MODES} from './hoku-atlas-model.js';
 import {menuPaintAllowedInDocument} from './menu-visibility.js';
 
 const TAU=Math.PI*2;
@@ -356,30 +357,36 @@ export function drawAtlasSky(c,w,h,t=0,hero='kilo',form=0,welcome=false){
   drawBiomeParticles(c,w,h,time,biome,cx,cy,r);
 }
 
-let padState={};
+let padState=null;
+function resetAtlasController(){padState=null;}
 function pollGamepad(root){
+  if(!root?.isConnected||!root.getClientRects().length||root.closest('[hidden],.hidden')||document.hidden){resetAtlasController();return;}
   let pad;
-  try{pad=[...navigator.getGamepads()].find(p=>p?.connected);}catch{return;}
-  if(!pad){padState={};return;}
-  if(!root)return;
-  const intent=atlasGamepadIntent(pad,padState);
-  padState=intent.state;
+  try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{resetAtlasController();return;}
   const dialog=root.querySelector('dialog[open]'),scope=dialog||root;
-  const controls=[...scope.querySelectorAll('button:not([disabled]),a[href],summary')].filter(n=>n.getClientRects().length&&!n.closest('[hidden]')&&(!n.closest('dialog')||n.closest('dialog').open));
+  const intent=atlasControllerGate(pad,scope,padState);
+  padState=intent.state;
+  if(!pad)return;
+  const controls=[...scope.querySelectorAll('button:not([disabled]),a[href],summary')].filter(n=>n.getClientRects().length&&!n.closest('[hidden],.hidden,[aria-hidden="true"]')&&n.getAttribute('aria-disabled')!=='true'&&(!n.closest('dialog')||n.closest('dialog').open));
+  if(intent.back){
+    if(dialog)dialog.close();
+    else root.querySelector('.atlas-back')?.click();
+    return;
+  }
   if(intent.move&&controls.length){
     const i=controls.indexOf(document.activeElement);
     const next=i<0?(intent.move>0?0:controls.length-1):(i+intent.move+controls.length)%controls.length;
     controls[next].focus();
+    return;
   }
   if(intent.confirm&&controls.includes(document.activeElement))document.activeElement.click();
-  if(intent.back){if(dialog)dialog.close();else root.querySelector('.atlas-back')?.click();}
 }
 
 function animate(canvas,draw,allowed){
   let raf=0,last=-Infinity,start=performance.now();
   const tick=now=>{
     raf=0;
-    if(document.hidden||!allowed())return;
+    if(document.hidden||!allowed()){resetAtlasController();return;}
     if(now-last>48){
       last=now;
       const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5);
@@ -395,8 +402,9 @@ function animate(canvas,draw,allowed){
   };
   const wake=()=>{if(!raf&&allowed()&&!document.hidden)raf=requestAnimationFrame(tick);};
   const observer=new MutationObserver(wake);observer.observe(document.body,{attributes:true,attributeFilter:['class']});
-  document.addEventListener('visibilitychange',wake);wake();
-  return()=>{observer.disconnect();document.removeEventListener('visibilitychange',wake);cancelAnimationFrame(raf);};
+  const visibility=()=>{resetAtlasController();wake();};
+  document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',resetAtlasController);wake();
+  return()=>{observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('blur',resetAtlasController);resetAtlasController();cancelAnimationFrame(raf);};
 }
 
 function trap(dialog,event){
@@ -503,6 +511,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
           <p id="atlas-mastery"></p>
           <p id="atlas-form-name"></p>
         </details>
+        <button type="button" class="atlas-setting atlas-ocean-journal" data-atlas-dialog="ocean-journal" hidden>Bitácora de mareas · descubrimientos y marcas</button>
         <p id="atlas-feedback" role="status" aria-live="polite"></p>
       </section>
     </div>
@@ -511,6 +520,12 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
       <div class="atlas-summary"><strong id="atlas-summary-hero"></strong><span id="atlas-summary-route"></span></div>
       <button type="button" class="atlas-primary" id="atlas-next">Elegir destino <span>→</span></button>
     </footer>
+    <dialog class="atlas-dialog ocean-journal-dialog" id="atlas-ocean-journal-dialog" aria-labelledby="ocean-journal-title">
+      <button type="button" class="atlas-dialog-close" aria-label="Cerrar bitácora">×</button>
+      <p class="atlas-eyebrow">NÁCAR · CUADERNO DE EXPLORACIÓN</p>
+      <h2 id="ocean-journal-title">Bitácora de mareas</h2>
+      <div id="atlas-ocean-journal-content"></div>
+    </dialog>
     <dialog class="atlas-dialog" id="atlas-online-dialog">
       <button type="button" class="atlas-dialog-close" aria-label="Cerrar multijugador">×</button>
       <p class="atlas-eyebrow">MEJOR EN COMPAÑÍA</p>
@@ -568,6 +583,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     $('atlas-next').innerHTML=(step===0?'Elegir destino':step===1?'Elegir forma':'Entrar en '+(destination?.roomName||'su capítulo'))+' <span>→</span>';
     $('atlas-mastery').textContent=`Destino · ${destination?.roomName||''}`;$('atlas-form-name').textContent=def.forms[form].name;
     $('atlas-details').hidden=step===1;
+    host.querySelector('.atlas-ocean-journal').hidden=hero!=='nacar';
     drawDestinations(destinations,progress.seals.length);
     drawForms(def,max);
   }
@@ -579,7 +595,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   host.querySelector('.atlas-back').onclick=()=>step?move(step-1):onHome?.();host.querySelector('.atlas-home').onclick=()=>onHome?.();
   $('atlas-destinations').onclick=e=>{const button=e.target.closest('[data-atlas-room]');if(!button)return;if(button.getAttribute('aria-disabled')==='true'){$('atlas-feedback').textContent='El Corazón se abre al recuperar los diez sellos.';return;}room=button.dataset.atlasRoom;const owner=cards().find(c=>c.room===room)?.hero;if(owner&&owner!==hero&&!(hero==='ia'&&room==='w1-yomi')){hero=owner;form=0;select?.(hero);}update();};
   $('atlas-forms').onclick=e=>{const b=e.target.closest('[data-atlas-form]');if(!b||b.disabled)return;form=Number(b.dataset.atlasForm);update();};
-  for(const b of host.querySelectorAll('[data-atlas-dialog]'))b.onclick=()=>{const dialog=$('atlas-'+b.dataset.atlasDialog+'-dialog');dialog.showModal();};
+  for(const b of host.querySelectorAll('[data-atlas-dialog]'))b.onclick=()=>{const dialog=$('atlas-'+b.dataset.atlasDialog+'-dialog');if(b.dataset.atlasDialog==='ocean-journal')paintOceanJournal($('atlas-ocean-journal-content'),saveStore.read());dialog.showModal();};
   for(const b of host.querySelectorAll('.atlas-dialog-close'))b.onclick=()=>b.closest('dialog').close();
   host.querySelector('[data-atlas-action="album"]').onclick=()=>doc.getElementById('btn-festival-title')?.click();
   $('atlas-memory').onclick=()=>{$('atlas-settings-dialog').close();doc.getElementById('btn-family-memory')?.click();};

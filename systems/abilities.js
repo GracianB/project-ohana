@@ -1,3 +1,5 @@
+import {drawAttackWindow} from './combat-fx.js';
+import {drawAttackCrest} from './remate-art.js';
 import { addHeroImpact,combatTier } from './combat-fx.js';
 import {drawSanctuaryYarn,drawSanctuaryPurr} from './michi-sanctuary-spells.js';
 import {HERO_IDENTITY} from '../characters/identity-v2.js';
@@ -196,7 +198,7 @@ game.lastAbilityId = id;
 game.lastAbilitySlot = index;
 syncState(p);
 if(index===3)p._powerPerformance={index,start:Number(game.t)||0};
-p._cast = { slot: index, t: Number.isFinite(Number(game.t)) ? Number(game.t) : 0, id, form: evo };
+p._cast = { slot: index, t: Number.isFinite(Number(game.t)) ? Number(game.t) : 0, id, form: evo, x:cx(p), y:cy(p), face:p.facing||1 };
 sfx(id);
 game.fx?.emit(cx(p) + (p.facing || 1) * 16, cy(p), { color: def.color, count: index === 3 ? 28 : 10, size: index === 3 ? 4 : 3, star: true, speed: index === 3 ? 3.8 : 2.8, life: 14 });
 
@@ -957,12 +959,23 @@ if (p.id === "dino") {
 }
 if (S.gallop > 0 && p.id==="cuerno")drawCuernoGallopRibbons(ctx,p,cam,t,S.gallop);
 if (p.id==="cuerno")drawCuernoFantasyStatus(ctx,game.enemies,cam,game.t||t,!!game.reduceMotion);
-drawCastSignature(ctx, p, cam, t);
+drawCastSignature(ctx, p, cam, t, !!game.reduceMotion);
 drawEvolutionAttacks(ctx,game,cam,t,drawCharacter,ROSTER);
 }
 
-function drawCastSignature(ctx, p, cam, t) {
+function drawCastSignature(ctx, p, cam, t, reduced=false) {
 const cast = p._cast;
+if(!cast)return;
+if([0,1,2,4,5].includes(cast.slot)){
+ const face=cast.face||p.facing||1;
+ const follows=cast.slot===1||cast.slot===4;
+ const x=follows?cx(p):(cast.x??cx(p));
+ const y=follows?cy(p):(cast.y??cy(p));
+ const lead=cast.slot===1?8:Math.max(14,p.w*.32);
+ drawAttackCrest(ctx,p.id,cast.slot,{x:x+face*lead-cam.x,y:y+p.h*(cast.slot===1?.37:-.04)-cam.y,face,age:t-cast.t,reduced});
+ return;
+}
+// U retains the existing shared-companion effect.
 if (!cast || t - cast.t > 28) return;
 if(p.id==='kilo'&&cast.slot===1)return; // K is identified by petals and the foot trail, never a body-covering circle.
 const k = 1 - (t - cast.t) / 28;
@@ -1074,6 +1087,21 @@ for (const pl of g.platforms) {
 if (x >= pl.x && x <= pl.x + pl.w && y0 <= pl.y + 2 && y1 >= pl.y && (best === null || pl.y < best)) best = pl.y;
 }
 return best;
+}
+// Predict exactly the discrete platform crossing used by meteor collision.
+export function meteorLanding(platforms,{x,y,vx,vy,r,life}){
+ if(!Array.isArray(platforms)||![x,y,vx,vy,r,life].every(Number.isFinite)||vy<=0||life<1||r<0)return null;
+ const base=y+r*.5;
+ let landing=null;
+ for(const platform of platforms){
+  if(!platform||![platform.x,platform.y,platform.w].every(Number.isFinite)||platform.w<0)continue;
+  const frames=Math.max(1,Math.ceil((platform.y-base)/vy));
+  if(frames>life||frames>(landing?.frames??Infinity)||base+(frames-1)*vy>platform.y+2)continue;
+  const hitX=x+vx*frames;
+  if(hitX<platform.x||hitX>platform.x+platform.w)continue;
+  if(!landing||frames<landing.frames||platform.y<landing.y)landing={x:hitX,y:platform.y,frames};
+ }
+ return landing;
 }
 function solidAt(g, x, y) {
 for (const pl of g.platforms) if (x > pl.x && x < pl.x + pl.w && y > pl.y + 4 && y < pl.y + pl.h) return pl;
@@ -1366,7 +1394,7 @@ const stun = 200 + evo * 30;
 p.health = Math.min(p.maxHealth, p.health + heal);
 g.nums.add(cx(p), p.y - 10, "+" + heal, "#6f6");
 const slept = [];
-add({ kind: "purr", life: 72, max: 72, R, hit: new Set(), slept, dmg: 6 * pw(p), stun, evo });
+add({ kind: "purr", life: 72, max: 72, R, hit: new Set(), slept, dmg: 6 * pw(p), stun, evo, marine:p.id==="nacar" });
 boom(g, cx(p), cy(p), "#ffb6e4", 16, { star: true });
 },
 ninetails(g, p, evo) {
@@ -2101,6 +2129,19 @@ purr(g, f, p) {
 f.life--;
 const u = 1 - f.life / (f.max || 72);
 const rad = Math.min(f.R, 36 + u * f.R);
+// Ocean-only defensive wave: cap interception per cast; never mutate online shots.
+if(f.marine&&p.id==='nacar'&&g.roomDef?.nacarChapter&&!g.onlineAdventure&&!g.onlineVersus){
+ const limit=3+Math.floor((f.evo||0)/2);
+ f.foamBlocked||=0;
+ for(const shot of g.projectiles||[]){
+  if(f.foamBlocked>=limit)break;
+  if(shot.owner!=='enemy'||!(shot.life>0)||shot.intercepted)continue;
+  const x=shot.x+shot.w/2,y=shot.y+shot.h/2;
+  if(!Number.isFinite(x+y)||Math.hypot(x-cx(p),y-cy(p))>rad)continue;
+  shot.life=0;shot.intercepted=true;f.foamBlocked++;
+  g.fx?.emit?.(x,y,{color:'#b8f6e0',count:4,size:2,up:.4,life:14});
+ }
+}
 for (const e of g.enemies) {
   if (f.hit.has(e) || !canHit(e)) continue;
   if (Math.hypot(cx(e) - cx(p), cy(e) - cy(p)) > rad) continue;
@@ -2228,6 +2269,7 @@ f.life--;
 f.rot += 0.12;
 const y0 = f.y;
 f.x += f.vx; f.y += f.vy;
+if(!f.forecastRead||f.age%6===0){f.landing=meteorLanding(g.platforms,f);f.forecastRead=f.age||1;}
 let hitNow = false;
 const top = crossTop(g, f.x, y0 + f.r * 0.5, f.y + f.r * 0.5);
 if (top !== null) { f.y = top - f.r * 0.5; hitNow = true; }
@@ -3694,6 +3736,7 @@ ctx.restore();
 },
 meteor(ctx, f, cam) {
 const x = f.x - cam.x, y = f.y - cam.y;
+if(f.landing){const left=f.landing.frames-Math.max(0,f.age-f.forecastRead);if(left>0&&left<=26)drawAttackWindow(ctx,{x:f.landing.x-cam.x,y:f.landing.y-cam.y,halfWidth:f.R,color:f.dino?'#b9f890':'#ff9e64',remaining:left,total:26});}
 const len = 78;
 const d = Math.hypot(f.vx, f.vy) || 1;
 const gx = x - (f.vx / d) * len, gy = y - (f.vy / d) * len;

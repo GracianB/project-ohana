@@ -11,7 +11,11 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}/?e2e=1`);await page.keyboard.press('Escape');
  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ohana-w1-collect-v1')));
- const before=await read(),order=Object.keys(before.rooms);
+ const before=await read(),order=await page.evaluate(async()=>(await import('/systems/world1-rooms.js')).WORLD1_ORDER);
+ assert.equal(order.length,10,'the main campaign has ten chapters');
+ assert.deepEqual(Object.keys(before.rooms).sort(),[...order,'nacar'].sort(),'the optional ocean album remains in the same backup');
+ const optionalBefore=structuredClone(before.rooms.nacar);
+ assert.equal(optionalBefore.relic,optionalBefore.found.length===100);
  for(const hero of order){assert.deepEqual(before.rooms[hero].found,Array.from({length:100},(_,i)=>i));assert.equal(before.rooms[hero].relic,true);}
  for(const hero of order){
   await page.evaluate(hero=>{localStorage.removeItem('ohana-resume');window.__OHANA_E2E.startWorld1(hero);},hero);
@@ -29,7 +33,7 @@ try{
   await page.locator('#world1-album-close').click();
   assert.equal((await page.evaluate(()=>window.__OHANA_E2E.state())).evo,4);
  }
- await page.reload();await page.keyboard.press('Escape');assert.deepEqual(await read(),before);
+ await page.reload();await page.keyboard.press('Escape');const after=await read();assert.deepEqual(after,before);assert.deepEqual(after.rooms.nacar,optionalBefore,'optional ocean progress is preserved without granting it');
  assert.deepEqual(errors,[]);await fs.writeFile('test-results/v600/memory-save.json',JSON.stringify({total:1000,relics:10,albumPanels:10,reloadPreserved:true,errors},null,2));
  console.log('PASS: 1000 actually collected memories, ten relics, ten album panels and reload preserve the earned backup');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

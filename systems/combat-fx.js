@@ -147,3 +147,28 @@ export class CombatFX {
     } finally {ctx.restore();}
   }
 }
+
+
+// The outline represents physical reach; only the countdown marks animate.
+export function drawAttackWindow(ctx,{x,y,radius,halfWidth,color='#fff2cf',remaining=0,total=1,active=false}){
+ const width=halfWidth??radius;
+ if(![x,y,width].every(Number.isFinite)||width<=0)return;
+ const fraction=active?1:Math.max(0,Math.min(1,1-(Number.isFinite(remaining)?remaining:total)/Math.max(1,Number.isFinite(total)?total:1)));
+ ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=active?.82:.55;ctx.lineWidth=active?2.4:1.2;
+ ctx.beginPath();
+ if(halfWidth!=null){ctx.moveTo(x-width,y);ctx.lineTo(x+width,y);}else ctx.arc(x,y,width,0,Math.PI*2);
+ ctx.stroke();
+ if(active){ctx.globalAlpha=.13;ctx.fillStyle=color;ctx.beginPath();
+  if(halfWidth!=null)ctx.rect(x-width,y-2,width*2,4);else ctx.arc(x,y,width,0,Math.PI*2);
+  ctx.fill();
+ }else{
+  ctx.globalAlpha=.92;ctx.strokeStyle='#fff2cf';ctx.lineWidth=2;ctx.beginPath();
+  for(let i=0;i<8;i++){
+   if(i+.5>=fraction*8)break;
+   if(halfWidth!=null){const xx=x-width+(i+.5)*width/4;ctx.moveTo(xx,y-7);ctx.lineTo(xx,y-2);}
+   else{const a=i*Math.PI/4-Math.PI/2;ctx.moveTo(x+Math.cos(a)*Math.max(0,width-5),y+Math.sin(a)*Math.max(0,width-5));ctx.lineTo(x+Math.cos(a)*width,y+Math.sin(a)*width);}
+  }
+  ctx.stroke();
+ }
+ ctx.restore();
+}

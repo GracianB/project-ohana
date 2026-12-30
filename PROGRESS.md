@@ -1,3 +1,5 @@
+ohana-807 · **Rescate HOME V835 (PR #517) sobre ohana-806.** Runtime HOME sin workflows ni binarios: bitácora de mareas, carreras de Nácar con splits persistidos, remate-art, fauna de Nácar y arte Yomi/Nácar. Caché `ohana-807`.
+
 ohana-806 · **Núcleo offline acotado (rescate de la PR #502).** La instalación del service worker descarga solo `PRECACHE_CORE` (<5 MiB); el manifiesto completo sigue para auditoría/actualización y el resto se cachea bajo demanda. Caché `ohana-806`.
 
 ohana-805 · **Entrada multijugador en GitHub Pages.** El botón `#btn-coop`, la intro, el Atlas y el redirect de Pages apuntan al vestíbulo vivo `https://gracianb.github.io/project-ohana-multiplayer/multiplayer` porque `https://project-ohana-multiplayer.netlify.app/multiplayer` responde 404. Las etiquetas OG/Twitter del vestíbulo usan esa URL y la imagen canónica `https://gracianb.github.io/project-ohana/assets/og/ohana-og.jpg`. Caché `ohana-805`.
