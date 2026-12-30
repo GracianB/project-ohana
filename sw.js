@@ -1072,7 +1072,7 @@ const PRECACHE_REVISIONS = {
   "systems/coop-v107-room-follow.js": "9c8f21bb62748f6c6bef97e6fc0df63abce5d9be",
   "systems/coop-v108-direct.js": "31fdd99d95eae9b43419327649ffd230e9eb3905",
   "systems/coop-combat-mirror.js": "e1057296d8ac138b503556210fad0e27a7037730",
-  "systems/coop-peer-effects.js": "132d1da6845c972a5e2c72b0db3b2fd5f1fbc714",
+  "systems/coop-peer-effects.js": "9128d99b097228234a031b5ce7648e09e6f866cd",
   "systems/coop-ability-hits.js": "8e8559d5539b7e8a4ece3fca5b96ec920c41dfad",
   "systems/kilo-duet.js": "6dacf9febcf2991bb976ad9674963e51cd4b637e",
   "systems/stitcho-duet.js": "7aa7839521567525753b35c0be607c1181a71ffa",
