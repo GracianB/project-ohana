@@ -1,4 +1,4 @@
-const VERSION = "ohana-805";
+const VERSION = "ohana-806";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -549,6 +549,80 @@ const PRECACHE = [
   "./assets/sprites/boss-queen.png?v=" + VERSION
 ];
 
+// Rescate de la PR #502 sobre ohana-805: el manifiesto completo sigue siendo
+// la fuente de verdad para auditoría y actualización incremental, pero la
+// instalación solo descarga el grafo de arranque. Capítulos, sprites y
+// módulos opcionales se cachean bajo demanda en el fetch handler.
+const CORE_JS_EXCLUDED = new Set([
+  "characters/art/_template.js",
+  "characters/art/chispa-sprite.js",
+  "characters/art/chispa.js",
+  "characters/art/chispin-boss.js",
+  "multiplayer.js",
+  "multiplayer/adventure-retry.js",
+  "multiplayer/entry-route.js",
+  "multiplayer/entry.js",
+  "multiplayer/lobby-ux.js",
+  "multiplayer/match-rules-v604.js",
+  "multiplayer/mission.js",
+  "multiplayer/versus-client.js",
+  "systems/atrium-interact.js",
+  "systems/cuerno-v93-metamorphosis.js",
+  "systems/dino-ultimate-film.js",
+  "systems/ending-duo.js",
+  "systems/ending.js",
+  "systems/evo-cine/chispa-presentation.js",
+  "systems/evo-cine/chispin.js",
+  "systems/evo-cine/cuerno.js",
+  "systems/evo-cine/dino.js",
+  "systems/evo-cine/dragon.js",
+  "systems/evo-cine/family-own.js",
+  "systems/evo-cine/frita.js",
+  "systems/evo-cine/kilo.js",
+  "systems/evo-cine/michi-stage.js",
+  "systems/evo-cine/michi.js",
+  "systems/evo-cine/pizza.js",
+  "systems/evo-cine/presentation.js",
+  "systems/evo-cine/real-actor.js",
+  "systems/evo-cine/stitcho.js",
+  "systems/evo-cine/yomi.js",
+  "systems/evo-cinema.js",
+  "systems/evolution-timing.js",
+  "systems/family-camp.js",
+  "systems/family-islands.js",
+  "systems/jump-audit.js",
+  "systems/supreme-cinema.js",
+  "systems/supreme-storyboards.js",
+  "systems/title-fx.js",
+  "systems/v100-family-choreography.js",
+  "systems/yomi-boss-v617.js",
+  "systems/yomi-chapter-art-v617.js",
+  "systems/yomi-encounters-v617.js",
+  "systems/yomi-trail-v617.js"
+]);
+const CORE_EXCLUDED_PATHS = new Set([
+  "cover-art.html",
+  "gallery.html",
+  "multiplayer.css",
+  "multiplayer.html",
+  "versus.css",
+  "versus.html"
+]);
+const CORE_EXTRA = new Set([
+  "systems/field-guide.js",
+  "systems/michi-field-manual.js",
+  "assets/sprites/guardians/quimera-head-ohana.webp"
+]);
+const PRECACHE_CORE = PRECACHE.filter((asset) => {
+  const path = asset.slice(2).split("?", 1)[0];
+  if (!path) return true;
+  if (CORE_EXTRA.has(path)) return true;
+  if (CORE_EXCLUDED_PATHS.has(path)) return false;
+  if (path.startsWith("previews/")) return false;
+  if (path.endsWith(".js")) return !CORE_JS_EXCLUDED.has(path);
+  return /\.(?:css|html|woff2?|svg|json)$/i.test(path);
+});
+
 // Exact Git blob IDs, not timestamps: unchanged assets are safe to reuse across
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
@@ -845,7 +919,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "56644a3576d80c1d2662d9940cff462e8256858d",
-  "index.html": "bd750c9f8ab24aaf70d67efb28a96429ab409a43",
+  "index.html": "77ac17c95074df47e8197ad5e20c979beb85c2d0",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -1120,7 +1194,7 @@ async function installOfflineRelease() {
 
   // A directory navigation and index.html are identical on GitHub Pages:
   // cache the exact same response at both URLs, using one network transfer.
-  const work=PRECACHE.filter(asset=>asset!=="./")
+  const work=PRECACHE_CORE.filter(asset=>asset!=="./")
     .sort((a,b)=>Number(PRIORITY_ASSETS.has(b))-Number(PRIORITY_ASSETS.has(a)));
   let cursor=0;
   let reused=0;

@@ -60,6 +60,7 @@ function setup({offline=false,failPath="",reuse=false}={}){
   vm.runInContext(sw,sandbox,{filename:"sw.js"});
   const revisions=JSON.parse(vm.runInContext("JSON.stringify(PRECACHE_REVISIONS)",sandbox));
   const precache=JSON.parse(vm.runInContext("JSON.stringify(PRECACHE)",sandbox));
+  const core=JSON.parse(vm.runInContext("JSON.stringify(PRECACHE_CORE)",sandbox));
   const install=async()=>{
     let work;
     handlers.install({waitUntil:p=>{work=p;}});
@@ -90,7 +91,7 @@ function setup({offline=false,failPath="",reuse=false}={}){
       await cache.put("./"+name+"?v="+previous,new Response(bytes));
     }
   };
-  return {install,activate,seed,seedFullPreviousRelease,storage,caches,precache,revisions,requests,
+  return {install,activate,seed,seedFullPreviousRelease,storage,caches,precache,core,revisions,requests,
     calls:()=>attempts,parallel:()=>maxParallel,skips:()=>skip,claims:()=>claims};
 }
 
@@ -106,13 +107,13 @@ test("V368 full offline manifest preserves 200 resources and exact Git blob hash
 test("V368 cold install uses no more than six simultaneous downloads and no duplicate root fetch",async()=>{
  const h=setup();
  await h.install();
- assert.equal(h.calls(),h.precache.length-1);
+ assert.equal(h.calls(),h.core.length-1);
  assert.ok(h.parallel()<=6 && h.parallel()>=2);
  assert.equal(h.requests.filter(x=>new URL(x).pathname.endsWith("/")).length,0);
  const cache=h.storage("ohana-static-"+current);
  assert.match(await (await cache.match("./")).text(),/index\.html/);
  assert.match(await (await cache.match("./index.html")).text(),/index\.html/);
- for(const asset of ["./game.js?v="+current,"./systems/cinema-kit.js?v="+current,"./assets/sprites/forms/kilo-0.png?v="+current]){
+ for(const asset of ["./game.js?v="+current,"./systems/cinema-kit.js?v="+current,"./characters/roster.js?v="+current]){
    assert.equal((await cache.match(asset))?.status,200,asset+" must survive offline");
  }
  assert.equal((await (await cache.match("./.ohana-revisions.json")).json())["game.js"],h.revisions["game.js"]);
@@ -124,7 +125,7 @@ test("V368 future release reuses identical verified blobs, never changed binarie
  await h.seed("game.js","export const previouslyVerified=true;");
  await h.install();
  assert.equal(h.requests.some(x=>new URL(x).pathname.endsWith("/game.js")),false);
- assert.equal(h.calls(),h.precache.length-2);
+ assert.equal(h.calls(),h.core.length-2);
  const cache=h.storage("ohana-static-"+current);
  assert.match(await (await cache.match("./game.js?v="+current)).text(),/previouslyVerified/);
  assert.equal((await cache.match("./title-stage.css?v="+current))?.status,200);
@@ -153,7 +154,10 @@ test("V373 actual V372→V373 migration: preserved files cost zero network reque
  await h.install();
  const network=h.requests.slice(first).map(x=>new URL(x).pathname);
  assert.equal(h.precache.length,TOTAL+1);
- assert.equal(network.length,DOWNLOADED,"only the "+DOWNLOADED+" changed or new V373 files need a fetch");
+ const corePaths=h.core.map(x=>x.slice(2).split("?")[0]).filter(Boolean);
+ const coreDownloaded=corePaths.filter(k=>BASELINE.resources[k]?.sha!==REVS[k]).length;
+ const coreReused=corePaths.length-coreDownloaded;
+ assert.equal(network.length,coreDownloaded,"only changed or new core files need a fetch");
  for(const must of ["/systems/cuerno-fx.js","/systems/cuerno-kit.js","/systems/cuerno-play-v373.js","/systems/cuerno-evo-v373.js","/characters/art/cuerno-v373.js","/game.js","/systems/abilities.js"])
    assert.ok(network.some(x=>x.endsWith(must)),must+" must be fetched: "+network.join(","));
  assert.ok(network.some(x=>x.endsWith("/index.html")),network.join(","));
@@ -161,7 +165,7 @@ test("V373 actual V372→V373 migration: preserved files cost zero network reque
  const fresh=h.storage("ohana-static-"+current);
  // Later releases legitimately edit more of V372. Verify every unchanged
  // resource, rather than imposing V373's historical count on new content.
- for(const name of Object.keys(REVS).filter(k=>BASELINE.resources[k]?.sha===REVS[k])){
+ for(const name of corePaths.filter(k=>BASELINE.resources[k]?.sha===REVS[k])){
    assert.ok(!network.some(url=>url.endsWith("/"+name)),name+" must be reused without a request");
    const response=await fresh.match("./"+name,{ignoreSearch:true});
    assert.ok(response,name+" must remain cached");
@@ -173,9 +177,9 @@ test("V373 actual V372→V373 migration: preserved files cost zero network reque
  assert.ok(await fresh.match("./index.html"));
  assert.ok(await fresh.match("./"));
  const privateStats=await (await fresh.match("./.ohana-install-stats.json")).json();
- assert.equal(privateStats.reused,REUSED);
- assert.equal(privateStats.downloaded,DOWNLOADED);
- assert.equal(privateStats.total,TOTAL);
+ assert.equal(privateStats.reused,coreReused);
+ assert.equal(privateStats.downloaded,coreDownloaded);
+ assert.equal(privateStats.total,corePaths.length);
  assert.equal(privateStats.incremental,true);
  assert.equal(h.skips(),1);
  await h.activate();
