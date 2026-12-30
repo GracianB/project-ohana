@@ -10,7 +10,11 @@ import {atlasEarnedForm,atlasProgress,atlasSelection,atlasGamepadIntent,ATLAS_MO
 import {menuPaintAllowedInDocument} from './menu-visibility.js';
 
 const TAU=Math.PI*2;
-const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('gentle-motion');
+const reduced=()=>{
+  let prefersReduced=false;
+  try{prefersReduced=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch{}
+  return prefersReduced||!!document.body?.classList.contains('gentle-motion');
+};
 const online=()=>ATLAS_MODES.map(m=>`<a class="atlas-mode" href="${m.href}"><span aria-hidden="true">${m.id==='versus'?'⚔':'✦'}</span><strong>${m.name}</strong><small>${m.text}</small><b aria-hidden="true">→</b></a>`).join('');
 
 // Theme palettes & motif styles for each hero's living sanctuary stage.
@@ -376,20 +380,28 @@ function pollGamepad(root){
 }
 
 function animate(canvas,draw,allowed){
-  let raf=0,last=-Infinity,start=performance.now();
+  let raf=0,last=-Infinity,start=performance.now(),failed=false;
   const tick=now=>{
     raf=0;
-    if(document.hidden||!allowed())return;
+    if(failed||document.hidden||!allowed())return;
+    try{
     if(now-last>48){
       last=now;
       const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5);
       if(r.width&&r.height){
         const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
         if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-        const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+        const c=canvas.getContext?.('2d');if(!c)throw new Error('Canvas 2D context unavailable');c.setTransform(dpr,0,0,dpr,0,0);
         draw(c,r.width,r.height,(now-start)/1000);
         pollGamepad(canvas.closest('#ohana-intro,#hoku-atlas'));
       }
+    }
+    }catch(error){
+      failed=true;
+      canvas.closest('#ohana-intro,#hoku-atlas')?.classList.add('atlas-canvas-fallback');
+      canvas.style.visibility='hidden';
+      console.warn('[Ohana] Atlas Canvas unavailable; keeping the menu usable with its CSS fallback.',error);
+      return;
     }
     raf=requestAnimationFrame(tick);
   };
