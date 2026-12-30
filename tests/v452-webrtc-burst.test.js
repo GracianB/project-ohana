@@ -18,11 +18,11 @@ function wire(){
 }
 test('V452: retry the precise complete J/K/L burst after a transient event buffer refusal',()=>{
  const c=wire();
- assert.equal(sendPeerEffectsWithReliableDuet(c,packet(10),true),true,'fast channel still accepts');
- assert.deepEqual(c.packets.map(p=>p.type),['fast','durable']);
+ assert.equal(sendPeerEffectsWithReliableDuet(c,packet(10),true),false,'fast lane alone never acks a forced trio; it stays queued');
+ assert.deepEqual(c.packets.map(p=>p.type),['durable','fast']);
  assert.equal(sendPeerEffectsWithReliableDuet(c,packet(11,'empty'),false),true);
- assert.deepEqual(c.packets.map(p=>p.type),['fast','durable','fast','durable']);
- assert.equal(c.packets.at(-1).number,10,'retries original complete snapshot, not empty newest');
+ assert.deepEqual(c.packets.map(p=>p.type),['durable','fast','durable','fast']);
+ assert.equal(c.packets.filter(p=>p.type==='durable').at(-1).number,10,'retries original complete snapshot, not empty newest');
  assert.equal(sendPeerEffectsWithReliableDuet(c,packet(12,'empty'),false),true);
  assert.equal(c.packets.filter(p=>p.type==='durable').length,2,'successful retry never repeats');
 });
