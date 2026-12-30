@@ -3,18 +3,21 @@
 // Registro único y estable de renderers vectoriales.
 // ============================================================================
 
-import ia from './ia.js';
-import nacar from './nacar.js';
-import kilo from "./kilo.js";
-import stitch from "./stitch.js";
-import chispin from "./chispin.js";
-import cat from "./cat.js";
-import dragon from "./dragon.js";
-import dino from "./dino.js";
-import frita from "./frita.js";
-import pizza from "./pizza.js";
-import yomi from "./yomi.js";
-import cuerno from "./cuerno-v373.js";
+import {drawHero, redrawCacheKey} from "./redraw.js";
+
+const live = (id) => ({ id, draw: (ctx, pose) => drawHero(id, ctx, pose), cacheKey: redrawCacheKey });
+const ia = live("ia");
+const nacar = live("nacar");
+const kilo = live("kilo");
+const stitch = live("stitcho");
+const chispin = live("chispin");
+const cat = live("cat");
+const dragon = live("dragon");
+const dino = live("dino");
+const frita = live("frita");
+const pizza = live("pizza");
+const yomi = live("yomi");
+const cuerno = live("cuerno");
 
 const ART = Object.freeze({
   ia,

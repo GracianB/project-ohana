@@ -49,7 +49,7 @@ export function drawEnemy(ctx, e, cam, t, {reduceMotion=false}={}) {
   const hitK = Math.max(0, Math.min(1, (e._hitT || 0) / hitMax));
   if (hitK > 0.001 && !reduceMotion) {
     const dir = e._hitDir || (e.vx >= 0 ? 1 : -1);
-    const recoil = hitK * (e.boss ? 1.2 : 2.8);
+    const recoil = hitK * (e.boss ? 1.6 : 3.6);
     ctx.translate(-dir * recoil, 0);
     ctx.rotate(-dir * hitK * (e._hitCrit ? 0.055 : 0.032));
     ctx.scale(
@@ -58,7 +58,8 @@ export function drawEnemy(ctx, e, cam, t, {reduceMotion=false}={}) {
     );
   }
   // Hit feedback: flash blanco fuerte, luego rojo
-  if (e.flash > 12) ctx.filter = reduceMotion ? "brightness(1.1)" : "brightness(1.4)";
+  if ((e._impactFrame || 0) > 0 && !reduceMotion) ctx.filter = "brightness(2.1) saturate(0.2)";
+  else if (e.flash > 12) ctx.filter = reduceMotion ? "brightness(1.1)" : "brightness(1.4)";
   else if (e.invuln > 0 && !e.boss && (e.invuln % 8) < 4) ctx.filter = "brightness(1.45)";
   if (e.alertPing > 0 && !e.boss) {
     ctx.fillStyle = "#ffe66a";
@@ -113,6 +114,15 @@ export function drawEnemy(ctx, e, cam, t, {reduceMotion=false}={}) {
     ctx.ellipse(0, 0, e.w * 0.46, e.h * 0.58, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
+  }
+  if ((e._impactFrame || 0) > 0 && !e.boss) {
+    ctx.save();
+    ctx.globalAlpha = reduceMotion ? 0.25 : 0.55;
+    ctx.fillStyle = "#fff8e0";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, e.w * 0.42, e.h * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   if (hitK > 0.001 && !e.boss) {
     const dir = e._hitDir || (e.vx >= 0 ? 1 : -1);
@@ -494,7 +504,7 @@ function drawTelegraph(ctx, e, t) {
   // Flash de relleno (muy legible)
   ctx.fillStyle = c2.replace(/,[\d.]+\)$/, ",.22)");
   ctx.beginPath(); ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = c1; ctx.lineWidth = 3.2;
+  ctx.strokeStyle = c1; ctx.lineWidth = 4.2;
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = c2; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.arc(0, 0, r * 1.4 + Math.sin(t * 0.7) * 4, 0, Math.PI * 2); ctx.stroke();

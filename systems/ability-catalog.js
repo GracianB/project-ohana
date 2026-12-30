@@ -34,3 +34,16 @@ gleam: { name: "Onda arcoíris", key: "J", cd: 480, color: "#ffe9a8", desc: "J: 
 gallop: { name: "Prrrf arcoíris", key: "K", cd: 1600, color: "#f2c1ff", desc: "K: toma impulso, suelta una nube arcoíris y galopa. Su estela dura 3 s y daña a los enemigos que la pisan." },
 rainbow: { name: "Corona de los Siete Cuernos", key: "L", cd: 5600, color: "#fff6c8", desc: "L: siete cuernos curvos siguen el borde de la onda real, con tres arcos iris de nácar." },
 };
+
+const YOMI_LANTERN_DEFS = Object.freeze({
+  ofuda: Object.freeze({ name: "Ofuda del farol", color: "#ffcb91", desc: "Lanza sellos de papel que marcan al enemigo. Las formas altas tiran más ofudas y rebotan a otro blanco." }),
+  sleeve: Object.freeze({ name: "Campanada guardiana", color: "#ffd279", desc: "Una campana de farol daña, aturde y cura. El radio crece con la forma y apaga disparos hostiles cercanos." }),
+  maw: Object.freeze({ name: "Juicio del farol", color: "#ffb35c", desc: "Tras una carga visible, el farol dispara un haz. Los enemigos marcados reciben más daño y la marca se consume." }),
+});
+
+export function abilityDef(id, heroId) {
+  const base = ABILITY_DEFS[id];
+  if (!base) return null;
+  if (heroId === "yomi" && YOMI_LANTERN_DEFS[id]) return { ...base, ...YOMI_LANTERN_DEFS[id] };
+  return base;
+}
