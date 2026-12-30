@@ -183,3 +183,21 @@ test("online teammate abilities retain distinct character-colored visual cues wi
  assert.match(source,/const slot=Math\.max\(0,Math\.min\(5,Number\(this\.remote\.abilitySlot\)\|\|0\)\)/);
  assert.match(source,/cosmetic telegraph, never a second damage simulation/);
 });
+
+test("routine HTTP polling yields to pending/in-flight mutations, but recovery polls remain allowed",async()=>{
+ const coop=new onlineCoop.constructor();
+ coop.enabled=true;coop.roomId="ABCDEF";coop.identity={playerId:"local",token:"secret"};
+ coop.pendingMutations=[{action:"move"}];coop.mutationBusy=false;
+ const previousFetch=globalThis.fetch;
+ globalThis.fetch=()=>{throw new Error("redundant poll")};
+ try {
+  await coop.poll({},false);
+  assert.equal(coop.polling,false);
+  assert.equal(coop.lastPoll,0);
+  coop.pendingMutations=[];
+  coop.mutationBusy=true;
+  await coop.poll({},false);
+  assert.equal(coop.polling,false);
+  assert.equal(coop.lastPoll,0);
+ }finally{globalThis.fetch=previousFetch;}
+});
