@@ -1,3 +1,5 @@
+ohana-809 · **Brújula de memoria de Michi.** Rescate de la #518 sobre HOME: brújula opcional tras sello y 25 recuerdos, progreso por zona y álbum sin spoilers. Caché `ohana-809`.
+
 ohana-808 · **HOME V835 + identidad de combate.** Runtime HOME (bitácora de mareas, carreras de Nácar con splits, remate-art, fauna de Nácar) sobre los kits H/J/K/L y el redibujo del elenco. Caché `ohana-808`.
 
 ohana-807 · **Identidad de combate y redibujo del elenco (rescate de la PR #534).** Cada héroe tiene kits H/J/K/L propios y los 12 héroes con sus cinco formas se redibujan en Canvas con siluetas y accesorios propios; cámara con anticipación según velocidad y aterrizajes con polvo. Integrado sobre el núcleo offline ohana-806. Caché `ohana-807`.
