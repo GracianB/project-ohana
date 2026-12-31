@@ -2,7 +2,7 @@
 // t en SEGUNDOS desde el inicio, igual que systems/evo-cinema.js (t = (now - t0) / 1000).
 // Fases: carga (0–1,5 s) · transformación (1,5–2,6 s) · presentación (2,6–4,0 s).
 // Sin gradientes (colores planos), determinista (hash por índice, sin aleatorios por frame).
-import stitchArt from "../../characters/art/stitch.js";
+import stitchArt from "../../characters/art/stitcho.js";
 import { R } from "../../characters/rig.js";
 import { ROSTER } from "../../characters/roster.js";
 

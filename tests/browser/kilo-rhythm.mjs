@@ -10,7 +10,7 @@ try {
  await page.route('**/kilo-rhythm-preview',r=>r.fulfill({contentType:'text/html',body:'<canvas width="1400" height="1060"></canvas><style>body{margin:0;background:#14232b}</style>'}));
  await page.goto(`http://127.0.0.1:${server.address().port}/kilo-rhythm-preview`);
  await page.evaluate(async()=>{
-  const {default:art}=await import('/characters/art/lilo.js'),{R}=await import('/characters/rig.js');
+  const {default:art}=await import('/characters/art/kilo.js'),{R}=await import('/characters/rig.js');
   const ctx=document.querySelector('canvas').getContext('2d');
   ctx.fillStyle='#14232b';ctx.fillRect(0,0,1400,1060);
   ctx.fillStyle='#fff1d9';ctx.font='700 30px sans-serif';ctx.fillText('KILO · A COMPÁS',40,48);

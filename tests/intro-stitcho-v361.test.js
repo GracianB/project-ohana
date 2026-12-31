@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {stitchoWelcomeBeat,STITCHO_FAMILY_REACTIONS} from "../systems/intro-stitcho-stage.js";
-import {stitchoWelcomeRig,stitchoFootwork} from "../characters/art/stitch.js";
+import {stitchoWelcomeRig,stitchoFootwork} from "../characters/art/stitcho.js";
 import {poseFingerprint} from "../characters/draw.js";
 
 const pose=(t,form=0)=>({state:"idle",form,stitchoWelcome:stitchoWelcomeBeat(t)});
@@ -51,7 +51,7 @@ test("V361 4 film-wide expressions notice Dragon, snack chase, Yomi and Dino",()
 });
 
 test("V361 anatomy is attached: real antenna, ears, eyes, arms, hips and planted feet",()=>{
- const art=readFileSync(new URL("../characters/art/stitch.js",import.meta.url),"utf8");
+ const art=readFileSync(new URL("../characters/art/stitcho.js",import.meta.url),"utf8");
  for(const fn of ["function drawHead(","function antenna(","function earFin(",
   "function leg(","function arm(","function drawBiped(","function drawGallop(",
   "function drawBall(","function shoulderPlate(","function tailPart(",
@@ -70,7 +70,7 @@ test("V361 anatomy is attached: real antenna, ears, eyes, arms, hips and planted
 });
 
 test("V361 egg paws stay tiny; F2 spikes, F3 visor and F4 cosmic rings remain form-specific",()=>{
- const art=readFileSync(new URL("../characters/art/stitch.js",import.meta.url),"utf8");
+ const art=readFileSync(new URL("../characters/art/stitcho.js",import.meta.url),"utf8");
  assert.match(art,/egg: true, hx: 1/);
  assert.match(art,/spikes: true, bigClaw: true/);
  assert.match(art,/tech: true/);

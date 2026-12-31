@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {chispinWelcomeBeat,CHISPIN_FAMILY_REACTIONS} from "../systems/intro-chispin-stage.js";
-import {chispinWelcomeRig,chispinFootwork} from "../characters/art/pikachu.js";
+import {chispinWelcomeRig,chispinFootwork} from "../characters/art/chispin.js";
 import {poseFingerprint} from "../characters/draw.js";
 const pose=(t,form=0)=>({state:"idle",form,chispinWelcome:chispinWelcomeBeat(t)});
 const REACTIONS=[["dragon",3.72],["chase",5.75],["yomi",8.5],["dino",12.2]];
@@ -46,7 +46,7 @@ test("V362 independent family comedy makes physical ear, gill and spring-tail ge
 });
 
 test("V362 real ears, axillas, cheek gills, planted paws and battery tail are in same Canvas",()=>{
- const art=readFileSync(new URL("../characters/art/pikachu.js",import.meta.url),"utf8");
+ const art=readFileSync(new URL("../characters/art/chispin.js",import.meta.url),"utf8");
  for(const part of ["function gill(","function springTail(","function ear(",
    "function paw(","function footOval(","function figure(","function opts(",
    "function draw(","function chispinFootwork("])
@@ -63,7 +63,7 @@ test("V362 real ears, axillas, cheek gills, planted paws and battery tail are in
 });
 
 test("V362 F3 cloud conductor and F4 aurora crown never appear on baby body",()=>{
- const art=readFileSync(new URL("../characters/art/pikachu.js",import.meta.url),"utf8");
+ const art=readFileSync(new URL("../characters/art/chispin.js",import.meta.url),"utf8");
  assert.match(art,/if \(S\.clouds\) for \(let i = 0/);
  assert.match(art,/if \(S\.final\) \{/);
  assert.match(art,/if \(S\.crest\) \{/);
@@ -71,7 +71,7 @@ test("V362 F3 cloud conductor and F4 aurora crown never appear on baby body",()=
  assert.match(art,/const cy = S\.by - 4/);
  assert.match(art,/export default \{ id: "chispin", draw \}/);
  const wrapper=readFileSync(new URL("../characters/art/chispin.js",import.meta.url),"utf8");
- assert.match(wrapper,/from "\.\/pikachu\.js"/);
+ assert.match(wrapper,/export default \{ id: "chispin", draw \}/);
  assert.ok(art.length>25000,"do not replace with new generic miniature sprite");
 });
 
