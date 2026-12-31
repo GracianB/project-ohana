@@ -23,6 +23,7 @@ import {updateDinoDragonPlay,drawDinoDragonPlay,dinoDragonCast} from './dino-dra
 import {updateMichiYomiPlay,drawMichiYomiPlay,michiYomiImpact} from './michi-yomi-play.js';
 import {startStitchoDuet,updateStitchoDuet,drawStitchoDuet} from './stitcho-duet.js';
 import {momentCast,updateMoments,drawMoments} from './stitcho-cuerno-play.js';
+import {nextStitch} from '../characters/stitcho-revolution.js';
 import { castCuerno, updateCuerno, drawCuerno } from './cuerno-kit.js';
 import { startCuernoDuo } from './cuerno-play-v373.js';
 import {drawCuernoDream} from "../characters/cuerno-stagecraft.js";
@@ -1261,6 +1262,25 @@ ctx.globalAlpha = 1; ctx.lineWidth = width; ctx.stroke();
 ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1, width * 0.4); ctx.stroke();
 }
 
+
+// ohana-824 REVOLUTION · Costura de caos: alternar J/K/L cose puntadas;
+// a la tercera la habilidad sale potenciada. Sinergia legible, balance suave.
+function registerStitch(g,p,slot){
+  const now=(Number(g.t)||0)*16.7; // reloj de simulación determinista
+  const r=nextStitch(p._stitch||{},slot,now);
+  p._stitch=r; p._stitchCount=r.count;
+  if(r.empowered){
+    armor(p,18);
+    g.fx?.emit?.(cx(p),cy(p),{color:"#62f3ff",count:22,size:4,up:1.6,star:true});
+    g.fx?.emit?.(cx(p),cy(p),{color:"#ff8ce8",count:14,size:3,up:1.2,star:true});
+    g.nums?.add?.(cx(p)-30,p.y-26,r.line,"#62f3ff",true);
+    g.shake=Math.min(14,(g.shake||0)+3);
+  } else if(r.count>0){
+    g.nums?.add?.(cx(p)-8,p.y-20,"✂".repeat(r.count),"#9ee6ff",false);
+  }
+  return r.empowered;
+}
+
 const CASTERS = {
 bubble(g,p,evo){
 const h=hand(p),face=p.facing||1,n=1+(evo>=2?1:0)+(evo>=4?1:0);
@@ -1313,6 +1333,8 @@ const god = evo >= 4;
 const petals = spendKiloPetals(g);
 const heal = 20 + evo * 8 + petals * 3;
 const R = 240 + evo * 35 + petals * 25;
+
+
 const duration=180+evo*30;
 p._kiloOhanaT=duration;
 p._kiloOhanaAt=Number(g.t)||0;
@@ -1324,22 +1346,26 @@ if (god) g.hitstop = Math.min(5, Math.max(g.hitstop || 0, 3));
 boom(g, cx(p), cy(p), "#ffd36a", god ? 14 : 10, { star: true, up: 2 });
 },
 
+
 plasma(g, p, evo) {
-add({ kind: "burst", n: evo >= 3 ? 4 : 3, i: 0, gap: 5, next: 0 });
+const stitch=registerStitch(g,p,0);
+add({ kind: "burst", n: (evo >= 3 ? 4 : 3) + (stitch ? 2 : 0), i: 0, gap: stitch ? 4 : 5, next: 0 });
 momentCast(g, p, 0, evo); g.shake = Math.min(18, (g.shake || 0) + 2);
 },
 rollo(g, p, evo) {
-S.roll = 54 + evo * 6;
+const stitch=registerStitch(g,p,1);
+S.roll = 54 + evo * 6 + (stitch ? 24 : 0);
 S.rollBounces = 0;
 S.rollLock = 0;
 p._stitchoRollBounces = 0;
-armor(p, 6);
+armor(p, stitch ? 16 : 6);
 momentCast(g, p, 1, evo);
 boom(g, cx(p), p.y + p.h, "#5ad1ff", 12);
 },
 caos(g, p, evo) {
+const stitch=registerStitch(g,p,2);
 summonDanceFleet(g);
-S.stitchoDance = 108 + evo * 6;
+S.stitchoDance = 108 + evo * 6 + (stitch ? 42 : 0);
 S.stitchoDanceAge = 0;
 p._stitchoDanceT = S.stitchoDance;
 p._stitchoDanceAge = 0;

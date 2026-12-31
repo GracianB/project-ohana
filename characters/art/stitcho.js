@@ -12,6 +12,7 @@
 // pecas de estrellas) y garras con estelas afiladas. Sin gradientes por frame.
 // ============================================================================
 
+import { stitchoPoseBoost } from "../stitcho-revolution.js";
 const TAU = Math.PI * 2;
 const CYAN = "#62f3ff";
 const CLAW = "#f2f7ff";
@@ -717,13 +718,16 @@ function faceFor(pose, S) {
   else if (st === "victory") { face.mood = "happy"; face.mouth = "laugh"; face.crackle = true; face.glow = 1; }
   else if (st === "dance") { face.mood = "happy"; face.mouth = pose.reduceMotion || Math.floor((pose.stitchoDanceAge || 0) / 24) % 2 ? "grin" : "tongue"; face.ant = "spin"; face.glow = 1.1; face.crackle = true; }
   else if (st === "wall") { face.mouth = "grin"; face.lookUp = true; face.ant = "back"; }
+  else if (st === "rest") { face.mood = "closed"; face.mouth = "smirk"; face.ant = "limp"; face.glow = 0.35; }
   else if (st === "cast") {
     if (pose.castSlot === 0) { face.mood = "angry"; face.mouth = "roar"; face.ant = "forward"; face.glow = 1.4; face.plasma = pose.cast; }
     else if (pose.castSlot === 2) { face.mood = "angry"; face.mouth = "roar"; face.ant = "up"; face.glow = 1.2; face.waves = pose.cast; }
   }
   if (st === "idle" && pose.flourish > 0) {
-    const n = pose.flourishN % 4;
-    if (n === 0) { face.mood = "happy"; face.mouth = "tongue"; face.earFlick = Math.sin(pose.t * 0.9) * 0.25; }
+    const n = pose.flourishN % 6;
+    if (n === 4) { face.mood = "closed"; face.mouth = "smirk"; face.ant = "limp"; face.glow = 0.35; }
+    else if (n === 5) { face.mood = "happy"; face.mouth = "tongue"; face.ant = "forward"; face.glow = 1.05; face.crackle = true; }
+    else if (n === 0) { face.mood = "happy"; face.mouth = "tongue"; face.earFlick = Math.sin(pose.t * 0.9) * 0.25; }
     else if (n === 1) { face.mood = "squint"; face.mouth = "tongue"; }
     else if (n === 2) { face.mouth = "grin"; face.ant = "spin"; face.lookUp = true; face.glow = 1; }
     else { face.mouth = "smirk"; face.ant = "forward"; face.crackle = true; face.glow = 1.15; }
@@ -834,12 +838,23 @@ function drawBiped(ctx, R, pose, f, S, C) {
     armA = 1.75 + c * 0.35; armB = 1.45 - c * 0.35; bendA = -4; bendB = -4;
     legA = 1.2 - c * 0.25; legB = 0.95 + c * 0.25; legBendA = -7; legBendB = -7;
     lean += 0.12; headRot = -0.12; bob = c * 1.5;
+  } else if (st === "rest") {
+    lean += 0.16; headRot = 0.3; headDY = 3; bob = 2.5 + Math.sin(t * 0.06) * 0.8;
+    armA = 0.15; armB = -0.15; bendA = -7; bendB = 7; legA = 0.5; legB = -0.5; legBendA = -6; legBendB = -6;
   } else if (st === "idle" && pose.flourish > 0) {
-    const n = pose.flourishN % 4, k = Math.sin(pose.flourish * Math.PI);
+    const n = pose.flourishN % 6, k = Math.sin(pose.flourish * Math.PI);
     if (n === 0) { scratch = Math.min(1, k * 2); lean += 0.12 * scratch; headRot = -0.18 * scratch; armA = 0.6; armB = -0.6; }
     else if (n === 1) { headRot = Math.sin(t * 0.25) * 0.14; armA = 1.6; armB = 1.3; bendA = -6; }
     else if (n === 2) { headRot = -0.12; armA = 0.8 + Math.sin(t * 0.3) * 0.2; armB = -0.4; }
-    else { lean += 0.09 * k; headRot = -0.08; armA = 1.9 - k * 0.35; armB = -1.55 + k * 0.22; bendA = -4; bendB = 4; }
+    else if (n === 3) { lean += 0.09 * k; headRot = -0.08; armA = 1.9 - k * 0.35; armB = -1.55 + k * 0.22; bendA = -4; bendB = 4; }
+    else if (n === 4) { // descanso: se acurruca, brazos recogidos, respiro lento
+      lean += 0.16 * k; headRot = 0.3 * k; headDY = 3 * k; bob = 2.5 * k;
+      armA = 0.15; armB = -0.15; bendA = -7; bendB = 7; legA = 0.5; legB = -0.5; legBendA = -6; legBendB = -6;
+    } else { // provocación: balanceo de cadera, lengua fuera, garra llamando
+      const sway = pose.reduceMotion ? 0 : Math.sin(t * 0.32);
+      lean += sway * 0.13 * k; headRot = -sway * 0.14; bob = -Math.abs(sway) * 2.5 * k;
+      armA = 1.7 + sway * 0.4; armB = -0.7 - sway * 0.3; bendA = -5; legA = 0.4; legB = -0.4;
+    }
   }
 
   // The five beats articulate connected arms, short egg paws, planted
@@ -867,7 +882,23 @@ function drawBiped(ctx, R, pose, f, S, C) {
     // V465: a springy squash on every running footfall
     const step = st === "run" && !pose.reduceMotion ? (1 - Math.abs(Math.cos(pose.phase || 0))) * 0.05 : 0;
     const sy = (st === "jump" ? 1.06 : st === "fall" ? 1.03 : 1) - land * 0.08 - step;
-    if (sy !== 1) ctx.scale(1 + (1 - sy) * 0.7, sy);
+    // ohana-824 REVOLUTION: anticipación/extensión/respiro/celebración
+    const boost = stitchoPoseBoost(pose);
+    const bx = (1 + (1 - sy) * 0.7) * boost.squashX, by = sy * boost.squashY;
+    if (bx !== 1 || by !== 1) ctx.scale(bx, by);
+    if (boost.celebrate && !pose.reduceMotion) {
+      // chispas de celebración propias: estrellas cian/magenta en órbita
+      for (let i = 0; i < 6; i++) {
+        const a = t * 0.14 + i * (TAU / 6), r = 30 + Math.sin(t * 0.3 + i) * 5;
+        glowDot(ctx, Math.cos(a) * r, -52 + Math.sin(a) * r * 0.45, 3.2, i % 2 ? "#ff8ce8" : CYAN, 0.75);
+      }
+    }
+    if (boost.rest && !pose.reduceMotion) {
+      ctx.save(); ctx.fillStyle = "rgba(160,220,255,0.9)"; ctx.font = "bold 11px sans-serif";
+      const zz = (t * 0.04) % 1;
+      ctx.globalAlpha *= 1 - zz; ctx.fillText("z", 16 + zz * 6, -78 - zz * 14);
+      ctx.restore();
+    }
   }
 
   const hy = hipY + bob;
