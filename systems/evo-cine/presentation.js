@@ -1,4 +1,4 @@
-import {ABILITY_DEFS} from '../ability-catalog.js';
+import {ABILITY_DEFS, abilityDef} from '../ability-catalog.js';
 import {extraAbility,drawPowerEmblem} from '../evolution-attacks.js';
 import {drawCharacter} from '../../characters/draw.js';
 import {ROSTER} from '../../characters/roster.js';
@@ -91,7 +91,7 @@ function reducedStill(ctx,id,form,width,height,paint){
 }
 
 function drawUnlockCard(ctx,def,s,width,height,alpha){
- const unlock=s.form<3?ABILITY_DEFS[def.abilities[s.form]]:extraAbility(s.id,s.form+1);
+ const unlock=s.form<3?abilityDef(def.abilities[s.form], s.id):extraAbility(s.id,s.form+1);
  if(!unlock||alpha<=0)return;
  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.globalAlpha=alpha;ctx.fillStyle='#071e2c';const cw=Math.min(430,width-32),cy=height*.89;
@@ -161,7 +161,7 @@ export function drawEvolutionPresentation(ctx,width,height,id,evo,time,reduced=f
   for(let i=0;i<5;i++){ctx.fillStyle=i<=s.form?s.accent:'#264b4d';ctx.beginPath();ctx.arc(start+i*gap,height*.7,i===s.form?6:4,0,TAU);ctx.fill();}
   ctx.font=`500 ${Math.min(16,width*.04)}px Outfit, sans-serif`;ctx.fillStyle='#dce5cd';
   textLines(ctx,s.reveal>.5?s.message:'Una nueva fuerza está despertando…',s.cx,height*.77,Math.min(520,width-48),23);
-  const unlock=s.form<3?ABILITY_DEFS[def.abilities[s.form]]:extraAbility(s.id,s.form+1);
+  const unlock=s.form<3?abilityDef(def.abilities[s.form], s.id):extraAbility(s.id,s.form+1);
   if(unlock&&s.reveal>.5){
    ctx.globalAlpha=s.reveal;ctx.fillStyle='#071e2c';const cw=Math.min(430,width-32),cy=height*.89;
    ctx.fillRect(s.cx-cw/2,cy-20,cw,40);ctx.strokeStyle=s.accent;ctx.lineWidth=1;ctx.strokeRect(s.cx-cw/2,cy-20,cw,40);

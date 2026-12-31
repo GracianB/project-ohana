@@ -264,8 +264,10 @@ function drawForm(ctx, f, anim, t, atk = 0, R, pose = {}) {
   ctx.bezierCurveTo(neckX-6*u,hy+headR*.15,hx-headR*.47,hy-headR*.28,hx+headR*.15,hy+headR*.18);
   ctx.bezierCurveTo(hx+headR*.58,hy+headR*.92,neckX+9*u,neckY+bodyRy*.45,bodyRx*.83,bodyY+bodyRy*.60);
   ctx.bezierCurveTo(bodyRx*.26,bodyY+bodyRy*1.07,-bodyRx*.91,bodyY+bodyRy*1.10,-bodyRx,bodyY);
-  ctx.closePath();ctx.fillStyle=P.coat;ctx.fill();ctx.strokeStyle=P.ink;ctx.lineWidth=lw;ctx.stroke();
+  ctx.closePath();ctx.fillStyle=P.coat;ctx.fill();ctx.strokeStyle=P.ink;ctx.lineWidth=lw * 1.18;ctx.stroke();
   ell(ctx, -bodyRx * .2, bodyY + bodyRy * .35, bodyRx * .7, bodyRy * .4, 0, P.shade, null, 0);
+  ctx.save();ctx.globalAlpha*=.55;ell(ctx, -bodyRx*.08, bodyY+bodyRy*.62, bodyRx*.62, bodyRy*.22, .04, P.night?"#0a1824":"#e8c8a8", null, 0);ctx.restore();
+  ctx.save();ctx.globalAlpha*=.7;ell(ctx, bodyRx*.18, bodyY-bodyRy*.72, bodyRx*.38, bodyRy*.12, -.08, P.night?"#3d6a7c":"#ffffff", null, 0);ctx.restore();
   // A soft breast and flank plane keep the barrel dimensional at game scale.
   ctx.save();ctx.globalAlpha*=P.night?.42:.62;
   ell(ctx,bodyRx*.62,bodyY+bodyRy*.05,bodyRx*.23,bodyRy*.72,-.18,P.night?'#24475a':'#fffdf6',null,0);
@@ -302,7 +304,9 @@ function drawForm(ctx, f, anim, t, atk = 0, R, pose = {}) {
   // Far ear stays visible behind the soft, rounded forehead.
   ell(ctx, hx + headR * .06, hy - headR * .76, headR * .16, headR * .37, .35, P.shade, P.ink, lw * .7);
   // cabeza
-  ell(ctx, hx, hy, headR, headR * .86, 0, P.night?"#29495e":P.coat, P.ink, lw);
+  ell(ctx, hx, hy, headR, headR * .86, 0, P.night?"#29495e":P.coat, P.ink, lw * 1.12);
+  ctx.save();ctx.globalAlpha*=.45;ell(ctx, hx-headR*.18, hy+headR*.22, headR*.42, headR*.28, -.2, P.shade, null, 0);ctx.restore();
+  ctx.save();ctx.globalAlpha*=.55;ell(ctx, hx+headR*.08, hy-headR*.38, headR*.28, headR*.16, -.3, P.night?"#3d6a7c":"#ffffff", null, 0);ctx.restore();
   ell(ctx, hx + headR * .65, hy + headR * .38, headR * .49, headR * .36, .12, P.muzzle, P.ink, lw * .65);
   ell(ctx, hx + headR * .7, hy + headR * .24, headR * .23, headR * .07, .08, P.night ? "#3e6478" : "#fffaf2", null, 0);
   ell(ctx, hx + headR * .96, hy + headR * .35, .65 * u, .85 * u, -.2, P.ink, null, 0);

@@ -16,7 +16,7 @@ import {KILO_VISUAL_H} from '../characters/art/kilo.js';
 import {CUERNO_VISUAL_H} from '../characters/art/cuerno.js';
 import {CUERNO_V373_HEIGHT} from '../characters/art/cuerno-v373.js';
 import {FRITA_VISUAL_H} from '../characters/art/frita.js';
-import {ABILITY_DEFS} from './ability-catalog.js';
+import {ABILITY_DEFS, abilityDef} from './ability-catalog.js';
 import {createWorld1Select,refreshWorld1Select,world1SelectKey,world1SelectPointer,drawWorld1Select} from './world1-select.js';
 import {readWorld1Seals} from './world1-progress.js';
 import {countsByHero,loadWorld1Collect} from './world1-collect.js';
@@ -98,7 +98,7 @@ const powers=doc.createElement('p');powers.id='camp-powers';host.querySelector('
  $('camp-stats').innerHTML=`<div><dt>Vida</dt><dd>${f.hp}</dd></div><div><dt>Velocidad</dt><dd>${f.speed}</dd></div><div><dt>Salto</dt><dd>${f.jump}</dd></div><div><dt>Saltos</dt><dd>${f.jumps}</dd></div><div><dt>Golpe H</dt><dd>${markAt(selected,form).dmg}</dd></div>`;
  for(const [i,node] of [...$('camp-stats').children].entries()){const values=[f.hp/360,f.speed/10,f.jump/20,f.jumps/5,markAt(selected,form).dmg/100];node.style.setProperty('--stat-fill',Math.max(4,Math.min(100,values[i]*100))+'%');}
  $('camp-keepsake').textContent=(readKeepsakes().includes(selected)?'A SALVO · ':'EN EL CORAZÓN · ')+KEEPSAKES[selected].name;
- $('camp-powers').textContent=def.abilities.map((id,i)=>['J','K','L'][i]+' · '+(ABILITY_DEFS[id]?.name||id)).join(' / ');
+ $('camp-powers').textContent=def.abilities.map((id,i)=>['J','K','L'][i]+' · '+(abilityDef(id, selected)?.name||id)).join(' / ');
  for(const b of host.querySelectorAll('[data-camp-form]'))b.setAttribute('aria-pressed',String(Number(b.dataset.campForm)===form));
  $('camp-line').textContent=HERO_IDENTITY[selected].strength+' · '+HERO_IDENTITY[selected].weakness;host.dataset.hero=selected;host.dataset.form=String(form);
  }

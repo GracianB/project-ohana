@@ -255,7 +255,9 @@ function drawHead(ctx,F,f,col,glow,accent,mood,blink,look,t,pulse,faceY,sway,dro
   line(ctx,glow,.8);ctx.beginPath();ctx.moveTo(side*hw*.4,y+hh*.26);ctx.lineTo(side*(hw*.47+spread-2),y+hh*.12);ctx.stroke();
  }
  // Shell
- ctx.fillStyle=col[0];rrect(ctx,x,y,hw,hh,f===0?12:13);ctx.fill();line(ctx,LINE,2.65);ctx.stroke();
+ ctx.fillStyle=col[0];rrect(ctx,x,y,hw,hh,f===0?12:13);ctx.fill();line(ctx,LINE,2.85);ctx.stroke();
+ ctx.save();ctx.globalAlpha=.28;ctx.fillStyle="#ffffff";rrect(ctx,x+3,y+3,hw*.42,hh*.22,6);ctx.fill();ctx.restore();
+ ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=col[1];rrect(ctx,x+hw*.62,y+hh*.55,hw*.3,hh*.32,5);ctx.fill();ctx.restore();
  ctx.save();ctx.clip();
  ctx.fillStyle=col[1];ctx.beginPath();ctx.moveTo(x+hw*.78,y);ctx.lineTo(x+hw,y);
  ctx.lineTo(x+hw,y+hh);ctx.lineTo(x+hw*.56,y+hh);ctx.closePath();ctx.fill();

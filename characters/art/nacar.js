@@ -1,11 +1,11 @@
 // Five jellyfish anatomies. Sea stars belong to her attacks, never her body.
 const TAU=Math.PI*2;
 export const NACAR_FORMS=Object.freeze([
- {name:'Gota de Luna',rx:17,ry:18,top:-57,tendrils:4,length:20,frills:0,hue:'#bdeee8'},
- {name:'Medusa de Nácar',rx:31,ry:16,top:-70,tendrils:8,length:39,frills:7,hue:'#9de3ef'},
- {name:'Medusa Brújula',rx:24,ry:32,top:-100,tendrils:6,length:49,frills:4,hue:'#a0edcc'},
- {name:'Medusa Aurora',rx:41,ry:25,top:-111,tendrils:14,length:55,frills:11,hue:'#d9bcf0'},
- {name:'Reina Abisal',rx:48,ry:30,top:-128,tendrils:18,length:66,frills:13,hue:'#b3eeea'}
+ {name:'Gota de Luna',rx:14,ry:16,top:-50,tendrils:3,length:14,frills:0,hue:'#bdeee8'},
+ {name:'Medusa de Nácar',rx:30,ry:18,top:-74,tendrils:8,length:42,frills:8,hue:'#9de3ef'},
+ {name:'Medusa Brújula',rx:22,ry:36,top:-108,tendrils:5,length:54,frills:3,hue:'#a0edcc'},
+ {name:'Medusa Aurora',rx:44,ry:22,top:-118,tendrils:16,length:62,frills:12,hue:'#d9bcf0'},
+ {name:'Reina Abisal',rx:54,ry:34,top:-138,tendrils:22,length:78,frills:16,hue:'#b3eeea'}
 ].map(Object.freeze));
 const oval=(c,x,y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,TAU);c.fill();};
 export function drawSeaStar(c,x,y,size=10,t=0,col='#f6cfaa'){
@@ -48,6 +48,8 @@ function draw(c,p={}){
  const eyeX=d.rx*.3,eyeY=d.ry*.1,blink=hurt||!reduced&&Math.sin(t*.023)> .993;
  for(const side of[-1,1]){if(blink){c.strokeStyle='#355165';c.lineWidth=2;c.beginPath();c.moveTo(side*eyeX-3,eyeY);c.quadraticCurveTo(side*eyeX,eyeY+2,side*eyeX+3,eyeY);c.stroke();}else{oval(c,side*eyeX,eyeY,4+f*.4,5+f*.3,'#f5f7e8');oval(c,side*eyeX+(run?1:0),eyeY+.5,2.2+f*.2,3.5,'#33475f');oval(c,side*eyeX-1,eyeY-1.5,1.1,1.3,'#fff');}oval(c,side*d.rx*.5,eyeY+6,3.5,1.7,'#dfadc0aa');}
  c.strokeStyle='#56717c';c.lineWidth=1.2;c.beginPath();c.arc(0,eyeY+4,victory?4:2.6,.2,Math.PI-.2);c.stroke();
+ c.save();c.globalAlpha=.45;oval(c,-d.rx*.28,-d.ry*.42,d.rx*.22,d.ry*.12,'#ffffff');c.restore();
+ if(f>=1){c.strokeStyle='#f7fff6aa';c.lineWidth=1.4;c.beginPath();c.arc(0,-d.ry*.15,d.rx*.42,Math.PI*1.1,Math.PI*1.9);c.stroke();}
  for(let i=0;i<count;i++)oval(c,-d.rx+(i+.5)*2*d.rx/count,d.ry*.58,1.5,1.8,'#ffedc4');
  c.restore();c.restore();
 }
