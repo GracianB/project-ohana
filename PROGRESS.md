@@ -1,4 +1,4 @@
-ohana-809 · **Brújula de memoria de Michi.** Rescate de la #518 sobre HOME: brújula opcional tras sello y 25 recuerdos, progreso por zona y álbum sin spoilers. Caché `ohana-809`.
+ohana-812 · **Eclipse Infinity.** Rescate de la #519: Observatorio de Quimera (29 patrones, replays deterministas, revisión temporal) y laboratorio de batalla continua de cuatro fases, estado solo de sesión sin tocar guardado ni campaña. Caché `ohana-812`.
 
 ohana-808 · **HOME V835 + identidad de combate.** Runtime HOME (bitácora de mareas, carreras de Nácar con splits, remate-art, fauna de Nácar) sobre los kits H/J/K/L y el redibujo del elenco. Caché `ohana-808`.
 
