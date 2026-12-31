@@ -1,15 +1,7 @@
 name: V510 Frita and Yomi Presentation
 on:
-  push:
-    branches:
-      - 'integration/dino-dragon-ready-20261109'
-      - 'integration/ohana-michi-full-20261109'
-  pull_request:
-    paths:
-      - 'game.js'
-      - 'systems/world1-cine.js'
-      - 'tests/browser/v510-frita-yomi-presentation.mjs'
-      - '.github/workflows/v510-presentation.yml'
+  # Manual only: frita-yomi-presentation already runs in quality.yml.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -21,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install
+      - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - name: Frita and Yomi real cinematic entrance, HUD, touch and mobile
         run: node tests/browser/v510-frita-yomi-presentation.mjs

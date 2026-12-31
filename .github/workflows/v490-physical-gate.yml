@@ -1,11 +1,7 @@
 name: V490 ten authentic World 1 seals gate
 
 on:
-  pull_request:
-    branches: [main, 'test/v489-pizza-ninth-seal']
-    paths:
-      - 'tests/browser/v490-ten-physical-seals.mjs'
-      - '.github/workflows/v490-physical-gate.yml'
+  # Manual only: historical V477-V494 pilot; accepted gate is quality.yml.
   workflow_dispatch:
 
 permissions:

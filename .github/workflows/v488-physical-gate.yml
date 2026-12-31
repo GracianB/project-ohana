@@ -1,11 +1,7 @@
 name: V488 physical Pizza delivery gate
 
 on:
-  pull_request:
-    branches: [main, 'test/v487-frita-clean-main']
-    paths:
-      - 'tests/browser/v488-first-physical-pizza-delivery.mjs'
-      - '.github/workflows/v488-physical-gate.yml'
+  # Manual only: historical V477-V494 pilot; accepted gate is quality.yml.
   workflow_dispatch:
 
 permissions:

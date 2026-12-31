@@ -1,16 +1,11 @@
 name: OHANA CI
 
 on:
-  # Branch PRs are tested by pull_request; avoid duplicate push runs.
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
-      - 'feat/**'
-      - 'fix/**'
-      - 'chore/**'
+  # Manual only: PRs run npm test in quality.yml and pushes to main
+  # revalidate it in pages.yml (verify-release). This workflow duplicated
+  # both. Kept for manual re-runs; delete the file once branch protection
+  # no longer references the "Node tests" check.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,7 +24,7 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Run test suite
         run: npm test

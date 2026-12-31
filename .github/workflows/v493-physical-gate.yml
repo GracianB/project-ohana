@@ -1,11 +1,7 @@
 name: V493 authentic full Quimera World 1 victory
 
 on:
-  pull_request:
-    branches: [main, 'test/v492-quimera-phase-two']
-    paths:
-      - 'tests/browser/v493-quimera-full-victory.mjs'
-      - '.github/workflows/v493-physical-gate.yml'
+  # Manual only: historical V477-V494 pilot; accepted gate is quality.yml.
   workflow_dispatch:
 
 permissions:

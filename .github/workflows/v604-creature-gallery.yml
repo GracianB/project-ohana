@@ -11,6 +11,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: v604-creature-gallery-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   gallery:
     name: Bestiary · 18 real Canvas silhouettes · desktop and phone
@@ -21,6 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium
       - run: node tests/browser/v604-creature-gallery.mjs

@@ -1,13 +1,7 @@
 name: Michi Optical Growth Acceptance
 
 on:
-  push:
-    branches:
-      - 'feature/michi-bioluminescent-world-*'
-    paths:
-      - 'characters/**'
-      - 'tests/browser/character-size.mjs'
-      - '.github/workflows/michi-optical-growth.yml'
+  # Manual only: test:browser:characters already runs in quality.yml.
   workflow_dispatch:
 
 permissions:

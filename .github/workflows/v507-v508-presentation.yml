@@ -1,16 +1,7 @@
 name: V507 V508 Realm Presentation
 on:
-  push:
-    branches:
-      - 'integration/dino-dragon-ready-20261109'
-      - 'integration/ohana-michi-full-20261109'
-  pull_request:
-    paths:
-      - 'game.js'
-      - 'systems/world1-cine.js'
-      - 'tests/browser/v507-three-realms.mjs'
-      - 'tests/browser/v508-dino-presentation.mjs'
-      - '.github/workflows/v507-v508-presentation.yml'
+  # Manual only: three-realms and dino-presentation already run in quality.yml.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

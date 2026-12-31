@@ -1,11 +1,7 @@
 name: V492 physical Quimera phase-two gate
 
 on:
-  pull_request:
-    branches: [main, 'test/v491-first-physical-quimera-hit']
-    paths:
-      - 'tests/browser/v492-quimera-phase-two.mjs'
-      - '.github/workflows/v492-physical-gate.yml'
+  # Manual only: historical V477-V494 pilot; accepted gate is quality.yml.
   workflow_dispatch:
 
 permissions:

@@ -1,8 +1,6 @@
 name: Michi Biolumina Visual Acceptance
 on:
-  push:
-    branches:
-      - 'feature/michi-bioluminescent-world-*'
+  # PR paths only; the push trigger duplicated the PR run.
   pull_request:
     paths:
       - 'characters/art/cat.js'
@@ -12,6 +10,9 @@ on:
       - 'tests/browser/michi-biolumina.mjs'
 permissions:
   contents: read
+concurrency:
+  group: michi-biolumina-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   acceptance:
     runs-on: ubuntu-latest
@@ -21,8 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install
-      - run: npx playwright install --with-deps chromium
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
       - name: Validate Michi's five forms and responsive help
         run: node tests/browser/michi-biolumina.mjs
       - name: Publish Michi visual evidence

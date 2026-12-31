@@ -1,7 +1,6 @@
 name: V500 family constellation acceptance
 on:
-  pull_request:
-    branches: [main]
+  # Manual only: v500-constellation and character-polish already run in quality.yml.
   workflow_dispatch:
 permissions:
   contents: read

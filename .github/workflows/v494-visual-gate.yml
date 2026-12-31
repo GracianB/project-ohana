@@ -1,16 +1,7 @@
 name: V494 Quimera HUD isolation
 
 on:
-  pull_request:
-    branches: [main, 'test/v493-quimera-full-victory']
-    paths:
-      - 'systems/experience.js'
-      - 'systems/world1-boss.js'
-      - 'game.js'
-      - 'sw.js'
-      - 'tests/world1-quimera-hud-isolation.test.js'
-      - 'tests/browser/v494-quimera-hud-physical.mjs'
-      - '.github/workflows/v494-visual-gate.yml'
+  # Manual only: historical V477-V494 pilot; accepted gate is quality.yml.
   workflow_dispatch:
 
 permissions:

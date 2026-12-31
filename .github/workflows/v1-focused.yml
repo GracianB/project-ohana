@@ -1,8 +1,6 @@
 name: OHANA V1 focused gameplay
 on:
-  push:
-    branches:
-      - feat/v440-layout-map-ally-combat
+  # Manual only: dead branch trigger; e2e and v1-candidate run in quality.yml.
   workflow_dispatch:
 
 permissions:

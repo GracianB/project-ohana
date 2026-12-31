@@ -1,21 +1,7 @@
 name: Michi V625 Pointer Acceptance
 
 on:
-  push:
-    branches:
-      - 'feature/michi-bioluminescent-world-*'
-    paths:
-      - 'characters/michi-rebel.js'
-      - 'characters/art/cat.js'
-      - 'characters/visual-size.js'
-      - 'characters/roster.js'
-      - 'hoku-atlas.css'
-      - 'systems/hoku-atlas.js'
-      - 'tests/browser/v641-michi-metamorphoses.mjs'
-      - 'tests/browser/v625-michi-art.mjs'
-      - 'family-camp.css'
-      - 'systems/family-camp.js'
-      - '.github/workflows/michi-v625-pointer.yml'
+  # PR paths only; the push trigger duplicated the PR run.
   pull_request:
     paths:
       - 'characters/michi-rebel.js'
@@ -34,6 +20,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: michi-v625-pointer-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pointer:
     name: Real Michi pointer, five forms, hitboxes and HUD
@@ -46,7 +36,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - name: Real mouse and touch targeting at three viewports
         run: |
           export CHROMIUM_BIN="$(node -p "require('playwright').chromium.executablePath()")"

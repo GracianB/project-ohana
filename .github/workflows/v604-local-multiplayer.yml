@@ -17,6 +17,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: v604-local-multiplayer-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   two-browsers:
     runs-on: ubuntu-latest
@@ -26,8 +29,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - name: Local HTTP adventure and Versus (no external services)
         run: |
           npm run test:browser:adventure-network

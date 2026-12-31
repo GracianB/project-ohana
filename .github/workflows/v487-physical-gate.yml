@@ -1,13 +1,7 @@
 name: V600 physical campaign compatibility gate
 
 on:
-  pull_request:
-    branches: [main, 'test/v487-frita-clean-main']
-    paths:
-      - 'systems/world1-rooms.js'
-      - 'systems/world1-play.js'
-      - 'tests/browser/v487-eight-physical-seals.mjs'
-      - '.github/workflows/v487-physical-gate.yml'
+  # Manual only: historical V477-V494 pilot; accepted gate is quality.yml.
   workflow_dispatch:
 
 permissions:

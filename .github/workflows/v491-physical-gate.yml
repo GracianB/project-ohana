@@ -1,11 +1,7 @@
 name: V491 first physical Quimera combat hit
 
 on:
-  pull_request:
-    branches: [main, 'test/v490-yomi-tenth-seal']
-    paths:
-      - 'tests/browser/v491-first-physical-quimera-hit.mjs'
-      - '.github/workflows/v491-physical-gate.yml'
+  # Manual only: historical V477-V494 pilot; accepted gate is quality.yml.
   workflow_dispatch:
 
 permissions:

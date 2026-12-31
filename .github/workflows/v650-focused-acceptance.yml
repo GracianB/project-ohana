@@ -1,8 +1,7 @@
 name: V650 focused sanctuary and combat acceptance
 
 on:
-  pull_request:
-    branches: [main]
+  # Manual only: unit tests, v513-pressure and v507-three-chapters already run in quality.yml.
   workflow_dispatch:
 
 permissions:

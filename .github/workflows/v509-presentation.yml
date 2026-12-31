@@ -1,15 +1,7 @@
 name: V509 Pizza Dino Presentation
 on:
-  push:
-    branches:
-      - 'integration/dino-dragon-ready-20261109'
-      - 'integration/ohana-michi-full-20261109'
-  pull_request:
-    paths:
-      - 'game.js'
-      - 'systems/world1-cine.js'
-      - 'tests/browser/v509-pizza-dino-presentation.mjs'
-      - '.github/workflows/v509-presentation.yml'
+  # Manual only: pizza-dino-presentation already runs in quality.yml.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

@@ -1,25 +1,8 @@
 name: V600 real full campaign · Normal
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'characters/identity-v2.js'
-      - 'characters/roster.js'
-      - 'characters/signature.js'
-      - 'systems/abilities.js'
-      - 'systems/enemy-director.js'
-      - 'systems/enemy-hero-counterplay.js'
-      - 'systems/kilo-chapter.js'
-      - 'systems/world1-**'
-      - 'systems/chapter-**'
-      - 'systems/combat-difficulty.js'
-      - 'systems/memory-rewards-v2.js'
-      - 'game.js'
-      - 'index.html'
-      - 'sw.js'
-      - 'tests/browser/v513-full-campaign.mjs'
-      - '.github/workflows/v514-full-campaign.yml'
+  # Manual only: quality.yml already plays v513-full-campaign and
+  # release:check on every PR; this duplicated ~15 min per PR.
   workflow_dispatch:
 
 permissions:

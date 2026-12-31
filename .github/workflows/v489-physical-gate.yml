@@ -1,11 +1,7 @@
 name: V489 physical ninth-seal Pizza gate
 
 on:
-  pull_request:
-    branches: [main, 'test/v488-pizza-first-delivery']
-    paths:
-      - 'tests/browser/v489-nine-physical-seals.mjs'
-      - '.github/workflows/v489-physical-gate.yml'
+  # Manual only: historical V477-V494 pilot; accepted gate is quality.yml.
   workflow_dispatch:
 
 permissions:
