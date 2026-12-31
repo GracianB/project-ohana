@@ -1,4 +1,4 @@
-const VERSION = "ohana-821";
+const VERSION = "ohana-823";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -789,7 +789,7 @@ const PRECACHE_REVISIONS = {
   "caprichos.css": "7d395b7b53c6b2ca31f553eb5c65d33a4126c916",
   "systems/field-guide.js": "733a89a4b205f1ec5fb56b3a7f1cf5a6161439b0",
   "worlds/living-realms.js": "665bdbf783583d65bf4a0ee4919a051280df4f8e",
-  "versus.html": "0038e2fcccdf221549d47fa50c0ea391d5c170b6",
+  "versus.html": "8179f7204201c1f1e89a3c2792ad17985f678104",
   "versus.css": "1342f8b77b943437a13eba326cb3d0f0dd948991",
   "multiplayer/versus-client.js": "1bc9f1f41d54ed74ca137e0e15f44b2cd41e1509",
   "multiplayer/match-rules-v604.js": "22e0ec2591bf777b323edbd5b854aae0fa10f6e1",
@@ -954,7 +954,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "4d57ad6b216edebf7b7c554c2afa83416c193dad",
+  "index.html": "7545bbe05b8f15e984cf0b93fc5be67b760bc02f",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -996,12 +996,12 @@ const PRECACHE_REVISIONS = {
   "characters/art/dino.js": "4e638e348514781d7c65ce5fcdd974f45f10380b",
   "characters/art/dragon.js": "c539544a48f72b29aca6dc312d62c222273ce813",
   "characters/art/frita.js": "4f24754130a00977415c69f8d63b383c34922178",
-  "characters/art/index.js": "42b61070bf7352acba9771949a504f841489dd47",
+  "characters/art/index.js": "376014d726c403c69e124adeb9efb6ae4dc62165",
   "characters/art/kilo.js": "30cc55756f3c3cea35d3727f4c509ce4d2dc1038",
   "characters/art/pizza.js": "7077ed348e08a88ec98b69d70d5b174cade60bdb",
   "characters/art/stitcho.js": "252005b1f2e3fbe49f1acf86db31aad1dd6a8719",
   "characters/art/yomi.js": "8aa7efba07bc703db9b8f374db26da25eb508b14",
-  "characters/draw.js": "c9f1f276dcef4abf21a1ff2f6b2a1c4daf49b54b",
+  "characters/draw.js": "cc2a3d4f8e2f4856931966fa83cea7aa671d9ecb",
   "characters/kinetic-stagecraft.js": "8c57247462c7ed4c1129196887e75369167bd764",
   "characters/evolution.js": "69fb39e7895186c9d55e1e38320d213dea101b38",
   "characters/costume.js": "ac0a620099244df844bee9cddac6c68149a0a960",
