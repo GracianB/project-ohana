@@ -24,9 +24,9 @@ const CAST=[
  ["pizza",pizzaWelcomeBeat,"pizza","pizza","pizza.js",5],
  ["yomi",yomiWelcomeBeat,"yomi","yomi","yomi.js",5],
  ["cuerno",cuernoWelcomeBeat,"cuerno","cuerno","cuerno.js",5],
- ["kilo",kiloWelcomeBeat,"kilo","kilo","lilo.js",5],
- ["stitcho",stitchoWelcomeBeat,"stitcho","stitcho","stitch.js",5],
- ["chispin",chispinWelcomeBeat,"chispin","chispin","pikachu.js",5],
+ ["kilo",kiloWelcomeBeat,"kilo","kilo","kilo.js",5],
+ ["stitcho",stitchoWelcomeBeat,"stitcho","stitcho","stitcho.js",5],
+ ["chispin",chispinWelcomeBeat,"chispin","chispin","chispin.js",5],
  ["cat",michiWelcomeBeat,"michi","Michi","cat.js",5],
 ];
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
@@ -87,11 +87,10 @@ test("V354 audit: five canonical evolutionary forms are represented without runt
  }
 });
 
-test("V354 audit: source-of-truth reexports cannot silently hide a different drawing",()=>{
- const pairs=[["kilo","lilo.js"],["stitcho","stitch.js"],["chispin","pikachu.js"]];
- for(const [id,file] of pairs){
-  const shim=read("characters/art/"+id+".js");
-  assert.ok(shim.includes('from "./'+file+'"'),id+" must use the original body, not duplicate artwork");
+test("V354 audit: source-of-truth art cannot silently hide a different drawing",()=>{
+ for(const id of ["kilo","stitcho","chispin"]){
+  const art=read("characters/art/"+id+".js");
+  assert.ok(art.includes('export default { id: "'+id+'", draw }'),id+" art must live under its own name");
  }
  assert.ok(read("characters/art/cat.js").includes("michiWelcomeRig"));
  assert.ok(read("characters/art/dragon.js").includes("dragonWelcomeAnatomy"));

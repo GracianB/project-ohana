@@ -27,12 +27,16 @@ test("V369 verified historical upgrade computes accurate SHA diff and source-byt
  const added=report.changed.filter(v=>v.kind==="new").map(v=>v.path);
  for(const must of ["systems/cuerno-fx.js","systems/cuerno-kit.js","systems/cuerno-play-v373.js","systems/cuerno-evo-v373.js","characters/art/cuerno-v373.js"])assert.ok(added.includes(must),must);
  assert.deepEqual(added.sort(),Object.keys(revs).filter(k=>!baseline.resources[k]).sort());
- // Dead assets pruned in chore/audit-debt-806 are the only removals vs baseline.
+ // Dead assets pruned in chore/audit-debt-806 plus inherited hero-art
+ // filenames renamed to Kilo/Stitcho/Chispín are the only removals.
  assert.deepEqual(report.removed.map(v=>v.path).sort(),[
   "assets/sprites/boss-queen.png",
   "assets/sprites/forms/kilo-4.png",
   "assets/sprites/forms/pizza-4.png",
-  "characters/art/_template.js"].sort());
+  "characters/art/_template.js",
+  "characters/art/lilo.js",
+  "characters/art/pikachu.js",
+  "characters/art/stitch.js"].sort());
  // Floor, not a frozen edit count: hero art rewrites (Pizza/Frita) legitimately
  // re-download their own files; the identity check below proves the accounting.
  assert.ok(report.avoidedSourceBytes>2_000_000);

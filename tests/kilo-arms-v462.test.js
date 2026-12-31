@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import kilo from '../characters/art/lilo.js';
+import kilo from '../characters/art/kilo.js';
 import {R} from '../characters/rig.js';
 
 // V462 regression: in the companion panel Kilo's idle arms folded into a "C"
@@ -48,7 +48,7 @@ test('V462 Kilo arms stay connected and finite across all states',()=>{
 });
 
 test('V462 back-slung ukulele hangs from a strap',()=>{
- const src=readFileSync(new URL('../characters/art/lilo.js',import.meta.url),'utf8');
+ const src=readFileSync(new URL('../characters/art/kilo.js',import.meta.url),'utf8');
  assert.match(src,/if \(r\.uke === "back"\) kiloUkeStrap\(/);
  assert.doesNotMatch(src.slice(src.indexOf('export function kiloUkeStrap')),/create(Linear|Radial)Gradient|Math\.random/);
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {ROSTER} from '../characters/roster.js';
 import {evolutionPresentation} from '../systems/evo-cine/presentation.js';
 import {enemyStatus} from '../engine/enemies.js';
-import {chispinSilhouetteScale} from '../characters/art/pikachu.js';
+import {chispinSilhouetteScale} from '../characters/art/chispin.js';
 
 test('Chispin keeps a readable silhouette throughout a complete turn',()=>{
  for(let i=0;i<360;i++)assert.ok(Math.abs(chispinSilhouetteScale(Math.cos(i*Math.PI/180)))>=.68);

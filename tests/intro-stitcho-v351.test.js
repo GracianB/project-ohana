@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {STITCHO_WELCOME_BEATS,stitchoWelcomeBeat,drawStitchoWelcomeFX} from "../systems/intro-stitcho-stage.js";
-import {stitchoWelcomeRig,stitchoFootwork} from "../characters/art/stitch.js";
+import {stitchoWelcomeRig,stitchoFootwork} from "../characters/art/stitcho.js";
 import {STITCHO_VISUAL_H} from "../characters/art/stitcho.js";
 import {poseFingerprint} from "../characters/draw.js";
 import {WELCOME_CAST_ORDER,welcomeCastSpot,welcomeActorFit} from "../systems/intro-cast-fit.js";
@@ -95,12 +95,12 @@ test("V351 pose cache differentiates all five nondecorative performances",()=>{
  assert.equal(key,poseFingerprint(pose));
 });
 
-test("V351 uses actual stitch.js and keeps egg, spikes, visor, pack, rings, existing families",()=>{
- const art=readFileSync(new URL("../characters/art/stitch.js",import.meta.url),"utf8");
+test("V351 uses actual stitcho.js and keeps egg, spikes, visor, pack, rings, existing families",()=>{
+ const art=readFileSync(new URL("../characters/art/stitcho.js",import.meta.url),"utf8");
  const wrapper=readFileSync(new URL("../characters/art/stitcho.js",import.meta.url),"utf8");
  const intro=readFileSync(new URL("../systems/intro.js",import.meta.url),"utf8");
  const draw=readFileSync(new URL("../characters/draw.js",import.meta.url),"utf8");
- assert.match(wrapper,/export \{ default \} from "\.\/stitch\.js"/);
+ assert.match(wrapper,/export default \{ id: "stitcho", draw \}/);
  for(const part of ["function drawHead(","function drawBiped(","function drawGallop(",
   "function drawBall(","function tailPart(","function rings(","function jetpack(",
   "function shoulderPlate(","function faceFor(","function stitchoFootwork("])

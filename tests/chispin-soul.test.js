@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const art = fs.readFileSync('characters/art/pikachu.js', 'utf8');
+const art = fs.readFileSync('characters/art/chispin.js', 'utf8');
 const abilities = fs.readFileSync('systems/abilities.js', 'utf8');
 const cinema = fs.readFileSync('systems/supreme-cinema.js', 'utf8');
 const evolution = fs.readFileSync('characters/evolution.js', 'utf8');

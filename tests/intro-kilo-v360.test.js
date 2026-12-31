@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {kiloWelcomeBeat,KILO_FAMILY_REACTIONS} from "../systems/intro-kilo-stage.js";
-import {kiloWelcomeRig,kiloFootwork} from "../characters/art/lilo.js";
+import {kiloWelcomeRig,kiloFootwork} from "../characters/art/kilo.js";
 import {poseFingerprint} from "../characters/draw.js";
 const pose=(t,form=0)=>({state:"idle",form,kiloWelcome:kiloWelcomeBeat(t)});
 
@@ -48,7 +48,7 @@ test("V360 Kilo has true five-form chest breathing even between song beats",()=>
 });
 
 test("V360 original IK arms and both ukulele hands remain rooted to the same breathing torso",()=>{
- const art=readFileSync(new URL("../characters/art/lilo.js",import.meta.url),"utf8");
+ const art=readFileSync(new URL("../characters/art/kilo.js",import.meta.url),"utf8");
  const names=["function ik(","function solve(","function ponytail(","function wings(",
    "function torso(","function uke(","function cape(","function dressPath(",
    "function head(","function drawCrawl(","function drawKiloFootwork("];
@@ -66,7 +66,7 @@ test("V360 original IK arms and both ukulele hands remain rooted to the same bre
 });
 
 test("V360 authentic clothes, ponytail, baby pacifier, F3 staff and F4 angel wing are not lost",()=>{
- const art=readFileSync(new URL("../characters/art/lilo.js",import.meta.url),"utf8");
+ const art=readFileSync(new URL("../characters/art/kilo.js",import.meta.url),"utf8");
  assert.match(art,/if \(f === 0\) \{/);
  assert.match(art,/if \(f === 2\) \{/);
  assert.match(art,/if \(f === 4\) hemY/);

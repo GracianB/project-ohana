@@ -824,7 +824,7 @@ test("V36 cinematic director wires evolution death boss and ending presentation"
 
 
 test("V49 Stitcho Soul Pass keeps one coherent character language", () => {
-  const art = fs.readFileSync("./characters/art/stitch.js", "utf8");
+  const art = fs.readFileSync("./characters/art/stitcho.js", "utf8");
   const title = fs.readFileSync("./systems/title.js", "utf8");
   const passives = fs.readFileSync("./systems/passives.js", "utf8");
   const abilities = fs.readFileSync("./systems/abilities.js", "utf8");
