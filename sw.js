@@ -1,4 +1,4 @@
-const VERSION = "ohana-816";
+const VERSION = "ohana-817";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -38,6 +38,7 @@ const PRECACHE = [
   "./systems/nacar-chapter.js?v=" + VERSION,
   "./systems/nacar-room.js?v=" + VERSION,
   "./worlds/nacar-seabed.js?v=" + VERSION,
+  "./worlds/hero-worlds.js?v=" + VERSION,
 
   "./systems/michi-adventure.js?v=" + VERSION,
   "./worlds/michi-adventure-art.js?v=" + VERSION,
@@ -563,13 +564,8 @@ const PRECACHE = [
 // instalación solo descarga el grafo de arranque. Capítulos, sprites y
 // módulos opcionales se cachean bajo demanda en el fetch handler.
 const CORE_JS_EXCLUDED = new Set([
+  "worlds/hero-worlds.js", // catálogo #388: bajo demanda
   "systems/cat-chapter-art-v609.js", // arte de capítulo: bajo demanda, compensa modulepreload
-  "systems/chapter-cinema.js",
-  "systems/nacar-race.js",
-  "systems/ocean-journal.js",
-  "systems/astral-odyssey-view.js",
-  "systems/astral-odyssey.js",
-  "systems/cat-chapter-art-v609.js",
   "systems/quimera-observatory-analysis.js",
   "systems/quimera-observatory-battle.js",
   "systems/quimera-observatory-battle-view.js",
@@ -618,9 +614,13 @@ const CORE_JS_EXCLUDED = new Set([
   "systems/supreme-storyboards.js",
   "systems/title-fx.js",
   "systems/v100-family-choreography.js",
+  "systems/ocean-journal.js",
+  "systems/nacar-race.js",
+  "systems/astral-odyssey.js",
+  "systems/astral-odyssey-view.js",
+  "systems/chapter-cinema.js",
 ]);
 const CORE_EXCLUDED_PATHS = new Set([
-  "family-camp.css",
   "cover-art.html",
   "gallery.html",
   "multiplayer.css",
@@ -684,6 +684,7 @@ const PRECACHE_REVISIONS = {
   "systems/nacar-chapter.js": "a8e34b3363b2b48dce7672c76c5ae7dec3553fcd",
   "systems/nacar-room.js": "c51183ad74fa4b458347156481c92d68de82b282",
   "worlds/nacar-seabed.js": "43ad3d755bbf5e058e611d770bcfd3b9ea2af843",
+  "worlds/hero-worlds.js": "cfc5a4a328cb7c4a8c55333a4e930df8a977df87",
   "systems/michi-adventure.js": "1a78a910a2336e49990192260d48c149caf9159a",
   "worlds/michi-adventure-art.js": "1636aabb4493316763af546204ad067449d27e2f",
   "engine/foes/michi-sanctuary-fauna.js": "29f7d4f1e736410ca703e9198a242e1b46a86812",
@@ -945,7 +946,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "178165ffa5505780cfd75bf5057553e7ac9100a6",
+  "index.html": "72f55becd652da11fd2db087d1b86249526d0a34",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
