@@ -1,4 +1,4 @@
-const VERSION = "ohana-815";
+const VERSION = "ohana-816";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -726,9 +726,9 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "3054c60fb5852f7da0577a0ec41f1d1db5a0079f",
+  "systems/hoku-atlas.js": "c42607eefb23f479556b60eb9e35562183f4005a",
   "systems/hoku-atlas-model.js": "f5657462dc1ca6cad18705b2eb4180b715683d9d",
-  "hoku-atlas.css": "802ddfec7f9ad72745d464542148b91df5fde60b",
+  "hoku-atlas.css": "49887891a858d48c4d30385b051bd39226d3916e",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "b87581ae8aa936db3b7d1e390f9e13176793bad2",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -751,7 +751,7 @@ const PRECACHE_REVISIONS = {
   "systems/realm-signatures.js": "7b91d6b98c4738937c3c1cfe5ba525bc8a1b42e5",
   "systems/combat-coach.js": "532f2e7c614c726c98f236d08a5da8868043a469",
   "systems/memory-pickup-art.js": "834c8cce9fb3fe8edeb0bf39455124ee30aa8023",
-  "startup.css": "74dd8d258c45032afcd6a5f874d615163eedadb7",
+  "startup.css": "33b03ca5d535e3e28aab99f10805724b89ed75e3",
   "systems/cat-chapter-art-v609.js": "ed3533278cc610e783375862a460455d5e496ff4",
   "systems/cat-chapter.js": "90cac2f9b359640921e05eb139e9cdfc95f5bdc0",
   "systems/cat-encounters-v609.js": "f9751ba094afc367e532d8e4873f0565f1e340a9",
@@ -945,7 +945,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "fe12aed883860bded067d554d82648ca4bc112bf",
+  "index.html": "178165ffa5505780cfd75bf5057553e7ac9100a6",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",

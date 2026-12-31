@@ -441,6 +441,7 @@ export function mountAtlasWelcome(el,finish){
   document.body.classList.remove('intro-complete');document.body.classList.add('intro-playing');
   el.innerHTML=`
     <canvas class="atlas-welcome-sky" aria-hidden="true"></canvas>
+    <img class="atlas-welcome-art" src="assets/startup/hoku-harbor.webp" alt="" decoding="async" draggable="false" onerror="this.remove()">
     <div class="atlas-welcome-copy">
       <div class="atlas-welcome-top">
         <a class="atlas-signature" href="https://gracianb.github.io/GracianB/" target="_blank" rel="noopener">GB <span>PLAY / OHANA</span></a>
@@ -511,16 +512,18 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     </nav>
     <div class="atlas-main">
       <section class="atlas-stage-wrap">
+        <img class="atlas-stage-art" src="assets/startup/hoku-showroom.webp" alt="" decoding="async" draggable="false" onerror="this.remove()">
         <canvas id="atlas-stage" role="img" aria-label="Tu héroe en una isla del Atlas"></canvas>
         <div class="atlas-stage-caption">
           <span id="atlas-stage-index">01 / ${ROSTER.length}</span>
-          <span>UNA HISTORIA QUE EMPIEZA CONTIGO</span>
+          <span id="atlas-stage-form"></span>
         </div>
       </section>
       <section class="atlas-choice">
         <p class="atlas-eyebrow" id="atlas-kicker"></p>
         <h2 id="atlas-title"></h2>
         <p id="atlas-description"></p>
+        <p class="atlas-hero-profile" id="atlas-hero-profile"></p>
         <div id="atlas-characters" class="atlas-panel"></div>
         <div id="atlas-destinations" class="atlas-panel" hidden></div>
         <div id="atlas-forms" class="atlas-panel" hidden></div>
@@ -592,7 +595,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   for(const button of chars.querySelectorAll('.char-card')){
     const id=button.dataset.id,portrait=button.querySelector('.portrait'),thumb=doc.createElement('canvas');thumb.width=150;thumb.height=120;
     portrait.replaceChildren(thumb);const c=thumb.getContext('2d');drawFamilyActor(c,id,75,110,1.42,73,{form:0},true);
-    const label=doc.createElement('span');label.className='atlas-hero-label';label.textContent=ROSTER.find(r=>r.id===id).name;button.append(label);
+    const def=ROSTER.find(r=>r.id===id);const label=doc.createElement('span');label.className='atlas-hero-label';label.textContent=def.name;button.append(label);button.style.setProperty('--hero-card-accent',def.color);button.setAttribute('aria-label',def.name);
   }
   const $=id=>host.querySelector('#'+id);let hero=menu.dataset.hero||'kilo',room=hero==='ia'?'w1-yomi':'w1-'+hero,form=0,step=0,progress;
   const refresh=()=>{progress=atlasProgress(localStorage,saveStore.read(),readWorld1Seals());};
@@ -621,7 +624,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     $('atlas-kicker').textContent=[mastery.name,'Destino',`${max+1} de ${def.forms.length} formas disponibles`][step];
     $('atlas-title').textContent=step===0?def.name:step===1?'Elige tu rumbo.':'Tu forma de jugar.';
     $('atlas-description').textContent=step===0?mastery.desc:step===1?'Elige un capítulo. El Corazón de Ohana se abre con los diez sellos.':room==='w1-final'?'Cada héroe combate contra su guardián. Al reunir los diez recuerdos, elige quién desafía a Quimera.':'Elige con qué forma empezar este capítulo.';
-    $('atlas-stage-index').textContent=String(ROSTER.indexOf(def)+1).padStart(2,'0')+' / '+ROSTER.length;$('atlas-stage').setAttribute('aria-label',def.name+' · '+def.forms[form].name+' · personaje animado real');
+    $('atlas-hero-profile').hidden=step!==0;$('atlas-hero-profile').textContent=mastery.name+' · '+(max+1)+' de '+def.forms.length+' formas';for(const b of chars.querySelectorAll('.char-card'))b.setAttribute('aria-pressed',String(b.dataset.id===hero));$('atlas-stage-form').textContent=def.forms[form].name;$('atlas-stage-index').textContent=String(ROSTER.indexOf(def)+1).padStart(2,'0')+' / '+ROSTER.length;$('atlas-stage').setAttribute('aria-label',def.name+' · '+def.forms[form].name+' · personaje animado real');
     $('atlas-summary-hero').textContent=def.name+' · '+def.forms[form].name;$('atlas-summary-route').textContent=destination?.roomName||'';
     $('atlas-next').innerHTML=(step===0?'Elegir destino':step===1?'Elegir forma':'Entrar en '+(destination?.roomName||'su capítulo'))+' <span>→</span>';
     $('atlas-mastery').textContent=`Destino · ${destination?.roomName||''}`;$('atlas-form-name').textContent=def.forms[form].name;
