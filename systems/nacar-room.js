@@ -73,3 +73,34 @@ export function buildNacarRoom(){
   hint:'Mantén salto para ascender y bajar para sumergirte. Suelta ambas teclas para flotar. Escucha las cinco perlas y prueba los aros de la pradera.',
  };
 }
+
+// Depth-based open-water album. IDs stay stable for existing saves.
+export const NACAR_MEMORY_DEPTHS=Object.freeze([1470,1190,1620,940,1380,1100,1680,710,390,850]);
+export function nacarMemoryObstacles(room){
+ const walls=(room.plats||[]).map(([x,y,w,h])=>({x,y,w,h}));
+ if(room.grotto)walls.push({x:room.grotto.x-60,y:room.grotto.y-60,w:room.grotto.w+120,h:room.grotto.h+135});
+ return walls;
+}
+export function nacarWaterClear(room,x,y,margin=60,walls=nacarMemoryObstacles(room)){
+ return Number.isFinite(x)&&Number.isFinite(y)&&x>=margin&&x<=room.width-margin&&y>=100+margin&&y<=room.height-margin&&
+  !walls.some(b=>x+margin>b.x&&x-margin<b.x+b.w&&y+margin>b.y&&y-margin<b.y+b.h);
+}
+export function nacarMemoryPlacements(room){
+ const band=(room.width-600)/10,items=[],walls=nacarMemoryObstacles(room);
+ for(let id=0;id<100;id++){
+  const page=Math.floor(id/10),k=id%10,left=300+page*band,right=left+band;
+  const preferredX=left+(k+.5)*band/10,preferredY=NACAR_MEMORY_DEPTHS[(k+page*3)%10];
+  const candidates=[];
+  for(let x=Math.ceil((left+30)/20)*20;x<=right-30;x+=20){
+   if(Math.abs(x-preferredX)>150)continue;
+   for(let y=200;y<=1760;y+=20){
+    if(!nacarWaterClear(room,x,y,64,walls)||items.some(m=>Math.hypot(m.x-x,m.y-y)<82))continue;
+    candidates.push({x,y,cost:Math.abs(x-preferredX)*2+Math.abs(y-preferredY)});
+   }
+  }
+  candidates.sort((a,b)=>a.cost-b.cost||a.x-b.x||a.y-b.y);
+  if(!candidates.length)throw Error('No safe open-water shell for ID '+id);
+  const {x,y}=candidates[0];items.push({id,page,x,y,challenge:k>=7});
+ }
+ return items;
+}
