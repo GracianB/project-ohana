@@ -19,7 +19,7 @@ export const STITCHO_RAIL_V607=STITCHO_RAIL;
 export const STITCHO_ARENA_V607=Object.freeze({left:12400,right:13900,floor:FLOOR});
 export const STITCHO_SHIP_V607=Object.freeze({x:11800,y:FLOOR});
 
-const CAST=Object.freeze({cucaracho:'pursuer',arana:'shield',phosquito:'flyer',ufo:'gunner',murcielago:'jumper'});
+const CAST=Object.freeze({cucaracho:'pursuer',arana:'shield',phosquito:'flyer',ufo:'gunner',murcielago:'flyer',abeja:'flyer',libelula:'flyer'});
 export const STITCHO_FOE_ROLES=CAST;
 
 export function authorStitchoEncounters(room){
@@ -90,21 +90,21 @@ export function authorStitchoEncounters(room){
   // ─ Act 1–2: Post-rail scrap corridor ─
   [3800,'arana',84,1],
   [4360,'ufo',92,1],
-  [5060,'cucaracho',88,1],
+  [5060,'abeja',88,1],
   [5460,'phosquito',96,1],
 
   // ─ Act 2: Workshop 1 & cranes ─
   [6200,'murcielago',110,2],
   [6740,'arana',116,2],
   [7300,'ufo',120,2],
-  [7900,'phosquito',108,2],
+  [7900,'libelula',108,2],
 
   // ─ Act 3: Hangar & Workshop 2 ─
-  [8900,'cucaracho',140,3],
+  [8900,'abeja',140,3],
   [9400,'murcielago',134,3],
   [10200,'arana',148,3],
   [10700,'ufo',146,3],
-  [11200,'phosquito',140,3],
+  [11200,'libelula',140,3],
 
   // ─ Pre-arena sentinels ─
   [11800,'cucaracho',156,4],
@@ -118,10 +118,10 @@ export function authorStitchoEncounters(room){
  const authored=cast.map(([x,kind,hp,stage],i)=>{
   const role=CAST[kind],air=role==='flyer'||role==='gunner';
   const support=FLOOR;
-  const y=air?(stage===2?720:stage===3?810:support-220):support-40;
+  const y=kind==='murcielago'?820:air?(stage===2?720:stage===3?810:support-220):support-40;
   return [x,y,kind,false,{
    role,chapterHP:hp,variant:i%3,
-   name:{cucaracho:'Escarabajo del muelle',arana:'Tejedora de cables',phosquito:'Chispa del astillero',ufo:'Dron de inspección',murcielago:'Vigía nocturno'}[kind],
+   name:{cucaracho:'Escarabajo del muelle',arana:'Tejedora de cables',phosquito:'Chispa del astillero',ufo:'Dron de inspección',murcielago:'Vigía nocturno',abeja:'Abeja de plasma',libelula:'Libélula de grúa'}[kind],
    stitchoEncounter:true,stage,authoredEncounter:stage,
    anchorFloor:air?undefined:support,anchorY:y,homeX:x,
    leash:{left:i===0?STITCHO_PRACTICE.safeUntil:Math.max(600,x-430),right:Math.min(12200,x+530)},

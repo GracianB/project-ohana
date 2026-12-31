@@ -9,7 +9,29 @@ export function movePlatform(g,platform,motion){
  return {dx:platform.x-oldX,dy:platform.y-oldY,rider:!!rider};
 }
 export function drawPlatformRail(ctx,p,m,cam){
- ctx.save();ctx.strokeStyle='#d8dfb85c';ctx.lineWidth=2;
+ // ohana-826: the rail guide was never stroked (only its end dots showed).
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
  const x=m.x+p.w/2-cam.x,y=m.y+10-cam.y;
- ctx.fillStyle='#e5e0b4';for(const side of [0,1]){const px=x+(m.axis==='x'?side*m.span:0),py=y-(m.axis==='y'?side*m.span:0);ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();}ctx.restore();
+ const ex=x+(m.axis==='x'?m.span:0),ey=y-(m.axis==='y'?m.span:0);
+ ctx.strokeStyle='rgba(10,28,42,.55)';ctx.lineWidth=5;ctx.setLineDash([10,8]);
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+ ctx.strokeStyle='#d8f6ff';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
+ // Direction chevrons along the travel line.
+ const dx=Math.sign(ex-x),dy=Math.sign(ey-y),len=Math.hypot(ex-x,ey-y);
+ ctx.strokeStyle='#9fe8ff';ctx.lineWidth=2;
+ for(let d=42;d<len-20;d+=64){
+  const cx2=x+dx*d,cy2=y+dy*d;
+  ctx.beginPath();
+  if(m.axis==='x'){ctx.moveTo(cx2-6,cy2-6);ctx.lineTo(cx2+2,cy2);ctx.lineTo(cx2-6,cy2+6);}
+  else{ctx.moveTo(cx2-6,cy2+6);ctx.lineTo(cx2,cy2-2);ctx.lineTo(cx2+6,cy2+6);}
+  ctx.stroke();
+ }
+ if(m.axis==='y'){ // counterweight block at the top end
+  ctx.fillStyle='#2c4a5e';ctx.strokeStyle='#9fe8ff';ctx.lineWidth=1.5;
+  ctx.fillRect(ex-11,ey-16,22,16);ctx.strokeRect(ex-11,ey-16,22,16);
+ }
+ ctx.fillStyle='#e5e0b4';ctx.strokeStyle='#243e52';ctx.lineWidth=1.5;
+ for(const[px,py]of[[x,y],[ex,ey]]){ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();ctx.stroke();}
+ ctx.restore();
 }

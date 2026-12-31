@@ -101,7 +101,13 @@ export function updateCampaignEnemy(e,g,hurt){
    if(e.roomPersona?.special&&e.kind==='cangrejo'){shoot(a.aim*4,0,14);e.vx=0;e.vy=0;}
    if(role==='flyer'){e.vx=a.aim*8;e.vy=Math.max(-5,Math.min(6,a.dy*.045));}
    if(role==='burrower'){e.vx=a.aim*10;e.vy=-5;}
-   if(role==='pursuer'||role==='shield')e.vx=a.aim*(role==='shield'?6:8);
+   if(a.webPending){a.webPending=false;e.vx=0;
+    const webs=g._stitchoWebs||(g._stitchoWebs=[]);
+    if(webs.length>=3)webs.shift();
+    webs.push({x:p.x+p.w/2-17,y:p.y+p.h-22,w:34,h:22,life:600,max:600});
+    g.fx?.emit?.(p.x+p.w/2,p.y+p.h-10,{color:'#d8f6ff',count:6,size:2.4,life:14});
+   }
+   else if(role==='pursuer'||role==='shield')e.vx=a.aim*(role==='shield'?6:8);
    if(role==='captain'){
     for(const ally of g.enemies)if(ally!==e&&!ally.boss&&Math.hypot(cx(ally)-cx(e),cy(ally)-cy(e))<450)
      ally.aggro=Math.max(ally.aggro||0,100);
@@ -135,11 +141,14 @@ export function updateCampaignEnemy(e,g,hurt){
   }else if(e.aiIntent==='HOLD')e.vx*=.45;
   e.vx*=difficulty.pace;
   if(role==='shield')e.vx*=.6;
+  if(a.webCd>0)a.webCd--;
+  const spiderWeb=g.roomDef?.stitchoEncounterVersion&&e.kind==='arana'&&visible&&dist>80&&dist<330&&Math.abs(dy)<190&&a.cd<=0&&(a.webCd||0)<=0&&e.aiAttackPermit!==false;
   const attackRange={pursuer:180,shield:155,jumper:280,burrower:310,flyer:460,shooter:690,gunner:690,captain:440}[role]||180;
   const verticalRange=['pursuer','shield'].includes(role)?100:320;
-  if(visible&&dist<attackRange&&Math.abs(dy)<verticalRange&&e.aiAttackPermit!==false&&a.cd<=0&&
-   (!claro||role!=='gunner'||claroPlantHasSight(e,p,g.platforms))){
-    const preparation=role==='gunner'?54:role==='burrower'?46:role==='shooter'?42:36;
+  if(spiderWeb||(visible&&dist<attackRange&&Math.abs(dy)<verticalRange&&e.aiAttackPermit!==false&&a.cd<=0&&
+   (!claro||role!=='gunner'||claroPlantHasSight(e,p,g.platforms)))){
+    if(spiderWeb){a.webPending=true;a.webCd=260;}
+    const preparation=spiderWeb?34:role==='gunner'?54:role==='burrower'?46:role==='shooter'?42:36;
     const earlyClaro=claro&&e.roomPersona.stage===0&&role!=='gunner'?8:0;
     a.wind=Math.round((preparation+earlyClaro)*difficulty.windup);a.aim=dir;a.dy=dy;
     a.volley=['shooter','gunner'].includes(role)?campaignVolley(role,e,p,!!e.elite,difficulty):null;

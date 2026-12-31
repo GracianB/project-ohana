@@ -84,7 +84,9 @@ function skin(ctx, R, path, f, x, y, r, col, t, extra, lw) {
     if (extra) extra();
     ctx.restore();
   }
-  ctx.lineWidth = lw || R.LINE; ctx.strokeStyle = R.INK; ctx.lineJoin = "round"; ctx.stroke(path);
+  ctx.lineJoin = "round";
+  if (f === 2 || f === 4) { ctx.lineWidth = (lw || R.LINE) + 2.2; ctx.strokeStyle = "rgba(98,243,255,0.45)"; ctx.stroke(path); }
+  ctx.lineWidth = lw || R.LINE; ctx.strokeStyle = R.INK; ctx.stroke(path);
 }
 function stroke2(ctx, R, build, w, col, lw = 2.4) {
   ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -725,12 +727,13 @@ function faceFor(pose, S) {
   }
   if (st === "idle" && pose.flourish > 0) {
     const n = pose.flourishN % 6;
-    if (n === 4) { face.mood = "closed"; face.mouth = "smirk"; face.ant = "limp"; face.glow = 0.35; }
-    else if (n === 0) { face.mood = "happy"; face.mouth = "tongue"; face.ant = "forward"; face.glow = 1.3; face.crackle = true; }
-    else if (n === 0) { face.mood = "happy"; face.mouth = "tongue"; face.earFlick = Math.sin(pose.t * 0.9) * 0.25; }
-    else if (n === 1) { face.mood = "squint"; face.mouth = "tongue"; }
-    else if (n === 2) { face.mouth = "grin"; face.ant = "spin"; face.lookUp = true; face.glow = 1; }
-    else { face.mouth = "smirk"; face.ant = "forward"; face.crackle = true; face.glow = 1.15; }
+    // Cara alineada con el cuerpo (drawBiped): 0 provoca, 1 descansa,
+    // 2 se rasca, 3 saluda, 4 reposo, 5 celebra.
+    if (n === 0) { face.mood = "happy"; face.mouth = "tongue"; face.ant = "forward"; face.glow = 1.3; face.crackle = true; face.earFlick = Math.sin(pose.t * 0.9) * 0.25; }
+    else if (n === 1 || n === 4) { face.mood = "closed"; face.mouth = "smirk"; face.ant = "limp"; face.glow = 0.35; }
+    else if (n === 2) { face.mood = "squint"; face.mouth = "tongue"; face.lookUp = true; }
+    else if (n === 3) { face.mouth = "grin"; face.ant = "spin"; face.lookUp = true; face.glow = 1; }
+    else { face.mood = "happy"; face.mouth = "laugh"; face.ant = "up"; face.crackle = true; face.glow = 1.15; }
   }
   // V465 · the giant ears act every state: streaming back on the run, perked
   // on the jump, fluttering in the fall, pinned on the attack, flapping on win.
@@ -881,13 +884,13 @@ function drawBiped(ctx, R, pose, f, S, C) {
     const land = Math.max(0, Math.min(1, Number(pose.land) || 0));
     // V465: a springy squash on every running footfall
     const step = st === "run" && !pose.reduceMotion ? (1 - Math.abs(Math.cos(pose.phase || 0))) * 0.05 : 0;
-    const sy = (st === "jump" ? 1.06 : st === "fall" ? 1.03 : 1) - land * 0.08 - step;
+    const sy = 1 - land * 0.08 - step; // stretch de salto/caída: solo boost (sin doble)
     // ohana-824 REVOLUTION: anticipación/extensión/respiro/celebración
     const boost = stitchoPoseBoost(pose);
     const bx = (1 + (1 - sy) * 0.7) * boost.squashX, by = sy * boost.squashY;
     if (bx !== 1 || by !== 1) ctx.scale(bx, by);
     lean += boost.lean; headRot += boost.headTilt;
-    if (boost.glow > 0.05 && !pose.reduceMotion) { ctx.save(); ctx.globalAlpha *= 0.35 * boost.glow; ctx.fillStyle = "#62f3ff"; ctx.beginPath(); ctx.ellipse(0, -48, 52, 62, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    if (boost.glow > 0.05 && !pose.reduceMotion) { ctx.save(); ctx.globalAlpha *= Math.min(0.15, 0.15 * boost.glow); ctx.fillStyle = "#62f3ff"; ctx.beginPath(); ctx.ellipse(0, -48, 40, 40, 0, 0, TAU); ctx.fill(); ctx.restore(); }
     if (boost.celebrate && !pose.reduceMotion) {
       // chispas de celebración propias: estrellas cian/magenta en órbita
       for (let i = 0; i < 14; i++) {
@@ -896,10 +899,10 @@ function drawBiped(ctx, R, pose, f, S, C) {
       }
     }
     if (boost.rest && !pose.reduceMotion) {
-      ctx.save(); ctx.strokeStyle = "rgba(160,220,255,0.95)"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.save(); ctx.strokeStyle = "rgba(160,220,255,0.95)"; ctx.lineWidth = 3; ctx.lineCap = "round";
       const zz = (t * 0.04) % 1;
       ctx.globalAlpha *= 1 - zz;
-      for (let i = 0; i < 3; i++) { const zx = 22 + i * 20 + zz * 14, zy = -88 - i * 16 - zz * 26, zs = 9 + i * 4;
+      for (let i = 0; i < 3; i++) { const zx = 18 + i * 13 + zz * 10, zy = -80 - i * 11 - zz * 18, zs = 5 + i * 2.5;
         ctx.beginPath(); ctx.moveTo(zx - zs, zy - zs); ctx.lineTo(zx + zs, zy - zs); ctx.lineTo(zx - zs, zy + zs); ctx.lineTo(zx + zs, zy + zs); ctx.stroke(); }
       ctx.restore();
     }

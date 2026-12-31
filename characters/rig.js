@@ -191,11 +191,19 @@ return "rgba(" + r + "," + g + "," + b + "," + a + ")";
 const INK = "#241733";
 const LINE = 3.2;
 
+const volumeCache = new WeakMap();
 function volume(ctx, x, y, r, base) {
-const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.08, x, y, r * 1.15);
+let cache = volumeCache.get(ctx);
+if (!cache) { cache = new Map(); volumeCache.set(ctx, cache); }
+const key = base + "|" + Math.round(x) + "|" + Math.round(y) + "|" + Math.round(r);
+let g = cache.get(key);
+if (g) return g;
+g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.08, x, y, r * 1.15);
 g.addColorStop(0, lighten(base, 0.32));
 g.addColorStop(0.55, base);
 g.addColorStop(1, darken(base, 0.22));
+if (cache.size >= 256) cache.clear();
+cache.set(key, g);
 return g;
 }
 

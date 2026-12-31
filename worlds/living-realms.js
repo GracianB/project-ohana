@@ -1,6 +1,7 @@
 // Authored Canvas landscapes. No image loading, URLs or baked scene assets.
 // Three independently scrolling, code-painted layers are cached as canvases;
 // wind, water, machinery and atmosphere remain live. No gameplay state is read.
+import {cachedGradient} from '../systems/canvas-gradient-cache.js';
 const TAU=Math.PI*2,TILE=1800,HEIGHT=900,cache=new Map();
 let paper=null;
 export const REALM_STYLES=Object.freeze({
@@ -25,9 +26,9 @@ function oval(c,x,y,rx,ry,color,angle=0){c.beginPath();c.ellipse(x,y,rx,ry,angle
 function gradient(c,x,y,x2,y2,stops){const g=c.createLinearGradient(x,y,x2,y2);for(const [at,color] of stops)g.addColorStop(at,color);return g;}
 // Transparent end stop for #rrggbb[aa] and rgb()/rgba() inputs (an rgba() glow used to crash the Michi eclipse render).
 function clearStop(color){const m=/^rgba?\(([^,]+),([^,]+),([^,)]+)/.exec(color);return m?`rgba(${m[1]},${m[2]},${m[3]},0)`:color.slice(0,7)+'00';}
-function glow(c,x,y,r,color){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,clearStop(color));c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
-function cloud(c,x,y,w,h,color){
- const fill=gradient(c,x,y-h*1.2,x,y+h*.4,[[0,tone(color,22)],[.48,color],[1,tone(color,-25)]]);
+function glow(c,x,y,r,color){c.save();c.translate(x,y);const bucket=Math.max(8,Math.round(r/8)*8);c.fillStyle=cachedGradient(c,'living-glow:'+color+':'+bucket,()=>{const gr=c.createRadialGradient(0,0,0,0,0,bucket);gr.addColorStop(0,color);gr.addColorStop(1,clearStop(color));return gr;});c.beginPath();c.ellipse(0,0,r,r,0,0,TAU);c.fill();c.restore();}
+function cloud(c,x,y,w,h,color,flat=false){
+ const fill=flat?color:gradient(c,x,y-h*1.2,x,y+h*.4,[[0,tone(color,22)],[.48,color],[1,tone(color,-25)]]);
  path(c,fill,()=>{c.moveTo(x-w,y);c.bezierCurveTo(x-w*1.08,y-h*.55,x-w*.6,y-h*.95,x-w*.36,y-h*.48);c.bezierCurveTo(x-w*.4,y-h*1.6,x+w*.5,y-h*1.6,x+w*.46,y-h*.45);c.bezierCurveTo(x+w*.95,y-h*.9,x+w*1.2,y-h*.05,x+w*.75,y+h*.2);c.bezierCurveTo(x+w*.3,y+h*.5,x-w*.9,y+h*.45,x-w,y);});
  line(c,tone(color,34),.8,()=>{c.moveTo(x-w*.8,y-h*.14);c.bezierCurveTo(x-w*.7,y-h*.53,x-w*.5,y-h*.7,x-w*.37,y-h*.48);c.moveTo(x-w*.27,y-h*.62);c.bezierCurveTo(x-w*.11,y-h*1.12,x+w*.23,y-h*1.1,x+w*.35,y-h*.65);});
 }
@@ -264,7 +265,7 @@ function live(c,hero,p,cam,t,W,H){
  const scale=H/HEIGHT;
  c.save();c.scale(scale,scale);const width=W/scale,middleX=mod(cam.x*.16/scale,TILE),middleY=cam.y*.16*.28/scale;
  // Drifting clouds use their own depth, independently of the painted geology.
- for(let i=-1;i<5;i++){const x=mod(i*430-cam.x*.025-t*.08,width+700)-200;cloud(c,x,135+(i%3)*64,100,22,p.mist+'35');}
+ for(let i=-1;i<5;i++){const x=mod(i*430-cam.x*.025-t*.08,width+700)-200;cloud(c,x,135+(i%3)*64,100,22,p.mist+'35',true);}
  const night=['stitcho','cat','yomi'].includes(hero);
  for(let i=0;i<(night?32:16);i++){const x=mod(i*131.71-cam.x*.09+t*(hero==='dragon'?.12:.025),width+80)-40,y=170+mod(i*83.13-t*(hero==='dragon'?.34:.06),520);const a=.2+(Math.sin(t*.018+i)+1)*.16;
   c.globalAlpha=a*.45;oval(c,x,y,(i%5?2.5:4.5),(i%5?2.5:4.5),p.light);c.globalAlpha=a;oval(c,x,y,i%5?1.2:2.2,i%5?1.2:2.2,'#ffffff');}
@@ -293,7 +294,7 @@ export function drawLivingRealm(c,hero,cam,W,H,t=0,{reduceMotion=false}={}){
  const time=reduceMotion?0:t,scale=H/HEIGHT,q=Math.max(.35,Math.min(1,Math.ceil(Math.min(scale,Math.sqrt(W*H/(1440*HEIGHT)))*4)/4));
  c.save();try{
   c.globalAlpha=1;c.globalCompositeOperation='source-over';c.filter='none';
-  c.fillStyle=gradient(c,0,0,0,H,[[0,p.sky[0]],[.52,p.sky[1]],[1,p.sky[2]]]);c.fillRect(0,0,W,H);
+  c.fillStyle=cachedGradient(c,'living-sky:'+hero+':'+Math.round(H),()=>gradient(c,0,0,0,H,[[0,p.sky[0]],[.52,p.sky[1]],[1,p.sky[2]]]));c.fillRect(0,0,W,H);
   const night=['stitcho','cat','yomi'].includes(hero),sunX=W*.74-cam.x*.008,sunY=H*.23-cam.y*.018;
   if(hero==='cat'){
    const eR=H*0.082,pulse=reduceMotion?0:Math.sin(time*0.04)*4;
@@ -312,17 +313,17 @@ export function drawLivingRealm(c,hero,cam,W,H,t=0,{reduceMotion=false}={}){
   }else{
    glow(c,sunX,sunY,H*.35,p.light+'55');oval(c,sunX,sunY,H*(night?.054:.046),H*(night?.054:.046),p.light);
   }
-  c.save();c.globalCompositeOperation='screen';for(let j=0;j<4;j++){const x=sunX-H*.11+j*H*.09;path(c,gradient(c,x,sunY,x-H*.4,H,[[0,p.light+'00'],[.25,p.light+'14'],[1,p.light+'00']]),()=>{c.moveTo(x,sunY);c.lineTo(x-H*.1,H);c.lineTo(x-H*.38,H);});}c.restore();
+  c.save();c.globalCompositeOperation='screen';for(let j=0;j<4;j++){const x=sunX-H*.11+j*H*.09;path(c,p.light+'14',()=>{c.moveTo(x,sunY);c.lineTo(x-H*.1,H);c.lineTo(x-H*.38,H);});}c.restore();
 
   if(night)for(let i=0;i<45;i++){const x=mod(i*137.73-cam.x*.018,W),y=noise(i,8)*H*.47;oval(c,x,y,i%7?1:2,i%7?1:2,p.mist+'88');}
   const plates=layers(hero,q),depths=[.045,.16,.32];
   for(let layer=0;layer<3;layer++){
    const depth=depths[layer],span=TILE*scale,offset=mod(cam.x*depth,span),y=-cam.y*depth*.28;
-   for(let x=-offset-span;x<W+span;x+=span){if(plates[layer])c.drawImage(plates[layer],x,y,span,H);else{c.save();c.translate(x,y);c.scale(scale,scale);[paintFar,paintMiddle,paintNear][layer](c,hero,p);if(layer===1)paintSignature(c,hero,p);c.restore();}}
-   if(layer===0){c.fillStyle=gradient(c,0,H*.48,0,H*.83,[[0,p.sky[1]+'00'],[.65,p.sky[1]+'55'],[1,p.sky[2]+'00']]);c.fillRect(0,H*.48,W,H*.35);}
+   for(let x=-offset;x<W;x+=span){if(plates[layer])c.drawImage(plates[layer],x,y,span,H);else{c.save();c.translate(x,y);c.scale(scale,scale);[paintFar,paintMiddle,paintNear][layer](c,hero,p);if(layer===1)paintSignature(c,hero,p);c.restore();}}
+   if(layer===0){c.fillStyle=cachedGradient(c,'living-mist:'+hero+':'+Math.round(H),()=>gradient(c,0,H*.48,0,H*.83,[[0,p.sky[1]+'00'],[.65,p.sky[1]+'55'],[1,p.sky[2]+'00']]));c.fillRect(0,H*.48,W,H*.35);}
   }
   live(c,hero,p,cam,time,W,H);
   // Quiet values around the actual play lane; distant ornament never collides.
-  c.fillStyle=gradient(c,0,H*.65,0,H,[[0,'#132c3900'],[1,'#132c3933']]);c.fillRect(0,H*.65,W,H*.35);
+  c.fillStyle=cachedGradient(c,'living-floor:'+Math.round(H),()=>gradient(c,0,H*.65,0,H,[[0,'#132c3900'],[1,'#132c3933']]));c.fillRect(0,H*.65,W,H*.35);
  }finally{c.restore();}return true;
 }
