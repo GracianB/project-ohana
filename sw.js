@@ -954,7 +954,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "7545bbe05b8f15e984cf0b93fc5be67b760bc02f",
+  "index.html": "659f8a7f38cccdbc2425eb50f43990baf95c59ad",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -1250,7 +1250,15 @@ async function installOfflineRelease() {
     }
     // No response mixing across versions unless Git blob content is identical.
     // 6 workers avoid competing with game/intro fetches on cold 4G devices.
-    const response=await fetch(asset,{cache:"reload"});
+    let response=null,fetchError=null;
+    try { response=await fetch(asset,{cache:"reload"}); } catch (error) { fetchError=error; }
+    if(!response || !response.ok) {
+      // One retry per asset: a single transient failure (Pages mid-deploy)
+      // must not abort the whole offline install and strand the old worker.
+      if(typeof setTimeout==="function")await new Promise(resolve=>setTimeout(resolve,600));
+      try { response=await fetch(asset,{cache:"reload"}); fetchError=null; } catch (error) { fetchError=error; }
+    }
+    if(fetchError)throw fetchError;
     if(!response || !response.ok)throw new Error("OHANA precache failed: "+asset);
     await cache.put(asset,response);
     downloaded++;
@@ -1312,6 +1320,14 @@ self.addEventListener("fetch", (event) => {
   // Network-first fetched them again on EVERY visit, wasting requests, latency
   // and battery. Reuse only the CURRENT cache; never mix in old versions.
   // URL search is ignored for internal ES imports and the ?v= cache key.
+  // A page from a newer release asks for ?v=<newer> while this older
+  // worker still controls it: never answer those from the old cache,
+  // mixing versions breaks module imports and strands the boot screen.
+  const requestedVersion = url.searchParams.get("v");
+  if (requestedVersion && Number(requestedVersion.split("-").pop()) > Number(VERSION.split("-").pop())) {
+    event.respondWith(fetch(request).catch(() => unavailable()));
+    return;
+  }
   event.respondWith(caches.open(CACHE).then(async cache => {
     const cached = await cache.match(request, { ignoreSearch: true });
     if (cached && (isScript || staticAsset || !isNavigation)) return cached;

@@ -906,9 +906,25 @@
         retry.hidden = false;
       }, 15000);
       function failed(event) {
-        const source = event.target?.src || '';
+        const source = event.target?.src || event.filename || '';
         if (!/(?:\/game\.js|\/systems\/title\.js)(?:\?|$)/.test(source) && !event.message) return;
         if (complete) return;
+        // A stale service worker can mix a new index with cached modules
+        // from the previous release (or Pages can be mid-deploy): one
+        // automatic reload, at most once a minute, lands on a coherent
+        // version instead of stranding the player on this screen.
+        try {
+          const last = Number(sessionStorage.getItem('ohana-boot-retry') || 0);
+          if (navigator.onLine && Date.now() - last > 60000) {
+            sessionStorage.setItem('ohana-boot-retry', String(Date.now()));
+            screen.dataset.state = 'retrying';
+            if (badge) badge.textContent = 'REUNIENDO LA FAMILIA';
+            status.textContent = 'Actualizando a la última versión de la isla…';
+            if (substatus) substatus.textContent = 'Tu partida sigue guardada.';
+            setTimeout(() => location.reload(), 1200);
+            return;
+          }
+        } catch (_) {}
         clearTimeout(slow);
         clearInterval(phraseTimer);
         screen.dataset.state = 'error';
@@ -936,7 +952,7 @@
           : document.querySelector('#ohana-intro.show .atlas-primary, #ohana-intro.show .oi-enter, #chars-grid .char-card.selected');
         focus?.focus({preventScroll: true});
       }
-      retry.addEventListener('click', () => location.reload());
+      retry.addEventListener('click', () => { try { sessionStorage.removeItem('ohana-boot-retry'); } catch (_) {} location.reload(); });
       addEventListener('error', failed, true);
       addEventListener('ohana-menu-ready', ready);
       if (document.documentElement.dataset.ohanaMenuReady === 'true') ready();
