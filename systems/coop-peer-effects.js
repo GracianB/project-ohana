@@ -29,6 +29,7 @@ function effect(item,type){
 // Send the same bounded/read-only snapshot through the ordered, reliable event
 // channel on forced casts. Normal 200ms frames still use the low-latency pose
 // channel only, and applyPeerEffects deduplicates matching scope/frameNo.
+const queuedReliableFx=new WeakMap();
 export function sendPeerEffectsWithReliableDuet(direct,frame,force=false,onReliable){
  if(!direct?.active||!frame||frame.protocol!==2)return false;
  const hasDuet=!!(frame.familyDuet||frame.michiDuet||frame.chispinDuet||
@@ -42,7 +43,25 @@ export function sendPeerEffectsWithReliableDuet(direct,frame,force=false,onRelia
  const hasChispinCombo=spark.has("chain")&&spark.has("trail")&&spark.has("storm");
  const hasMichiCombo=cat.has("yarn")&&cat.has("purr")&&cat.has("wisp");
  const combo=hasChispinCombo||hasMichiCombo;
- const durable=!!force&&(hasDuet||combo)&&direct.sendEvent?.("effects",frame)===true;
+ const wantsReliable=!!force&&(hasDuet||combo);
+ let durable=wantsReliable&&direct.sendEvent?.("effects",frame)===true;
+ // Rescue PR #386: a complete trio rejected by a backpressured reliable
+ // channel stays queued on its own link for a bounded retry on a later
+ // heartbeat, instead of vanishing when the disposable lane overwrites it.
+ if(wantsReliable&&combo){
+  if(durable)queuedReliableFx.delete(direct);
+  else queuedReliableFx.set(direct,{frame});
+ }
+ let queued=queuedReliableFx.get(direct);
+ if(queued&&(queued.frame.scope!==frame.scope||
+    queued.frame.roomId!==frame.roomId||
+    frame.frameNo<queued.frame.frameNo||
+    frame.frameNo-queued.frame.frameNo>8)){
+  queuedReliableFx.delete(direct);queued=null;
+ }
+ if(!durable&&!wantsReliable&&queued&&direct.sendEvent?.("effects",queued.frame)===true){
+  durable=true;queuedReliableFx.delete(direct);
+ }
  const quick=direct.sendLatest?.("effects",frame)===true;
  // A fast snapshot alone is not proof of a durable start. The caller must
  // retry until the ordered event channel accepts the current duet.

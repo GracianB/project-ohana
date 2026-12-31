@@ -28,7 +28,13 @@ export class RoomError extends Error {
   }
 }
 
-export function makeRoomCode(random = Math.random) {
+function secureRandom() {
+  // CSPRNG en [0, 1) con 32 bits; los códigos de sala no deben ser
+  // predecibles desde Math.random (auditoría 30-12-2026).
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+}
+
+export function makeRoomCode(random = secureRandom) {
   let code = "";
   for (let i = 0; i < 6; i++) code += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)];
   return code;

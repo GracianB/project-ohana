@@ -130,7 +130,7 @@ class OnlineCoop {
     this.combatEpoch=globalThis.crypto?.randomUUID?.()||("world-"+Date.now());
     this.remoteCombatScope="";this.retiredCombatScopes=new Set();this.peerCombatProtocol=null;
     this.seenActionEvents=new Set();this.effectSequence=0;this.lastEffectsSentAt=0;this.lastCombatHealthAt=0;
-    this.pendingVisualCombo=null;
+    this.pendingVisualCombo=null;this.visualReceipts=[];
     this._reliableDuetSource=null;this._reliableDuetLink=null;
     this._relayDuetSource=null;this._relayDuetHoldUntil=0;
   }
@@ -496,8 +496,21 @@ class OnlineCoop {
     // new offer arrives, avoiding simultaneous teardown during slow signaling.
     if(!this.direct.initiator)return false;
     const connected=rtcFresh(this.direct?.active,this.lastDirectPoseAt,this.directConnectedAt,now,this.direct?.lastPongAt);
-    if(!rtcCanRetry({now,at:this.directRetryAt,hidden:typeof document!=="undefined"&&document.hidden,
-      lobby:this.snapshot?.phase==="lobby",peer:!!this.remote?.playerId,connected}))return false;
+    const hidden=typeof document!=="undefined"&&document.hidden;
+    const lobby=this.snapshot?.phase==="lobby";
+    const normal=rtcCanRetry({now,at:this.directRetryAt,hidden,lobby,peer:!!this.remote?.playerId,connected});
+    // Rescue PR #389: a physically CLOSED channel cannot heal by waiting for
+    // the quiet retry; recover promptly in an active game. Only proven
+    // transport closure qualifies, never a merely throttled open link.
+    const hardClosed=!this.direct.active&&(
+      this.direct.closed===true||
+      ["closed","closing"].includes(this.direct.poseChannel?.readyState)||
+      ["closed","closing"].includes(this.direct.eventChannel?.readyState));
+    const expedited=hardClosed&&!!this.remote?.playerId&&!lobby&&!connected&&
+      this.directConnectedAt>0&&now-this.directConnectedAt>=2000&&
+      now-(this.lastHardCloseRepairAt||0)>=5000;
+    if(!normal&&!expedited)return false;
+    if(expedited)this.lastHardCloseRepairAt=now;
     this.direct?.close();this.direct=null;
     this.directAttempted=false;
     this.lastDirectPoseAt=0;this.directConnectedAt=0;
@@ -563,7 +576,22 @@ class OnlineCoop {
         (trio(frame.michiFx)&&trio(state.michiFx)||
          spark(frame.chispinFx)&&spark(state.chispinFx));
       if(valid&&Number.isSafeInteger(frame.frameNo)&&frame.frameNo>0){
-        this.direct?.sendEvent?.("state",{state:"fx-ack",
+        // Rescue PR #389: retain bounded evidence of actual receipt; the
+        // validated effects themselves expire at 60 Hz before any observer
+        // can switch tabs. Never combat state, only receipt proof.
+        const now=performance.now();
+        this.visualReceipts=Array.isArray(this.visualReceipts)?this.visualReceipts:[];
+        this.visualReceipts=this.visualReceipts.filter(x=>now-x.at<5000);
+        const seen=this.visualReceipts.some(x=>x.scope===frame.scope&&x.frameNo===frame.frameNo);
+        if(received&&!seen){
+          const isMichi=trio(frame.michiFx)&&trio(state.michiFx);
+          const hero=isMichi?"cat":"chispin";
+          const keys=isMichi?["yarn","purr","wisp"]:["chain","trail","storm"];
+          const effects=(isMichi?state.michiFx:state.chispinFx).filter(x=>keys.includes(x.kind)).map(x=>({...x}));
+          this.visualReceipts.push({scope:frame.scope,frameNo:frame.frameNo,roomId:game.roomId,hero,effects,at:now});
+          if(this.visualReceipts.length>8)this.visualReceipts.shift();
+        }
+        if(received||seen)this.direct?.sendEvent?.("state",{state:"fx-ack",
           scope:frame.scope,frameNo:frame.frameNo,attemptEpoch:game.coopAttemptEpoch||0});
       }
     }else if(event.kind==="state"&&event.payload?.state==="fx-ack"){
