@@ -1,4 +1,4 @@
-const VERSION = "ohana-824";
+const VERSION = "ohana-825";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -571,7 +571,7 @@ const PRECACHE = [
 const CORE_JS_EXCLUDED = new Set([
   "worlds/hero-worlds.js", // catálogo #388: bajo demanda
   "systems/cat-chapter-art-v609.js", // arte de capítulo: bajo demanda, compensa modulepreload
-  "systems/kilo-chapter-art-v606.js", // arte de capítulo: bajo demanda (ohana-824)
+  "systems/kilo-chapter-art-v606.js", // arte de capítulo: bajo demanda (ohana-825)
   "systems/quimera-observatory-analysis.js",
   "systems/quimera-observatory-battle.js",
   "systems/quimera-observatory-battle-view.js",
@@ -950,13 +950,13 @@ const PRECACHE_REVISIONS = {
   "engine/camera.js": "70d8ac374cab8a6cbec8b331b31020c5dcddb610",
   "systems/welcome-story.js": "ca60e670a5067a5d4e7b63302d617257b43603f5",
   "family-camp.css": "ba6916de35f6b913eb8d30f0cf4cfad9366b8e21",
-  "systems/family-camp.js": "ddab6838c18c3ab08f2419cee573a2899e82fae7",
+  "systems/family-camp.js": "cb419177e74567e17d2e1c6d5bd7e3fc0733ffc4",
   "systems/family-camp-model.js": "d6df112ed12624d579aae81ab731088bd0d32a37",
   "systems/evo-cine/real-actor.js": "83631db7ee750595a45ca35200b8331198a7742d",
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
-  "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "6e74bec3fee86c5bb9114ccb2406472e32db49d7",
+  "characters/visual-size.js": "f0031d1f7fabb9aa82c285a17ecbc229d8fecfd5",
+  "index.html": "6c61199b86b930407f2e6aafb8b190635e304948",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -982,7 +982,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "3fda9bf9bae792026130e107cde3054433db4d5f",
+  "game.js": "da2a7779463c6ae0ce4575db16f57368c17a50d6",
   "systems/hero-melee.js": "7f20cd4fbb3b705d531cdadbac9637ee259ca0d5",
   "systems/hero-specials.js": "ed5661b3eabcd118ebfac479950f712cf83f3dc1",
   "characters/art/redraw.js": "f214564245554d5cc02f06ce8032aaac527aed03",
@@ -1001,8 +1001,8 @@ const PRECACHE_REVISIONS = {
   "characters/art/index.js": "376014d726c403c69e124adeb9efb6ae4dc62165",
   "characters/art/kilo.js": "30cc55756f3c3cea35d3727f4c509ce4d2dc1038",
   "characters/art/pizza.js": "7077ed348e08a88ec98b69d70d5b174cade60bdb",
-  "characters/art/stitcho.js": "2dcb1b731f6fe0563ed91b62994cbf4b94e62d72",
-  "characters/stitcho-revolution.js": "65b2804188ec3aaf3289b3eeb4632a65570a5363",
+  "characters/art/stitcho.js": "6585d7e2abe2b3f85e1dcfaa3bad32a6077dd5c6",
+  "characters/stitcho-revolution.js": "8467d82606c45f76f36664139e9356d70365b5d4",
   "characters/art/yomi.js": "8aa7efba07bc703db9b8f374db26da25eb508b14",
   "characters/draw.js": "cc2a3d4f8e2f4856931966fa83cea7aa671d9ecb",
   "characters/kinetic-stagecraft.js": "8c57247462c7ed4c1129196887e75369167bd764",
@@ -1010,8 +1010,8 @@ const PRECACHE_REVISIONS = {
   "characters/costume.js": "ac0a620099244df844bee9cddac6c68149a0a960",
   "characters/definitive.js": "de08a60a9ae7198707cb68f557a6d7be15b2ea3a",
   "characters/look.js": "f9e1d610ba74bec6823cc8fcc093d3b2875f7c07",
-  "characters/rig.js": "365ef0ad995afb5976dcd0bf5c2e5e75916da837",
-  "characters/roster.js": "db4fbdb4774981bfdb6cf0168c1360c319944657",
+  "characters/rig.js": "edb0ff58e8366bf7154652c7d1e1a2cea834a069",
+  "characters/roster.js": "0ed99579919c7df6cbb668e932981b56c30a3029",
   "characters/signature.js": "b7d830ace9aa71aebcbfdcf851bcdfd73d465c34",
   "characters/sprites.js": "3c1785be5f0da46f16d277ca56091fa35f6f764a",
   "engine/audio.js": "32e921c422398fa62276ba4a5120a51b30a1a198",
@@ -1049,7 +1049,7 @@ const PRECACHE_REVISIONS = {
   "engine/music.js": "378371c4d659151a2abffbebe86b1cc3635933cc",
   "engine/particles.js": "f9846627187b481a8716480f388539b7257560e8",
   "systems/atrium-interact.js": "866c92d53da9dd65c4b4181552d5b5f556847ab1",
-  "systems/abilities.js": "4ee6844911692d4585393f38ab2588bcf9cf8c61",
+  "systems/abilities.js": "7211f7ee136200b9569d52b28443391afd33a31f",
   "systems/u-field-targeting.js": "9a90034059647cd7b8f9c4b0c08a500344513c9c",
   "systems/family-duets.js": "ecf3e92b4c34fceeecea315cb609da403128b0f8",
   "systems/u-partners.js": "c779247588981d47fa6f8c36c810fa75c8c3428a",

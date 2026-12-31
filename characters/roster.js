@@ -38,7 +38,7 @@ export const ALL_ROSTER = [
     ],
   },
   {
-    id: "stitcho", name: "Stitcho", role: "acrobata", tag: "Plasma y paredes",
+    id: "stitcho", name: "Stitcho", role: "acrobata", tag: "✂ Costura de caos: alterna J→K→L",
     color: "#2f6bff",
     speed: 4.4, jumpPower: 11.0, maxJumps: 2, health: 90, w: 24, h: 24,
     abilities: ["plasma", "rollo", "caos"],

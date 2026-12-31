@@ -3765,11 +3765,12 @@ function renderAbilityBar() {
 const bar = DOM.abilityBar;
 if (!bar || !game.player) return;
 const evo = Number(game.player.evo) || 0;
-const kiloHelp=document.getElementById("kilo-kit-help");if(kiloHelp)kiloHelp.hidden=game.player.id!=="kilo";
+const kiloHelp=document.getElementById("kilo-kit-help");if(kiloHelp)kiloHelp.hidden=game.player.id!=="kilo";const stHelp=document.getElementById("stitcho-kit-help");if(stHelp)stHelp.hidden=game.player.id!=="stitcho";
 const slots = (game.player.abilities || []).map((id, i) => ({ id, need: [0, 1, 2][i] || 0 }));
 slots.push(...[4,5].map(index=>({id:extraAbility(game.player.id,index).id,need:POWER_LEVELS[index],index})));
 slots.push({ id: "supreme", need: 0, supreme: true, index:3 });
-bar.innerHTML = slots.map((slot) => {
+const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot" style="--abil:#62f3ff" title="Costura de caos: alterna J K L"><span class="skill-icon">✂</span><span class="key">✂</span><span class="name" style="font-size:18px">' + "✂".repeat(game.player._stitchCount||0) + "○".repeat(3-(game.player._stitchCount||0)) + '</span></div>' : "";
+bar.innerHTML = stitchHud + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
   : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id);
@@ -3785,7 +3786,7 @@ abilitySlots = Array.from(bar.querySelectorAll(".ability-slot")).map((slot) => (
 slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 }));
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
-abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
+abilityBarKey = game.player.id + ":" + evo + ":" + (game.player._stitchCount||0) + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
 }
 function drawHudAvatar(p) {

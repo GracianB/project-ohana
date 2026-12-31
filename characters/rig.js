@@ -130,11 +130,12 @@ else if (speed > 0.08) state = "run";
 
 if (state === "idle") {
   r.idleT += dt;
-  if (r.flourishT < 0 && r.idleT > 200) { r.flourishT = 0; r.idleT = 0; }
+  const idleNeed = p.id === "stitcho" ? 70 : 200;
+  if (r.flourishT < 0 && r.idleT > idleNeed) { r.flourishT = 0; r.idleT = 0; }
 } else { r.idleT = 0; r.flourishT = -1; }
 let flourish = 0;
 if (r.flourishT >= 0) {
-  r.flourishT += dt / 80;
+  r.flourishT += dt / (p.id === "stitcho" ? 110 : 80);
   if (r.flourishT >= 1) { r.flourishT = -1; r.flourishN++; }
   else flourish = r.flourishT;
 }

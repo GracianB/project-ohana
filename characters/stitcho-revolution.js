@@ -73,42 +73,44 @@ export function stitchoPoseBoost(pose = {}) {
     // anticipación (k<0.35: se encoge) → extensión (k>0.35: se estira al golpe)
     const anti = k < 0.35 ? Math.sin((k / 0.35) * Math.PI) : 0;
     const ext = k >= 0.35 ? Math.sin(((k - 0.35) / 0.65) * Math.PI) : 0;
-    out.squashY = 1 - anti * 0.10 + ext * 0.05;
-    out.squashX = 1 + anti * 0.08 + ext * 0.07;
-    out.lean = -anti * 0.14 + ext * 0.22;
+    out.squashY = 1 - anti * 0.28 + ext * 0.16;
+    out.squashX = 1 + anti * 0.24 + ext * 0.20;
+    out.lean = -anti * 0.38 + ext * 0.48;
     out.earLag = -0.3 - ext * 0.25;
     out.antennaLag = anti * 0.4 - ext * 0.5;
     out.glow = ext * 0.9;
   } else if (st === "jump") {
-    const vy = clamp(pose.vy, -16, 16);
-    out.squashY = 1 + clamp(-vy, 0, 12) * 0.008;
-    out.squashX = 1 - clamp(-vy, 0, 12) * 0.005;
+    const rawVy = Number(pose.vy) || 0, vy = clamp(Math.abs(rawVy) > 1 ? rawVy / 12 : rawVy, -1, 1);
+    out.squashY = 1 + clamp(-vy, 0, 1) * 0.24;
+    out.squashX = 1 - clamp(-vy, 0, 1) * 0.14;
     out.earLag = 0.35; out.antennaLag = 0.45;
   } else if (st === "fall" || st === "glide") {
-    out.squashY = 1.03; out.squashX = 0.98;
+    out.squashY = 0.88; out.squashX = 1.12;
     out.earLag = -0.4 + Math.sin(t * 0.5) * 0.15;
     out.antennaLag = -0.55 + Math.sin(t * 0.7) * 0.12;
   } else if (st === "run") {
     const ph = Number(pose.phase) || 0;
-    out.lean = 0.10 + Math.sin(ph * 2) * 0.03;
+    out.lean = 0.30 + Math.sin(ph * 2) * 0.08;
+    out.squashY = 1 + Math.abs(Math.sin(ph)) * 0.12; out.squashX = 1 - Math.abs(Math.sin(ph)) * 0.07;
     out.earLag = -0.35 + Math.sin(ph * 2) * 0.18;
     out.antennaLag = -0.4 + Math.sin(ph * 2 - 0.8) * 0.22; // follow-through
     out.headTilt = Math.sin(ph * 2) * 0.04;
   } else if (st === "victory" || st === "dance") {
     out.celebrate = 1;
-    out.squashY = 1 + Math.abs(Math.sin(t * 0.22)) * 0.06;
+    out.squashY = 1 + Math.abs(Math.sin(t * 0.22)) * 0.18;
     out.squashX = 1 - Math.abs(Math.sin(t * 0.22)) * 0.03;
     out.headTilt = Math.sin(t * 0.22) * 0.16;
     out.earLag = Math.sin(t * 0.44) * 0.4;
     out.glow = 0.7 + Math.sin(t * 0.3) * 0.3;
-  } else if (st === "rest" || (st === "idle" && pose.flourish > 0 && pose.flourishN % 6 === 4)) {
+  } else if (st === "rest" || (st === "idle" && pose.flourish > 0 && pose.flourishN % 6 === 1)) {
     out.rest = 1;
-    out.squashY = 0.94 + Math.sin(t * 0.06) * 0.02; // respiro lento
-    out.squashX = 1.04;
+    out.squashY = 0.78 + Math.sin(t * 0.06) * 0.04; // acurrucado de verdad
+    out.squashX = 1.18;
     out.headTilt = 0.28;
     out.earLag = -0.18; out.antennaLag = 0.3;
   } else if (st === "idle") {
-    out.squashY = 1 + Math.sin(t * 0.07) * 0.015;
+    out.squashY = 1 + Math.sin(t * 0.07) * 0.05;
+    out.squashX = 1 - Math.sin(t * 0.07) * 0.03;
     out.headTilt = Math.sin(t * 0.045) * 0.06;
     out.antennaLag = Math.sin(t * 0.09 - 0.6) * 0.14;
   } else if (st === "hurt") {
@@ -123,7 +125,7 @@ export function stitchoPoseBoost(pose = {}) {
     out.antennaLag = -pulse * 0.45;
   }
   const land = clamp(pose.land, 0, 1);
-  if (land > 0 && st !== "attack") { out.squashY -= land * 0.09; out.squashX += land * 0.07; }
+  if (land > 0 && st !== "attack") { out.squashY -= land * 0.22; out.squashX += land * 0.18; }
   return out;
 }
 
