@@ -1,4 +1,4 @@
-const VERSION = "ohana-818";
+const VERSION = "ohana-820";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -727,7 +727,7 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "c42607eefb23f479556b60eb9e35562183f4005a",
+  "systems/hoku-atlas.js": "50b6e983dacecfa25eba098e7f9cfa352038a27a",
   "systems/hoku-atlas-model.js": "f5657462dc1ca6cad18705b2eb4180b715683d9d",
   "hoku-atlas.css": "49887891a858d48c4d30385b051bd39226d3916e",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
@@ -946,7 +946,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "5169f459da96f36c2b835ffdcf138940ddae1255",
+  "index.html": "e88da68e3177210c84ee59aafac61a80d9141ed0",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -1169,7 +1169,7 @@ const PRECACHE_REVISIONS = {
   "systems/evolution-ownership.js": "02aaf00f2235556c5f71591c552d073e1bf64492",
   "systems/surprises.js": "9ac680c25713258f8e828eb396bf7f659ce390da",
   "systems/title-fx.js": "f394d4642051f290c2964e8c919fea24e2020242",
-  "systems/title.js": "b6a5dc764d95a93101dfeab26db59514b923b026",
+  "systems/title.js": "766e49dcca95eda7d143c64cfbbb3aa582f08115",
   "systems/experience.js": "6b7873da5efd30fad389772837b53505d4a5cd29",
   "systems/online-coop.js": "02f884525069860faf139e02584cd1b085bcdf65",
   "systems/duo-altar-art.js": "2563f6d83f5428ff00af011fff13a542ba6dfae4",
