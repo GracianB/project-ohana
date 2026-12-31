@@ -23,7 +23,7 @@ const origin=`http://127.0.0.1:${server.address().port}`;
 const browserName=process.env.OHANA_TEST_BROWSER||"chromium";
 const hostCharacter=process.env.OHANA_TEST_HOST||"kilo";
 const guestCharacter=process.env.OHANA_TEST_GUEST||"cat";
-const selection=id=>{const hero=ROSTER.find(r=>r.id===id);if(!hero)throw Error("Unknown test hero "+id);return "Seleccionar a "+hero.name;};
+const selection=id=>{if(!ROSTER.some(r=>r.id===id))throw Error("Unknown test hero "+id);return '#character-grid button[data-hero="'+id+'"]';};
 const lateIce=process.env.OHANA_TEST_LATE_ICE==="1";
 const browserType=browserName==="firefox"?firefox:chromium;
 // Two distinct browser contexts represent two simultaneously active devices,
@@ -43,6 +43,7 @@ const rtcHandler=createRtcConfigHandler({service,store:rtcStore,
  fetchImpl:async()=>({ok:true,json:async()=>({iceServers:[{...testIce,urls:[testIce.urls]}]})})});
 let host;
 let roomId;
+const lobbyTrace=[];
 let candidateSignals=0;
 const candidateSessions=new Set();
 
@@ -91,7 +92,9 @@ async function installFakeNetlify(context) {
       }
       let data;
       switch (body.action) {
-        case "create": data = host = await service.create(); roomId = data.roomId; break;
+        // This transport fixture intentionally exercises the legacy classic engine.
+        // Adventure and versus have separate real room-service acceptance tests.
+        case "create": data = host = await service.create("classic"); roomId = data.roomId; break;
         case "join": data = await service.join(body.roomId, body.identity); break;
         case "choose": data = await service.choose(body.roomId, body.identity, body.characterId); break;
         case "ready": data = await service.ready(body.roomId, body.identity, body.ready); break;
@@ -101,8 +104,11 @@ async function installFakeNetlify(context) {
         case "disconnect": data = await service.disconnect(body.roomId, body.identity); break;
         default: throw new RoomError("UNKNOWN_ACTION", "Acción desconocida.");
       }
+      if(["create","join","choose","ready"].includes(body.action))lobbyTrace.push({action:body.action,status:200,phase:data.phase,mode:data.mode,slots:data.players?.map(p=>({slot:p.slot,hero:p.characterId,ready:p.ready,you:p.isYou}))});
       await route.fulfill({ status: 200, headers: { "cache-control": "no-store", "content-type": "application/json" }, body: JSON.stringify({ data }) });
     } catch (error) {
+      lobbyTrace.push({action:"request-error",status:error.status||500,code:error.code||"TEST_ERROR"});
+      if(lobbyTrace.length>80)lobbyTrace.shift();
       await route.fulfill({ status: error.status || 500, headers: { "cache-control": "no-store", "content-type": "application/json" }, body: JSON.stringify({ error: { code: error.code || "TEST_ERROR", message: error.message } }) });
     }
   });
@@ -125,16 +131,26 @@ try {
   await hostPage.goto(origin+"/multiplayer.html");
   console.log(`multiplayer ${browserName}: lobby loaded${lateIce?" / late ICE":""}`);
   await hostPage.getByRole("button", { name: "Crear sala" }).click();
-  await hostPage.locator("#room-code").waitFor();
-  roomId = await hostPage.locator("#room-code").innerText();
-  await hostPage.getByRole("button", { name: selection(hostCharacter), exact: true }).click();
-  await hostPage.getByRole("button", { name: "Listo", exact: true }).click();
-
-  await guestPage.goto(origin+"/multiplayer.html");
-  await guestPage.locator("#room-input").fill(roomId);
-  await guestPage.getByRole("button", { name: "Unirse" }).click();
-  await guestPage.getByRole("button", { name: selection(guestCharacter), exact: true }).click();
-  await guestPage.getByRole("button", { name: "Listo", exact: true }).click();
+  await hostPage.waitForFunction(()=>/^[A-HJ-NP-Z2-9]{6}$/.test(document.querySelector("#room-code")?.textContent.trim()));
+  roomId = (await hostPage.locator("#room-code").innerText()).trim();
+  await hostPage.locator(selection(hostCharacter)).click();
+  await hostPage.locator("#confirm-character").click();
+  // Wait for the authoritative host readiness, not a local button animation.
+  await hostPage.waitForFunction(()=>[...document.querySelectorAll(".player-slot.ready b")].some(n=>/·\s*Tú/.test(n.textContent)));
+  await guestPage.goto(origin+"/multiplayer.html?room="+encodeURIComponent(roomId));
+  await guestPage.waitForFunction(code=>document.body.dataset.lobbyReady==="true"&&document.getElementById("room-input")?.value===code,roomId);
+  const joined=guestPage.waitForResponse(response=>{
+   if(!response.url().endsWith("/.netlify/functions/game"))return false;
+   try{return response.request().postDataJSON().action==="join";}catch{return false;}
+  });
+  await guestPage.locator("#join-room").click();
+  const joinResponse=await joined;
+  const joinData=await joinResponse.json();
+  assert.ok(joinResponse.ok(),"Guest join rejected: "+String(joinData.error?.code||joinResponse.status()));
+  assert.equal(joinData.data.players.length,2,"Guest must join the same authoritative room");
+  assert.equal(joinData.data.players.find(p=>p.isYou)?.slot,1,"Guest must hold the second seat");
+  await guestPage.locator(selection(guestCharacter)).click();
+  await guestPage.locator("#confirm-character").click();
 
   await hostPage.waitForURL(/index\.html\?online=1/, { waitUntil:"domcontentloaded",timeout:15000 });
   await guestPage.waitForURL(/index\.html\?online=1/, { waitUntil:"domcontentloaded",timeout:15000 });
@@ -385,53 +401,118 @@ try {
     assert.equal(await hostPage.evaluate(async id=>{const {onlineCoop}=await import('/systems/online-coop.js');const g=onlineCoop._combatGame,e=g.enemies.find(e=>e._coopSyncId===id),hp=e?.hp;g.enemies=g.enemies.filter(e=>e._coopSyncId!==id);return hp;},id),488,'guest damage must be applied once on the host');
   }
   console.log("multiplayer: enemy replication and authoritative guest impact verified");
-  // V301: the teammate receives Kilo's real in-world U, without a fullscreen overlay.
+  // V301: arm a read-only witness BEFORE the real cast. Short-lived FX can
+  // expire while Playwright waits for a busy browser's next RPC. Observe
+  // accepted direct frames inside the receiver, not the sender or HTTP relay.
+  async function armDuetWitness(page){
+    await page.evaluate(async()=>{
+      const {onlineCoop:o}=await import('/systems/online-coop.js');
+      const {familyDuetDefinition}=await import('/systems/family-duets.js');
+      const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');
+      const original=o.receiveDirectEvent,proof=[];
+      window.__ohanaDuetProof=proof;
+      window.__ohanaRestoreDuetWitness=()=>{o.receiveDirectEvent=original;};
+      o.receiveDirectEvent=function(game,event){
+        const previous=game.coopPeerEffects;
+        const result=original.call(this,game,event);
+        const fx=game.coopPeerEffects;
+        if(event.kind!=='effects'||!fx||fx===previous||
+           fx.scope!==event.payload?.scope||fx.frameNo!==event.payload?.frameNo)return result;
+        const hero=this.remote?.characterId;
+        for(const key of ['familyDuet','michiDuet','chispinDuet','stitchoDuet','kiloDuet']){
+          const s=fx[key];
+          if(!s||s.age<0||s.age>=120||s.surprise!==true||
+             !Number.isFinite(s.originX)||(key==='familyDuet'&&s.hero!==hero))continue;
+          proof.push({key,hero,partner:key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[hero],
+            originX:s.originX,scope:fx.scope,frameNo:fx.frameNo,age:s.age,receivedAt:Date.now()});
+          if(proof.length>128)proof.shift();
+        }
+        return result;
+      };
+    });
+  }
+  async function duetWitness(page,expected){
+    // Strict sender-to-receiver elapsed time, not the duration of a slow RPC.
+    const read=()=>page.evaluate(e=>window.__ohanaDuetProof?.find(p=>
+      p.key===e.key&&p.hero===e.hero&&p.partner===e.partner&&p.originX===e.originX&&p.scope===e.scope&&
+      p.receivedAt>=e.castAt&&p.receivedAt-e.castAt<=3000)||null,expected);
+    // Inspect the main world directly, with no background rAF polling. A
+    // delayed read is fine; the receiver's immutable timestamp is the gate.
+    let proof;do{proof=await read();if(proof)return proof;
+      if(Date.now()<expected.castAt+3000)await page.waitForTimeout(50);
+    }while(Date.now()<expected.castAt+3000);
+    return read();
+  }
+  async function disarmDuetWitness(page){
+    await page.evaluate(()=>{window.__ohanaRestoreDuetWitness?.();delete window.__ohanaRestoreDuetWitness;delete window.__ohanaDuetProof;});
+  }
+  // Separate transport readiness from the strict three-second delivery
+  // measurement. The test deliberately breaks RTC earlier; a cast on a
+  // disconnected sender is a relay/recovery case, not a direct-lane proof.
+  async function awaitDirectCastReady(label){
+    const read=page=>page.evaluate(async()=>{
+      const {onlineCoop:o}=await import('/systems/online-coop.js'),d=o.direct,g=o._combatGame;
+      return {active:!!d?.active,session:d?.sessionId||null,room:g?.roomId,remoteWorld:o.remoteWorld,
+        pose:d?.poseChannel?.readyState,event:d?.eventChannel?.readyState,received:d?.receivedSeq||0,
+        fresh:performance.now()-(o.lastDirectPoseAt||0)<1500};
+    });
+    let states;const deadline=Date.now()+30000;
+    do{
+      states=await Promise.all([read(hostPage),read(guestPage)]);
+      if(states.every(s=>s.active&&s.session&&s.room===s.remoteWorld&&s.pose==='open'&&s.event==='open'&&s.received>0&&s.fresh)&&states[0].session===states[1].session){
+        console.log('DIRECT CAST READY',label,JSON.stringify(states));return states[0].session;
+      }
+      await hostPage.waitForTimeout(100);
+    }while(Date.now()<deadline);
+    throw Error(label+' direct link did not become ready: '+JSON.stringify(states));
+  }
+  await armDuetWitness(guestPage);
+  await awaitDirectCastReady('host U');
   const hostU=await hostPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');
     const {useAbility,supremeOf}=await import('/systems/abilities.js');const game=onlineCoop._combatGame;
-    game.player.cds[supremeOf(game.player.id).id]=0;if(!useAbility(game,3))throw Error("Actual U cast failed");onlineCoop.lastEffectsSentAt=0;onlineCoop.sendPeerEffects(game,true);
+    if(!onlineCoop.direct?.active||onlineCoop.direct.eventChannel?.readyState!=='open')throw Error('Host U lost direct transport before cast');
+    game.player.uSurprise=true;game.player.cds[supremeOf(game.player.id).id]=0;const castAt=Date.now();if(!useAbility(game,3))throw Error("Actual U cast failed");onlineCoop.lastEffectsSentAt=0;const sent=onlineCoop.sendPeerEffects(game,true);
     if(document.querySelector('#supreme-cinema.show'))throw Error('U opened fullscreen cinema');
     const key=game._familyDuet?'familyDuet':game.player.id==='cat'?'michiDuet':game.player.id+'Duet';const state=game['_'+key];
-    return {hero:game.player.id,key,partner:game.player.uPartner,originX:state?.originX};
+    if(!state||state.surprise!==true||!Number.isFinite(state.originX))throw Error('Host surprise U fixture did not produce its real visual state');
+    return {hero:game.player.id,key,partner:game.player.uPartner,originX:state.originX,castAt,sent,age:state.age,scope:onlineCoop.combatEpoch,pendingCombo:!!onlineCoop.pendingVisualCombo,eventChannel:onlineCoop.direct?.eventChannel?.readyState};
   });
-  let duetDelivered=false;
-  for(let i=0;i<30;i++){
-    duetDelivered=await guestPage.evaluate(async expected=>{
-      const {onlineCoop}=await import('/systems/online-coop.js');const key=expected.key;const s=onlineCoop._combatGame.coopPeerEffects?.[key];const {familyDuetDefinition}=await import('/systems/family-duets.js');const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');const ally=key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[expected.hero];
-      return !!s&&s.age>=0&&s.age<120&&(key!=='familyDuet'||s.hero===expected.hero)&&ally===expected.partner&&s.surprise===true&&s.originX===expected.originX&&onlineCoop.remote?.characterId===expected.hero;
+  const hostProof=await duetWitness(guestPage,hostU);
+  const duetDelivered=!!hostProof;
+  if(!duetDelivered){
+    const debug=await guestPage.evaluate(async expected=>{
+      const {onlineCoop:o}=await import('/systems/online-coop.js');const fx=o._combatGame.coopPeerEffects;
+      const {familyDuetDefinition}=await import('/systems/family-duets.js');
+      const d=fx?.[expected.key];return {remoteHero:o.remote?.characterId,room:o._combatGame.roomId,remoteWorld:o.remoteWorld,active:o.direct?.active,frame:fx?.frameNo,duet:d?{hero:d.hero,ally:familyDuetDefinition(d)?.ally,age:d.age,surprise:d.surprise,originX:d.originX}:null};
     },hostU);
-    if(duetDelivered)break;await guestPage.waitForTimeout(50);
+    const sender=await hostPage.evaluate(async()=>{const {onlineCoop:o}=await import('/systems/online-coop.js');const g=o._combatGame;return {scope:o.combatEpoch,sequence:o.effectSequence,pendingCombo:!!o.pendingVisualCombo,reliableDuet:!!o._reliableDuetSource,age:g._familyDuet?.age??null,partner:g.player.uPartner,room:g.roomId,remoteWorld:o.remoteWorld,eventChannel:o.direct?.eventChannel?.readyState,eventBuffered:o.direct?.eventChannel?.bufferedAmount};});
+    const witnessed=await guestPage.evaluate(()=>window.__ohanaDuetProof);
+    console.error('HOST U VISUAL PROOF',JSON.stringify({expected:hostU,received:debug,sender,witnessed}));
   }
-  assert.ok(duetDelivered,'Kilo duet never arrived over the live WebRTC channel');
+  assert.ok(duetDelivered,'Host surprise U never arrived over the live WebRTC channel');
+  console.log('HOST U DIRECT RECEIPT',JSON.stringify({...hostProof,latencyMs:hostProof.receivedAt-hostU.castAt}));
+  await disarmDuetWitness(guestPage);
   // Verify a real guest U travelling back to the host too.
+  await armDuetWitness(hostPage);
+  await awaitDirectCastReady('guest U');
   const guestInitialSend=await guestPage.evaluate(async()=>{
     const {onlineCoop}=await import('/systems/online-coop.js');const {useAbility,supremeOf}=await import('/systems/abilities.js');
-    const g=onlineCoop._combatGame;g.player.cds[supremeOf(g.player.id).id]=0;
+    const g=onlineCoop._combatGame;
+    if(!onlineCoop.direct?.active||onlineCoop.direct.eventChannel?.readyState!=='open')throw Error('Guest U lost direct transport before cast');
+    g.player.uSurprise=true;g.player.cds[supremeOf(g.player.id).id]=0;
+    const castAt=Date.now();
     if(!useAbility(g,3))throw Error('Guest U failed');
     const key=g._familyDuet?'familyDuet':g.player.id==='cat'?'michiDuet':g.player.id+'Duet';
-    return {hero:g.player.id,key,partner:g.player.uPartner,originX:g['_'+key]?.originX,sent:onlineCoop.sendPeerEffects(g,true),duet:g._familyDuet?.hero||null,
+    return {hero:g.player.id,key,partner:g.player.uPartner,originX:g['_'+key]?.originX,castAt,scope:onlineCoop.combatEpoch,sent:onlineCoop.sendPeerEffects(g,true),duet:g._familyDuet?.hero||null,
       room:g.roomId,remoteWorld:onlineCoop.remoteWorld,active:onlineCoop.direct?.active,
       ally:g._familyDuet?.ally||null,duetAge:g._familyDuet?.age??null};
   });
   // Capture exact state on failure; timing limits remain strict.
   try{
-    // E2E must sample the real game state, not launch overlapping async
-    // import promises on requestAnimationFrame (which can be throttled in CI).
-    // This is the same explicit polling used for host -> guest, with the
-    // original 3-second delivery deadline preserved.
-    const deadline=Date.now()+3000;
-    let guestDuetDelivered=false;
-    do {
-      guestDuetDelivered=await hostPage.evaluate(async expected=>{
-        const {onlineCoop}=await import('/systems/online-coop.js');
-        const key=expected.key;
-        const s=onlineCoop._combatGame.coopPeerEffects?.[key];const {familyDuetDefinition}=await import('/systems/family-duets.js');const {DEFAULT_U_PARTNERS}=await import('/systems/u-partners.js');const ally=key==='familyDuet'?familyDuetDefinition(s)?.ally:DEFAULT_U_PARTNERS[expected.hero];
-        return !!s&&s.age>=0&&s.age<120&&(key!=='familyDuet'||s.hero===expected.hero)&&ally===expected.partner&&s.surprise===true&&s.originX===expected.originX&&onlineCoop.remote?.characterId===expected.hero;
-      },guestInitialSend);
-      if(guestDuetDelivered)break;
-      if(Date.now()<deadline)await hostPage.waitForTimeout(50);
-    }while(Date.now()<deadline);
-    if(!guestDuetDelivered)throw new Error('Guest U echo not observed on host within 3000ms');
+    const proof=await duetWitness(hostPage,guestInitialSend);
+    if(!proof)throw new Error('Guest U echo not observed on host within 3000ms');
+    console.log('GUEST U DIRECT RECEIPT',JSON.stringify({...proof,latencyMs:proof.receivedAt-guestInitialSend.castAt}));
   }catch(error){
     const inspect=async page=>page.evaluate(async()=>{
       const {onlineCoop:o}=await import('/systems/online-coop.js'),g=o._combatGame,fx=g.coopPeerEffects;
@@ -449,10 +530,10 @@ try {
     });
     const details=await Promise.allSettled([inspect(hostPage),inspect(guestPage)]);
     console.error('OHANA U GUEST TO HOST DIAGNOSTICS',JSON.stringify({
-      guestInitialSend,host:details[0].status==='fulfilled'?details[0].value:String(details[0].reason),
+      guestInitialSend,witnessed:await hostPage.evaluate(()=>window.__ohanaDuetProof),host:details[0].status==='fulfilled'?details[0].value:String(details[0].reason),
       guest:details[1].status==='fulfilled'?details[1].value:String(details[1].reason)}));
     throw error;
-  }
+  }finally{await disarmDuetWitness(hostPage);}
   console.log("multiplayer: bidirectional U echoes verified");
   // V304: three real Michi casts preserve the same visual effects on the peer.
   if(hostCharacter==='cat'){
@@ -630,7 +711,20 @@ try {
   assert.deepEqual(errors, [], "las dos vistas deben renderizar sin errores");
   console.log(`PASS · ${browserName}: dos jugadores, movimiento WebRTC y recuperación${lateIce?" con ICE tardío ("+candidateSignals+" señales)":""}.`);
 } catch(error) {
+  const pages=contexts.flatMap(context=>context.pages());
+  const diagnostic=await Promise.all(pages.map(async page=>{
+   try{return await page.evaluate(()=>({
+    lobbyReady:document.body.dataset.lobbyReady,
+    entryError:document.getElementById("entry-error")?.textContent,
+    lobbyError:document.getElementById("lobby-error")?.textContent,
+    lobbyHidden:document.getElementById("lobby")?.hidden,
+    heroes:[...document.querySelectorAll("#character-grid button")].map(b=>({id:b.dataset.hero,disabled:b.disabled,label:b.getAttribute("aria-label")})),
+    slots:[...document.querySelectorAll(".player-slot")].map(n=>n.textContent),
+    onlineState:document.body.dataset.onlineState
+   }));}catch{return {unavailable:true};}
+  }));
   console.error("Multiplayer failed:",error);
+  console.error("LOBBY TRACE (no credentials)",JSON.stringify({lobbyTrace:lobbyTrace.slice(-80),diagnostic}));
   throw error;
 } finally {
   for (const context of contexts) await context.close();

@@ -27,7 +27,8 @@ try {
 
  // Output all optical measurements BEFORE any assertion, so a failure
  // exposes the complete five-stage curve instead of hiding later regressions.
- console.log('Michi optical size matrix:',JSON.stringify(audit.filter(r=>r.id==='cat').map(({look,evo,height})=>({look,evo,height}))));
+ console.log('Full optical size matrix:',JSON.stringify(audit.map(({look,id,evo,height})=>({look,id,evo,height}))));
+ assert.equal(audit.length,12*5*2,'all twelve heroes in both render modes');
  for(const row of audit){assert.deepEqual(row.before,row.after,'hitbox changed');const target=heroHeightTarget(row.id,row.evo);
   // V463 «quita límites»: only a floor (forms never shrink below the curve) and a
   // generous sanity ceiling, so big chunky forms like Trueno Gordo may grow.
@@ -46,5 +47,5 @@ try {
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile horizontal overflow');
  await page.emulateMedia({reducedMotion:'reduce'});await page.selectOption('#pose','idle');
  const pixels=()=>page.evaluate(()=>[...document.querySelectorAll('.evolutions canvas')].map(c=>c.toDataURL()));const first=await pixels();await page.waitForTimeout(150);assert.deepEqual(await pixels(),first);
- assert.deepEqual(errors,[]);console.log('PASS: 100 rendered size checks across all 50 forms, growth curves plus compact final cat, unchanged hitboxes, Cuerno expressions and mobile/reduced-motion preview');
+ assert.deepEqual(errors,[]);console.log('PASS: 120 rendered size checks across all 60 forms, growth curves plus compact final cat, unchanged hitboxes, Cuerno expressions and mobile/reduced-motion preview');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

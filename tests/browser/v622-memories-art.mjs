@@ -20,9 +20,9 @@ try{
       let hash=2166136261;for(let i=3;i<a.length;i+=4){hash^=a[i];hash=Math.imul(hash,16777619);}
       rows.push({hero,staticReduced:a.every((v,i)=>v===b[i]),bounds:{w:Math.max(...xs)-Math.min(...xs)+1,h:Math.max(...ys)-Math.min(...ys)+1},silhouetteHash:hash>>>0});
     }
-    const gallery=document.createElement('canvas');gallery.id='memory-gallery';gallery.width=1260;gallery.height=800;
+    const gallery=document.createElement('canvas');gallery.id='memory-gallery';gallery.width=1260;gallery.height=90+Math.ceil(Object.keys(MEMORY_PICKUPS).length/5)*350+10;
     document.body.replaceChildren(gallery);document.body.style='margin:0;background:#102735';
-    const c=gallery.getContext('2d');c.fillStyle='#102735';c.fillRect(0,0,1260,800);
+    const c=gallery.getContext('2d');c.fillStyle='#102735';c.fillRect(0,0,gallery.width,gallery.height);
     c.textAlign='left';c.fillStyle='#f6e6c7';c.font='700 28px Fredoka, sans-serif';c.fillText('OHANA · Recuerdos del camino',24,40);
     c.fillStyle='#bdd1ce';c.font='15px Outfit, sans-serif';c.fillText('Canvas en tiempo real · detalle ampliado y tamaño de juego sobre claro / oscuro',24,65);
     Object.entries(MEMORY_PICKUPS).forEach(([hero,meta],i)=>{
@@ -35,8 +35,8 @@ try{
     });return rows;
   });
   for(const row of results){assert.equal(row.staticReduced,true,row.hero+' reduced motion');assert.ok(row.bounds.w>=14&&row.bounds.w<=46&&row.bounds.h>=15&&row.bounds.h<=48,row.hero+' finite native icon bounds');}
-  assert.equal(new Set(results.map(r=>r.silhouetteHash)).size,10,'ten distinct silhouettes');assert.deepEqual(errors,[]);
+  assert.deepEqual(results.map(r=>r.hero).sort(),['kilo','stitcho','chispin','cat','cuerno','dragon','dino','frita','pizza','yomi','nacar'].sort());assert.equal(new Set(results.map(r=>r.silhouetteHash)).size,11,'eleven distinct silhouettes');assert.deepEqual(errors,[]);
   await page.locator('#memory-gallery').screenshot({path:'test-results/v622/memory-gallery.png'});
   await fs.writeFile('test-results/v622/memory-art.json',JSON.stringify({results,errors},null,2));
-  console.log('PASS ten Canvas silhouettes, native bounds and static reduced-motion poses');
+  console.log('PASS eleven Canvas silhouettes, native bounds and static reduced-motion poses');
 }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
