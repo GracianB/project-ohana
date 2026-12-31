@@ -1,4 +1,4 @@
-const VERSION = "ohana-809";
+const VERSION = "ohana-814";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -555,6 +555,7 @@ const PRECACHE = [
 // instalación solo descarga el grafo de arranque. Capítulos, sprites y
 // módulos opcionales se cachean bajo demanda en el fetch handler.
 const CORE_JS_EXCLUDED = new Set([
+  "systems/cat-chapter-art-v609.js", // arte de capítulo: bajo demanda, compensa modulepreload
   "systems/remate-art.js",
   "characters/art/chispa-sprite.js",
   "characters/art/chispa.js",
@@ -911,7 +912,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "63e26c9086b93186eaf241e169ca42820d17ab81",
+  "index.html": "cbbad5f3579e91d67d8a3668a408889e6df9f0ea",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -920,7 +921,7 @@ const PRECACHE_REVISIONS = {
   "multiplayer/lobby-ux.js": "7a6227b3c68bee403c2121607362b362e5818b6e",
   "manifest.json": "ea8252f4794142dec08834d1565ce8f5eeadd7fa",
   "favicon.svg": "0abf301dd591cf61ff22025c55d3308d6a61c8d7",
-  "style.css": "645522e869340055a9e23bcc3d5404d18bb381ea",
+  "style.css": "be68061399e6acd87f1448c17a173dab33cd79e5",
   "title-stage.css": "41ea8c5624ffc4472576032d9fbccc1285066df4",
   "atrium-interact.css": "d7da49b1a7d2c0d5ac3bef25d5ba8fd79e86ea5b",
   "hud.css": "1ac3258d9acc9b2d0887ad37a4c0f15a4f175bf3",
