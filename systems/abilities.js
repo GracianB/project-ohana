@@ -1273,10 +1273,12 @@ function registerStitch(g,p,slot){
     armor(p,18);
     g.fx?.emit?.(cx(p),cy(p),{color:"#62f3ff",count:22,size:4,up:1.6,star:true});
     g.fx?.emit?.(cx(p),cy(p),{color:"#ff8ce8",count:14,size:3,up:1.2,star:true});
-    g.nums?.add?.(cx(p)-30,p.y-26,r.line,"#62f3ff",true);
-    g.shake=Math.min(14,(g.shake||0)+3);
+    g.nums?.add?.(cx(p)-30,p.y-70,r.line,"#62f3ff",true);
+    g.nums?.add?.(cx(p)-30,p.y-44,"✂✂✂ POTENCIADA ✂✂✂","#ff8ce8",true);
+    g.flash=Math.max(g.flash||0,6); g.flashColor="#62f3ff"; g.hitstop=Math.max(g.hitstop||0,5);
+    g.shake=Math.min(14,(g.shake||0)+7);
   } else if(r.count>0){
-    g.nums?.add?.(cx(p)-8,p.y-20,"✂".repeat(r.count),"#9ee6ff",false);
+    g.nums?.add?.(cx(p)-24,p.y-56,"COSTURA "+"✂".repeat(r.count)+"○".repeat(3-r.count)+(r.count===2?" ¡ALTERNÁ!":""),"#9ee6ff",true);
   }
   return r.empowered;
 }
@@ -1349,7 +1351,7 @@ boom(g, cx(p), cy(p), "#ffd36a", god ? 14 : 10, { star: true, up: 2 });
 
 plasma(g, p, evo) {
 const stitch=registerStitch(g,p,0);
-add({ kind: "burst", n: (evo >= 3 ? 4 : 3) + (stitch ? 2 : 0), i: 0, gap: stitch ? 4 : 5, next: 0 });
+add({ kind: "burst", n: (evo >= 3 ? 4 : 3) + (stitch ? 3 : 0), i: 0, gap: stitch ? 3 : 5, next: 0, stitch });
 momentCast(g, p, 0, evo); g.shake = Math.min(18, (g.shake || 0) + 2);
 },
 rollo(g, p, evo) {
@@ -2110,7 +2112,7 @@ const h = hand(p);
 const k = f.i - (f.n - 1) / 2;
 pushRuntime(g.projectiles, {
   x: h.x - 9, y: h.y - 5 + k * 3, vx: 14 * p.facing, vy: k * 0.35,
-  w: 20, h: 10, life: 42, dmg: 9, color: f.i % 2 ? "#9ef0ff" : "#5ad1ff", shape: "bolt", owner: "player", trail: true,
+  w: f.stitch ? 34 : 20, h: f.stitch ? 18 : 10, life: 42, dmg: f.stitch ? 16 : 9, color: f.stitch ? "#ff8ce8" : f.i % 2 ? "#9ef0ff" : "#5ad1ff", shape: "bolt", owner: "player", trail: true,
 }, MAX_RUNTIME_PROJECTILES);
 g.fx.emit(h.x, h.y, { color: "#9ef0ff", count: 4, size: 2.5, angle: p.facing > 0 ? 0 : Math.PI, spread: 0.8, speed: 3, star: true });
 p.vx -= p.facing * 0.8;

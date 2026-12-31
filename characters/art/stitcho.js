@@ -726,7 +726,7 @@ function faceFor(pose, S) {
   if (st === "idle" && pose.flourish > 0) {
     const n = pose.flourishN % 6;
     if (n === 4) { face.mood = "closed"; face.mouth = "smirk"; face.ant = "limp"; face.glow = 0.35; }
-    else if (n === 5) { face.mood = "happy"; face.mouth = "tongue"; face.ant = "forward"; face.glow = 1.05; face.crackle = true; }
+    else if (n === 0) { face.mood = "happy"; face.mouth = "tongue"; face.ant = "forward"; face.glow = 1.3; face.crackle = true; }
     else if (n === 0) { face.mood = "happy"; face.mouth = "tongue"; face.earFlick = Math.sin(pose.t * 0.9) * 0.25; }
     else if (n === 1) { face.mood = "squint"; face.mouth = "tongue"; }
     else if (n === 2) { face.mouth = "grin"; face.ant = "spin"; face.lookUp = true; face.glow = 1; }
@@ -843,17 +843,17 @@ function drawBiped(ctx, R, pose, f, S, C) {
     armA = 0.15; armB = -0.15; bendA = -7; bendB = 7; legA = 0.5; legB = -0.5; legBendA = -6; legBendB = -6;
   } else if (st === "idle" && pose.flourish > 0) {
     const n = pose.flourishN % 6, k = Math.sin(pose.flourish * Math.PI);
-    if (n === 0) { scratch = Math.min(1, k * 2); lean += 0.12 * scratch; headRot = -0.18 * scratch; armA = 0.6; armB = -0.6; }
-    else if (n === 1) { headRot = Math.sin(t * 0.25) * 0.14; armA = 1.6; armB = 1.3; bendA = -6; }
-    else if (n === 2) { headRot = -0.12; armA = 0.8 + Math.sin(t * 0.3) * 0.2; armB = -0.4; }
-    else if (n === 3) { lean += 0.09 * k; headRot = -0.08; armA = 1.9 - k * 0.35; armB = -1.55 + k * 0.22; bendA = -4; bendB = 4; }
-    else if (n === 4) { // descanso: se acurruca, brazos recogidos, respiro lento
+    if (n === 2) { scratch = Math.min(1, k * 2); lean += 0.12 * scratch; headRot = -0.18 * scratch; armA = 0.6; armB = -0.6; }
+    else if (n === 3) { headRot = Math.sin(t * 0.25) * 0.14; armA = 1.6; armB = 1.3; bendA = -6; }
+    else if (n === 4) { headRot = -0.12; armA = 0.8 + Math.sin(t * 0.3) * 0.2; armB = -0.4; }
+    else if (n === 5) { lean += 0.09 * k; headRot = -0.08; armA = 1.9 - k * 0.35; armB = -1.55 + k * 0.22; bendA = -4; bendB = 4; }
+    else if (n === 1) { // descanso: se acurruca, brazos recogidos, respiro lento
       lean += 0.16 * k; headRot = 0.3 * k; headDY = 3 * k; bob = 2.5 * k;
       armA = 0.15; armB = -0.15; bendA = -7; bendB = 7; legA = 0.5; legB = -0.5; legBendA = -6; legBendB = -6;
-    } else { // provocación: balanceo de cadera, lengua fuera, garra llamando
+    } else { // provocación EXAGERADA: saltito, lengua, garra llamando x3
       const sway = pose.reduceMotion ? 0 : Math.sin(t * 0.32);
-      lean += sway * 0.13 * k; headRot = -sway * 0.14; bob = -Math.abs(sway) * 2.5 * k;
-      armA = 1.7 + sway * 0.4; armB = -0.7 - sway * 0.3; bendA = -5; legA = 0.4; legB = -0.4;
+      lean += sway * 0.34 * k; headRot = -sway * 0.36; bob = -Math.abs(sway) * 9 * k; lift -= Math.abs(Math.sin(t*0.32))*10*k;
+      armA = 2.2 + sway * 0.9; armB = -1.2 - sway * 0.7; bendA = -9; legA = 0.9; legB = -0.9;
     }
   }
 
@@ -886,17 +886,21 @@ function drawBiped(ctx, R, pose, f, S, C) {
     const boost = stitchoPoseBoost(pose);
     const bx = (1 + (1 - sy) * 0.7) * boost.squashX, by = sy * boost.squashY;
     if (bx !== 1 || by !== 1) ctx.scale(bx, by);
+    lean += boost.lean; headRot += boost.headTilt;
+    if (boost.glow > 0.05 && !pose.reduceMotion) { ctx.save(); ctx.globalAlpha *= 0.35 * boost.glow; ctx.fillStyle = "#62f3ff"; ctx.beginPath(); ctx.ellipse(0, -48, 52, 62, 0, 0, TAU); ctx.fill(); ctx.restore(); }
     if (boost.celebrate && !pose.reduceMotion) {
       // chispas de celebración propias: estrellas cian/magenta en órbita
-      for (let i = 0; i < 6; i++) {
-        const a = t * 0.14 + i * (TAU / 6), r = 30 + Math.sin(t * 0.3 + i) * 5;
-        glowDot(ctx, Math.cos(a) * r, -52 + Math.sin(a) * r * 0.45, 3.2, i % 2 ? "#ff8ce8" : CYAN, 0.75);
+      for (let i = 0; i < 14; i++) {
+        const a = t * 0.14 + i * (TAU / 14), r = 58 + Math.sin(t * 0.3 + i) * 9;
+        glowDot(ctx, Math.cos(a) * r, -58 + Math.sin(a) * r * 0.55, 7, i % 2 ? "#ff8ce8" : CYAN, 0.95);
       }
     }
     if (boost.rest && !pose.reduceMotion) {
-      ctx.save(); ctx.fillStyle = "rgba(160,220,255,0.9)"; ctx.font = "bold 11px sans-serif";
+      ctx.save(); ctx.strokeStyle = "rgba(160,220,255,0.95)"; ctx.lineWidth = 5; ctx.lineCap = "round";
       const zz = (t * 0.04) % 1;
-      ctx.globalAlpha *= 1 - zz; ctx.fillText("z", 16 + zz * 6, -78 - zz * 14);
+      ctx.globalAlpha *= 1 - zz;
+      for (let i = 0; i < 3; i++) { const zx = 22 + i * 20 + zz * 14, zy = -88 - i * 16 - zz * 26, zs = 9 + i * 4;
+        ctx.beginPath(); ctx.moveTo(zx - zs, zy - zs); ctx.lineTo(zx + zs, zy - zs); ctx.lineTo(zx - zs, zy + zs); ctx.lineTo(zx + zs, zy + zs); ctx.stroke(); }
       ctx.restore();
     }
   }

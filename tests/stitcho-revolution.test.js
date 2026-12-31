@@ -28,7 +28,7 @@ test("824: pose boost anticipa, extiende, respira y celebra; reduceMotion neutra
   assert.ok(anti.squashY < 1 && anti.lean < 0, "anticipación encoge y retrocede");
   assert.ok(ext.squashX > 1 && ext.lean > 0 && ext.glow > 0, "extensión al golpe");
   assert.equal(stitchoPoseBoost({ state: "rest", t: 10 }).rest, 1);
-  assert.equal(stitchoPoseBoost({ state: "idle", flourish: 0.5, flourishN: 4 }).rest, 1);
+  assert.equal(stitchoPoseBoost({ state: "idle", flourish: 0.5, flourishN: 1 }).rest, 1);
   assert.equal(stitchoPoseBoost({ state: "victory", t: 10 }).celebrate, 1);
   const calm = stitchoPoseBoost({ state: "attack", atk: 0.6, reduceMotion: true });
   assert.deepEqual([calm.squashX, calm.squashY, calm.lean], [1, 1, 0]);
