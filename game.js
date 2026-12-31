@@ -782,6 +782,7 @@ game.enemies = (r.foes || []).map((f, i) => {
 const e = makeFoe(f[0] * S, f[1] * S, f[2], id, i, {elite:!!f[3],rng:game.rng});
 e.spawnIndex = i;e._campaignOriginal=true;
 if(r.world1&&f[4]?.role){const foot=e.y+e.h;e.w=Math.max(46,e.w);e.h=Math.max(58,e.h);e.y=foot-e.h;}
+if(f[4]?.stitchoEncounter){const box={cucaracho:[54,44],arana:[56,40],phosquito:[40,40],ufo:[52,36],murcielago:[48,40],abeja:[44,36],libelula:[48,32]}[f[2]];if(box){const foot=e.y+e.h;e.w=box[0];e.h=box[1];e.y=foot-e.h;}}
 if(f[4]){e.roomPersona=f[4];if(f[4].role){e.campaignRole=f[4].role;e.y=Number.isFinite(f[4].anchorFloor)?f[4].anchorFloor-e.h:f[4].anchorY;}}
 if(!e.campaignRole&&f[0]>3360&&!r.boss)e.campaignRole=campaignRole(id,i);
 e.roomId = id;
@@ -2110,7 +2111,7 @@ if (p.gliding > 0) { p.gliding--; if(!swimming)p.vy = Math.min(p.vy, 1.3); }
 {
 const holdGlide = !!(p.glide && !p.grounded && p.vy > 1 && jump);
 const glideActive = holdGlide || (p.gliding > 0);
-if (glideActive && (p.evo >= 4 || p.glide) && (t % 5 === 0)) {
+if (glideActive && (p.evo >= 4 || p.glide) && (t % 30 === 0)) {
   const behind = p.x + p.w / 2 - p.facing * 10;
   const under = p.y + p.h * 0.88;
   game.fx.emit(behind, under, {
@@ -2504,10 +2505,10 @@ if (game.enemySlow > 0 && (t & 1)) return; // Reloj de arena: enemigos a media v
 for (const e of game.enemies) {
 prepareChapterBossV2(e,game);
 const molts = !(e.roomId?.startsWith("w1-")&&e.campaignRole) && e.kind === "cucaracho" && !e.baby && (e.evo || 0) < 2;
-const posed = e.kind === "cucaracho" || e.kind === "mosquito" || e.kind === "cangrejo";
+const posed = e.kind === "cucaracho" || e.kind === "mosquito" || e.kind === "cangrejo" || !!e.roomPersona?.stitchoEncounter;
 if (!e.boss && e.hp <= 0 && posed && !molts) {
   if (e.dying == null) {
-    e.dying = 28;
+    e.dying = e.roomPersona?.stitchoEncounter ? 24 : 28;
     game.fx.emit(e.x + e.w / 2, e.y + e.h / 2, { color: e.color || "#fff", count: 16, size: 4, star: true, speed: 3.2, up: 1.6 });
     game.nums.add(e.x, e.y - 10, "KO", "#fff6c8", true);
   }
@@ -3480,7 +3481,7 @@ drawWorld1(ctx,game,game.cam,t);if(game.roomDef?.world1)drawWorld1Collect(ctx,ga
 const realmTerrain={kilo:{id:'kilo-grove-a1',groundTop:'#91bf69',ground:'#705441',edge:'#e6cb81',platOutline:'#28364c'},frita:{id:'frita-market',groundTop:'#e5cfa5',ground:'#9c8492',edge:'#f7e8c4'},yomi:{id:'yomi-observatory',groundTop:'#d7e6de',ground:'#8ca7af',edge:'#e8f4eb'},pizza:{id:'pizza-harbor',groundTop:'#eacba5',ground:'#b09179',edge:'#fff0cd'},dino:{id:'fossil-valley',groundTop:'#d9deb9',ground:'#90a48a',edge:'#eff1ce'},cat:{id:'lunar-garden',groundTop:'#e4d5e4',ground:'#a598ab',edge:'#f3e6e5'},cuerno:{id:'prism-grove',groundTop:'#cbdca9',ground:'#93a684',edge:'#edf1cb'},dragon:{id:'ember-forge',groundTop:'#e4c4a4',ground:'#9c8070',edge:'#f5dbb3'}}[game.roomDef?.hero];
 const heroTerrain=game.roomDef?.fusionBoss?{...world,id:'quimera-sanctum',groundTop:'#465568',ground:'#10172a',edge:'#9aadb4',platOutline:'#14263e'}:realmTerrain?{...world,...realmTerrain}:game.roomDef?.hero==='stitcho'?{...world,id:'dock',groundTop:'#e2c6a0',ground:'#a78f77',edge:'#efe0b9',platOutline:'#466577'}:game.roomDef?.hero==='chispin'?{...world,id:'sanctuary',groundTop:'#f1e5ca',ground:'#a3b8bf',edge:'#fff3d8',platOutline:'#5a788e'}:world;
 if(game.roomDef?.nacarChapter)game.terrainStats=drawNacarTerrain(ctx,game.platforms,game.cam,camW(),camH());
-else if(!game.roomDef?.michiSanctuary)game.terrainStats=drawTerrain(ctx, game.platforms, {...heroTerrain,chapterHero:game.roomDef?.composition?game.roomDef.hero:null}, game.cam, t,{width:camW(),height:camH()});
+else if(!game.roomDef?.michiSanctuary)game.terrainStats=drawTerrain(ctx, game.platforms, {...heroTerrain,chapterHero:game.roomDef?.composition?game.roomDef.hero:(game.stitchoTrail?'stitcho':null)}, game.cam, t,{width:camW(),height:camH()});
 drawKiloA1(ctx,game,game.cam,t,camW(),camH());
 if(game.roomDef?.kiloChapter&&!game.roomDef?.composition){ctx.save();ctx.strokeStyle='#273329';ctx.lineWidth=2;for(const pl of game.platforms){if(pl.h>24||!visibleForRender(pl,game.cam,viewportW,viewportH))continue;const px=pl.x-game.cam.x,py=pl.y-game.cam.y;ctx.fillStyle='#e0c67f';ctx.fillRect(px,py,pl.w,5);ctx.strokeRect(px,py,pl.w,pl.h);}ctx.restore();}
 if(game.michiTrail)drawMichicornioPlatformTrim(ctx,game.platforms,game.cam,t,viewportW,game.reduceMotion||reduceMotion);
@@ -3769,7 +3770,7 @@ const kiloHelp=document.getElementById("kilo-kit-help");if(kiloHelp)kiloHelp.hid
 const slots = (game.player.abilities || []).map((id, i) => ({ id, need: [0, 1, 2][i] || 0 }));
 slots.push(...[4,5].map(index=>({id:extraAbility(game.player.id,index).id,need:POWER_LEVELS[index],index})));
 slots.push({ id: "supreme", need: 0, supreme: true, index:3 });
-const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot" style="--abil:#62f3ff" title="Costura de caos: alterna J K L"><span class="skill-icon">✂</span><span class="key">✂</span><span class="name" style="font-size:18px">' + "✂".repeat(game.player._stitchCount||0) + "○".repeat(3-(game.player._stitchCount||0)) + '</span></div>' : "";
+const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot stitch-slot" data-stitch="1" role="status" aria-live="polite" style="--abil:#62f3ff" title="Costura de caos: alterna J K L"><span class="skill-icon">✂</span><span class="key">J→K→L</span><span class="name"><span class="stitch-label">COSTURA</span> <b class="stitch-pips">○○○</b></span></div>' : "";
 bar.innerHTML = stitchHud + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
@@ -3782,12 +3783,27 @@ const bond=slot.supreme?uBondProgress(game.player):null;
 const detail = slot.supreme && game.player.uSurprise ? "U · Compañero sorpresa" : slot.supreme ? (d.name + " · U EXP "+bond.rank+"/3 con " + (ally?.name||"familia") + " · Ataca durante "+(game.player.id==="kilo"?"2 s":"6 s")) : d.name + (d.desc ? " · " + d.desc : "");
 return '<button type="button" class="ability-slot' + (locked ? " locked" : "") + '" data-index="' + (slot.index??(game.player.abilities||[]).indexOf(slot.id)) + '" data-id="' + slot.id + '"' + (slot.supreme ? ' data-supreme="1"' : "") + ' aria-label="' + visibleName + ' · ' + d.key + '" title="' + detail + '" style="--abil:' + d.color + ';opacity:' + (locked ? "0.4" : "1") + '"><span class="skill-icon">'+skillIcon(d.key,game.player?.id)+'</span><span class="key">' + d.key + '</span><span class="name">' + visibleName + '</span><span class="cd"><i class="cd-fill"></i></span><b class="cd-sec" aria-hidden="true"></b></button>';
 }).join("");
-abilitySlots = Array.from(bar.querySelectorAll(".ability-slot")).map((slot) => ({
+abilitySlots = Array.from(bar.querySelectorAll(".ability-slot[data-index]")).map((slot) => ({
 slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 }));
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
-abilityBarKey = game.player.id + ":" + evo + ":" + (game.player._stitchCount||0) + ":" + (game.player.abilities || []).join(",")
+abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
+syncStitchHud();
+}
+// La Costura se actualiza en su sitio: nunca reconstruye la barra (ohana-826).
+// Antes la clave de render llevaba _stitchCount y la de updateHUD no, así que
+// nunca coincidían y bar.innerHTML se reescribía en cada updateHUD.
+function syncStitchHud(){
+const slot=DOM.abilityBar?.querySelector(".stitch-slot");
+if(!slot||!game.player)return;
+const count=Math.max(0,Math.min(3,Number(game.player._stitchCount)||0));
+if(slot.dataset.count===String(count))return;
+slot.dataset.count=String(count);
+const pips=slot.querySelector(".stitch-pips");
+if(pips)pips.textContent="●".repeat(count)+"○".repeat(3-count);
+slot.classList.toggle("stitch-ready",count>=2);
+slot.setAttribute("aria-label","Costura de caos: "+count+" de 3 puntadas"+(count>=2?". La siguiente habilidad sale potenciada":""));
 }
 function drawHudAvatar(p) {
 const av = DOM.hudAvatar;
@@ -3890,7 +3906,7 @@ if (game.world1CollectHero) {
   album?.setAttribute("aria-expanded",String(!!game.world1CollectUI?.open));
 }
 const nextAbilityBarKey = p.id + ":" + (Number(p.evo) || 0) + ":" + (p.abilities || []).join(",") + ":" + p.uPartner;
-if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar();
+if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else syncStitchHud();
 setText(DOM.hudName, p.name);
 const mk = markAt(p.id, p.evo);
 const mastery = masteryOf(p.id);
@@ -4021,7 +4037,7 @@ if(!guardianA11y&&guardianText){guardianA11y=document.createElement("span");guar
 if(guardianA11y&&guardianA11y.textContent!==guardianText)guardianA11y.textContent=guardianText;
 document.body.classList.toggle("boss-fight", !!boss);
 document.body.classList.toggle("quimera-fight",!!boss?._fusionBoss&&game.running&&!world1CineActive(game));
-if (boss && DOM.bossBar) DOM.bossBar.style.width = Math.max(0, (boss.hp / Math.max(1, boss.max)) * 100) + "%";
+if (boss && DOM.bossBar) { const bw = Math.max(0, (boss.hp / Math.max(1, boss.max)) * 100) + "%"; if (DOM.bossBar.style.width !== bw) DOM.bossBar.style.width = bw; }
 if (boss) {
 const phase = bossPhaseProfile(boss.phase);
 const status = formatBossStatus(boss, phase.name);
@@ -4039,10 +4055,13 @@ for(const item of abilitySlots){
  if(!status||!item.fill)continue;
  const width=status.pct+"%";if(item.fill.style.width!==width)item.fill.style.width=width;
  const short=status.kind==='cooldown'?status.short:status.kind==='charge'?Math.floor(status.pct)+'%':status.kind==='combo'?status.short.split(' ')[0]:status.kind==='flight'?'↓':status.kind==='locked'?'◇':'';if(item.sec?.textContent!==short)item.sec.textContent=short;
- item.slot.classList.toggle("cooling",!status.available&&status.kind!=="locked");
- item.slot.dataset.powerState=status.kind;
- item.slot.setAttribute("aria-label",status.def.key+" · "+status.def.name+" · "+status.label);
- item.slot.title=status.def.name+" · "+status.label+(status.def.desc?" · "+status.def.desc:"");
+ const cooling=!status.available&&status.kind!=="locked";
+ if(item.slot.classList.contains("cooling")!==cooling)item.slot.classList.toggle("cooling",cooling);
+ if(item.slot.dataset.powerState!==status.kind)item.slot.dataset.powerState=status.kind;
+ const aria=status.def.key+" · "+status.def.name+" · "+status.label;
+ if(item.slot.getAttribute("aria-label")!==aria)item.slot.setAttribute("aria-label",aria);
+ const slotTitle=status.def.name+" · "+status.label+(status.def.desc?" · "+status.def.desc:"");
+ if(item.slot.title!==slotTitle)item.slot.title=slotTitle;
 }
 const powerToggle=document.getElementById('touch-power-toggle');if(powerToggle){const charge=powerStatus(game,5);if(charge){powerToggle.dataset.powerState=charge.kind;powerToggle.style.setProperty('--charge',charge.pct+'%');powerToggle.title='Poderes · '+charge.def.name+' · '+charge.label;}}
 const PWIDX = { j: 0, k: 1, l: 2, u: 3, i:4, p:5 };

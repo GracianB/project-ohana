@@ -1330,7 +1330,8 @@ const U = 280;
 const matrix=ctx.getTransform?.();
 const demand=matrix?Math.max(Math.hypot(matrix.a,matrix.b),Math.hypot(matrix.c,matrix.d)):1;
 const cinematic=ctx.canvas?.closest?.('#evo-stage')||globalThis.document?.body?.classList.contains('relic-cinema');
-const ps=cinematic&&demand>1.5?3:pose.theatreHQ&&demand>1.5?2:1.5;
+const demandPs=demand<=.65?.75:demand<=.9?1:demand<=1.15?1.25:1.5;
+const ps=cinematic&&demand>1.5?3:pose.theatreHQ&&demand>1.5?2:demandPs;
 const W = Math.round(U * ps);
 const faBucket = Math.round((flashA || 0) * 20);
 const key = (charId || art.id || "?") + "#" + (pose.form | 0) + "#" + poseFingerprint(pose) + "#" + (flashCol || "") + "#" + faBucket + "#" + (art.cacheKey?.(pose)||"");
@@ -1339,7 +1340,7 @@ let cached=presentedActors.get(actorKey);
 if(cached){presentedActors.delete(actorKey);presentedActors.set(actorKey,cached);}
 if(cached?.key===key){ctx.drawImage(cached.canvas,-U/2,-U*.78,U,U);return;}
 if(!cached){
- if(presentedActors.size>=12)presentedActors.delete(presentedActors.keys().next().value);
+ if(presentedActors.size>=16)presentedActors.delete(presentedActors.keys().next().value);
  const canvas=document.createElement('canvas');canvas.width=canvas.height=W;
  cached={key:null,canvas};presentedActors.set(actorKey,cached);
 }
@@ -1584,7 +1585,7 @@ const airK = air ? 0.62 + Math.min(0.2, Math.abs(p.vy || 0) / 40) : 1;
 
 ctx.save();
 ctx.translate(footX, footY);
-drawShadow(ctx, 0, 2 + (air ? 3 : 0), H * (michiRig&&evo===4?.21:.3) * airK * sx, H * (michiRig&&evo===4?.035:.06) * airK);
+drawShadow(ctx, 0, 2 + (air ? 3 : 0), H * (p.id==='stitcho'?.38:michiRig&&evo===4?.21:.3) * airK * sx, H * (michiRig&&evo===4?.035:.06) * airK);
 ctx.scale(facing, 1);
 ctx.translate(recoilX + lunge, -formLift-(pose.powerLift||0)*H);
 

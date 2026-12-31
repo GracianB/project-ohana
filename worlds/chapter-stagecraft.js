@@ -9,34 +9,40 @@ const stroke=(c,col,w,fn)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();fn();c
 export function drawChapterSurface(c,p,world,cam,t){
  const h=world.chapterHero,col=P[h];if(!col||p._campaignLift)return false;
  const [body,rim,ink,light]=col,x=p.x-cam.x,y=p.y-cam.y,w=p.w,deep=p.h>40;
+ // ohana-826: detail loops culled to the visible slice. Grounds are up to
+ // 9600px wide; masonry/trim used to stroke the whole platform every frame.
+ const mtx=c.getTransform?.(),viewW=(c.canvas?.width||2560)/(mtx&&Math.abs(mtx.a)>0?Math.abs(mtx.a):1);
+ const visL=cam.x-180,visR=cam.x+viewW+180,vx0=Math.max(x,-180),vx1=Math.min(x+w,viewW+180);
+ const firstAt=(start,step)=>start<visL?start+Math.ceil((visL-start)/step)*step:start;
+ const firstScreen=(start,step)=>start<-180?start+Math.ceil((-180-start)/step)*step:start;
  c.save();c.lineJoin='round';c.lineCap='round';
  if(deep){
   c.fillStyle=body;c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.lineTo(x+w,y+p.h);c.bezierCurveTo(x+w*.72,y+p.h-9,x+w*.28,y+p.h+8,x,y+p.h);c.closePath();c.fill();
   c.save();c.beginPath();c.rect(x,y,w,p.h);c.clip();
   // Layered shading stays attached to the surface during camera movement.
-  c.fillStyle='#243646';for(let band=0;band<12;band++){c.globalAlpha=.03+.23*(band/11)**1.5;c.fillRect(x,y+band*p.h/12,w,p.h/12+1);}c.globalAlpha=1;
+  c.fillStyle='#243646';for(let band=0;band<12;band++){c.globalAlpha=.03+.23*(band/11)**1.5;c.fillRect(vx0,y+band*p.h/12,Math.max(0,vx1-vx0),p.h/12+1);}c.globalAlpha=1;
 
   // Wavy strata replace the old flat dark rectangle. Quays carry masonry.
   const masonry=['stitcho','chispin','frita','pizza','yomi'].includes(h);
   for(let row=0;row<5;row++){const yy=y+23+row*25;c.globalAlpha=.3;stroke(c,row%2?light:ink,masonry?1:1.2,()=>{c.moveTo(x,yy);c.bezierCurveTo(x+w*.3,yy+(masonry?0:6),x+w*.7,yy-(masonry?0:5),x+w,yy);});
-   if(masonry)for(let xx=Math.floor(p.x/95)*95+(row%2)*45;xx<p.x+w;xx+=95)stroke(c,light,1,()=>{c.moveTo(xx-cam.x,yy-23);c.lineTo(xx-cam.x,yy);});
+   if(masonry)for(let xx=firstAt(Math.floor(p.x/95)*95+(row%2)*45,95);xx<Math.min(p.x+w,visR);xx+=95)stroke(c,light,1,()=>{c.moveTo(xx-cam.x,yy-23);c.lineTo(xx-cam.x,yy);});
   }
-  if(!masonry)for(let xx=Math.floor(p.x/170)*170;xx<p.x+w;xx+=170){const px=xx-cam.x;stroke(c,light,1.5,()=>{c.moveTo(px,y+20);c.quadraticCurveTo(px+21,y+37,px+8,y+58);c.moveTo(px+8,y+58);c.quadraticCurveTo(px-6,y+70,px+12,y+91);});}
+  if(!masonry)for(let xx=firstAt(Math.floor(p.x/170)*170,170);xx<Math.min(p.x+w,visR);xx+=170){const px=xx-cam.x;stroke(c,light,1.5,()=>{c.moveTo(px,y+20);c.quadraticCurveTo(px+21,y+37,px+8,y+58);c.moveTo(px+8,y+58);c.quadraticCurveTo(px-6,y+70,px+12,y+91);});}
   c.restore();
-  c.fillStyle=rim;c.fillRect(x,y,w,8);c.globalAlpha=.5;c.fillStyle='#f4eedb';c.fillRect(x,y,w,2);c.globalAlpha=1;stroke(c,ink,1.5,()=>{c.moveTo(x,y+8);c.lineTo(x+w,y+8);});
+  c.fillStyle=rim;c.fillRect(vx0,y,Math.max(0,vx1-vx0),8);c.globalAlpha=.5;c.fillStyle='#f4eedb';c.fillRect(vx0,y,Math.max(0,vx1-vx0),2);c.globalAlpha=1;stroke(c,ink,1.5,()=>{c.moveTo(vx0,y+8);c.lineTo(vx1,y+8);});
  }else{
   const built=['stitcho','chispin','frita','pizza','yomi'].includes(h);
   c.fillStyle=body;c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.bezierCurveTo(x+w-8,y+31,x+w*.68,y+38,x+w*.5,y+35);c.bezierCurveTo(x+w*.24,y+42,x+8,y+28,x,y);c.fill();c.stroke();
   if(built){c.fillStyle=light;c.beginPath();c.roundRect(x+9,y+9,Math.max(1,w-18),13,5);c.fill();
-   for(let xx=x+25;xx<x+w-10;xx+=43)ellipse(c,xx,y+15,2.1,2.1,ink);
+   for(let xx=firstScreen(x+25,43);xx<Math.min(x+w-10,viewW+180);xx+=43)ellipse(c,xx,y+15,2.1,2.1,ink);
   }else{
-   for(let xx=x+22;xx<x+w-10;xx+=49)stroke(c,light,1.3,()=>{c.moveTo(xx,y+7);c.lineTo(xx-5,y+21);c.lineTo(xx+7,y+29);});
+   for(let xx=firstScreen(x+22,49);xx<Math.min(x+w-10,viewW+180);xx+=49)stroke(c,light,1.3,()=>{c.moveTo(xx,y+7);c.lineTo(xx-5,y+21);c.lineTo(xx+7,y+29);});
    if(['kilo','cat','cuerno'].includes(h)){for(let k=0;k<2;k++){const xx=x+w*(.25+k*.5);stroke(c,ink,2,()=>{c.moveTo(xx,y+29);c.bezierCurveTo(xx-12,y+47,xx+12,y+54,xx+2,y+66);});}}
   }
   c.fillStyle=rim;c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.quadraticCurveTo(x+w-4,y+8,x+w-16,y+8);c.lineTo(x+12,y+8);c.quadraticCurveTo(x+3,y+7,x,y);c.fill();stroke(c,ink,1.5,()=>{c.moveTo(x,y);c.lineTo(x+w,y);});
  }
  // Fine flora/copper/brick trim differentiates each material at walking height.
- for(let wx=Math.ceil(p.x/63)*63;wx<p.x+w-9;wx+=63){const xx=wx-cam.x;
+ for(let wx=firstAt(Math.ceil(p.x/63)*63,63);wx<Math.min(p.x+w-9,visR);wx+=63){const xx=wx-cam.x;
   if(['kilo','cat','cuerno','dino'].includes(h)){stroke(c,ink,1.3,()=>{c.moveTo(xx,y);c.quadraticCurveTo(xx-4,y-10,xx+5,y-14);});ellipse(c,xx+3,y-10,5,2,light,-.3);if(h==='kilo'||h==='cat')for(let k=0;k<4;k++)ellipse(c,xx+5+Math.cos(k*TAU/4)*3,y-14+Math.sin(k*TAU/4)*3,2.4,1.8,h==='kilo'?'#edb5a8':'#e8d3e5');}
   else if(h==='dragon'){stroke(c,'#e5bf91',1.5,()=>{c.moveTo(xx,y+11);c.lineTo(xx-9,y+25);c.lineTo(xx+1,y+36);});}
   else if(h==='chispin'||h==='yomi'){stroke(c,h==='chispin'?'#c7a46e':'#b8e2d5',2,()=>{c.moveTo(xx-11,y+5);c.lineTo(xx+11,y+5);});}

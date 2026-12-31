@@ -3,6 +3,7 @@
 // the chosen hero opens a living procedural window to their world.
 // Avoid running under the cinematic opening or when the game is already active.
 import { menuPaintAllowedInDocument } from "./menu-visibility.js";
+import { cachedGradient } from "./canvas-gradient-cache.js";
 const cv = document.getElementById("title-fx");
 // Static family-grid backdrop replaces continuous full-screen Canvas rendering.
 if (cv && !["family-grid", "family-camp"].includes(document.getElementById("char-select")?.dataset.selectorMode)) {
@@ -55,18 +56,13 @@ if (cv && !["family-grid", "family-camp"].includes(document.getElementById("char
   }
 
   function hokuBase(accent){
-    const sky=ctx.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,"#07131e");
-    sky.addColorStop(.43,"#163447");
-    sky.addColorStop(.70,"#a46d57");
-    sky.addColorStop(1,"#06131b");
+    const sky=cachedGradient(ctx,"title-sky:"+Math.round(H),()=>{const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,"#07131e");g.addColorStop(.43,"#163447");g.addColorStop(.70,"#a46d57");g.addColorStop(1,"#06131b");return g;});
     ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 
     const sunX=W*.74+(pointer.x-.5)*18,sunY=H*.20;
-    const sun=ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,Math.min(W,H)*.20);
-    sun.addColorStop(0,"rgba(255,239,188,.35)");
-    sun.addColorStop(.28,"rgba(255,190,120,.13)");
-    sun.addColorStop(1,"rgba(255,180,100,0)");
+    const sun=cachedGradient(ctx,"title-sun:"+Math.round(sunX/24)+":"+Math.round(sunY/24)+":"+Math.round(Math.min(W,H)),()=>{const g=ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,Math.min(W,H)*.20);
+    g.addColorStop(0,"rgba(255,239,188,.35)");g.addColorStop(.28,"rgba(255,190,120,.13)");g.addColorStop(1,"rgba(255,180,100,0)");return g;});
     ctx.fillStyle=sun;ctx.fillRect(0,0,W,H);
 
     // Far islands, always Hoku. This anchors every hero to the same world.
@@ -80,9 +76,8 @@ if (cv && !["family-grid", "family-camp"].includes(document.getElementById("char
     ctx.quadraticCurveTo(W*.93,H*.61,W,H*.67);
     ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
 
-    const water=ctx.createLinearGradient(0,H*.64,0,H);
-    water.addColorStop(0,"rgba(48,117,135,.28)");
-    water.addColorStop(1,"rgba(3,19,29,.94)");
+    const water=cachedGradient(ctx,"title-water:"+Math.round(H),()=>{const g=ctx.createLinearGradient(0,H*.64,0,H);
+    g.addColorStop(0,"rgba(48,117,135,.28)");g.addColorStop(1,"rgba(3,19,29,.94)");return g;});
     ctx.fillStyle=water;ctx.fillRect(0,H*.64,W,H*.36);
 
     ctx.save();
@@ -123,10 +118,8 @@ if (cv && !["family-grid", "family-camp"].includes(document.getElementById("char
     const cx=W*.5+(pointer.x-.5)*16,cy=H*.46+(pointer.y-.4)*9;
     const R=Math.min(W*.155,H*.225);
     ctx.save();
-    const halo=ctx.createRadialGradient(cx,cy,R*.15,cx,cy,R*1.35);
-    halo.addColorStop(0,rgba(accent,.08+.08*k));
-    halo.addColorStop(.62,rgba(accent,.04+.08*k));
-    halo.addColorStop(1,rgba(accent,0));
+    const halo=cachedGradient(ctx,"title-halo:"+accent+":"+Math.round(cx/24)+":"+Math.round(cy/24)+":"+Math.round(R)+":"+Math.round(k*4),()=>{const g=ctx.createRadialGradient(cx,cy,R*.15,cx,cy,R*1.35);
+    g.addColorStop(0,rgba(accent,.08+.08*k));g.addColorStop(.62,rgba(accent,.04+.08*k));g.addColorStop(1,rgba(accent,0));return g;});
     ctx.fillStyle=halo;ctx.fillRect(cx-R*1.5,cy-R*1.5,R*3,R*3);
 
     ctx.globalCompositeOperation="lighter";
@@ -155,9 +148,8 @@ if (cv && !["family-grid", "family-camp"].includes(document.getElementById("char
     if(alpha<=.002)return;
     const a=scene.accent,cx=g.cx,cy=g.cy,R=g.R;
     clipGate(g,()=>{
-      const bg=ctx.createLinearGradient(0,cy-R,0,cy+R);
-      bg.addColorStop(0,scene.sky);
-      bg.addColorStop(1,"#071219");
+      const bg=cachedGradient(ctx,"title-biome:"+scene.sky+":"+Math.round(cy/24)+":"+Math.round(R),()=>{const g=ctx.createLinearGradient(0,cy-R,0,cy+R);
+      g.addColorStop(0,scene.sky);g.addColorStop(1,"#071219");return g;});
       ctx.fillStyle=bg;ctx.fillRect(cx-R,cy-R,R*2,R*2);
 
       if(scene.kind==="meadow"){
@@ -189,7 +181,7 @@ if (cv && !["family-grid", "family-camp"].includes(document.getElementById("char
         ctx.strokeStyle=rgba(a,.32);ctx.lineWidth=2;
         for(let i=-4;i<=4;i++){const x=cx+i*R*.18;ctx.beginPath();ctx.moveTo(x,cy+R*.20);ctx.lineTo(x+R*.10,cy+R*.50);ctx.lineTo(x-R*.04,cy+R*.80);ctx.stroke();}
       }else if(scene.kind==="coast"){
-        const sea=ctx.createLinearGradient(0,cy,0,cy+R);sea.addColorStop(0,"rgba(100,207,223,.42)");sea.addColorStop(1,"rgba(7,41,59,.92)");ctx.fillStyle=sea;ctx.fillRect(cx-R,cy,R*2,R);
+        const sea=cachedGradient(ctx,"title-sea:"+Math.round(cy/24)+":"+Math.round(R),()=>{const g=ctx.createLinearGradient(0,cy,0,cy+R);g.addColorStop(0,"rgba(100,207,223,.42)");g.addColorStop(1,"rgba(7,41,59,.92)");return g;});ctx.fillStyle=sea;ctx.fillRect(cx-R,cy,R*2,R);
         ctx.strokeStyle=rgba(a,.42);
         for(let i=0;i<5;i++){const y=cy+R*(.15+i*.14);ctx.beginPath();for(let x=cx-R;x<cx+R;x+=18)ctx.lineTo(x,y+Math.sin(x*.025+t*.025+i)*3);ctx.stroke();}
       }else if(scene.kind==="oven"){
@@ -234,16 +226,13 @@ if (cv && !["family-grid", "family-camp"].includes(document.getElementById("char
     biome(B,g,k);
 
     // Ground spotlight connects the gate to the selected hero.
-    const spot=ctx.createRadialGradient(g.cx,H*.72,0,g.cx,H*.72,Math.min(W,H)*.21);
-    spot.addColorStop(0,rgba(B.accent,.13));
-    spot.addColorStop(.48,rgba(B.accent,.045));
-    spot.addColorStop(1,rgba(B.accent,0));
+    const spot=cachedGradient(ctx,"title-spot:"+B.accent+":"+Math.round(g.cx/24)+":"+Math.round(Math.min(W,H)),()=>{const gr=ctx.createRadialGradient(g.cx,H*.72,0,g.cx,H*.72,Math.min(W,H)*.21);
+    gr.addColorStop(0,rgba(B.accent,.13));gr.addColorStop(.48,rgba(B.accent,.045));gr.addColorStop(1,rgba(B.accent,0));return gr;});
     ctx.fillStyle=spot;ctx.fillRect(0,H*.46,W,H*.54);
 
     // Readability vignette.
-    const vign=ctx.createRadialGradient(W*.5,H*.46,Math.min(W,H)*.16,W*.5,H*.46,Math.hypot(W,H)*.62);
-    vign.addColorStop(0,"rgba(0,0,0,0)");
-    vign.addColorStop(1,"rgba(0,0,0,.50)");
+    const vign=cachedGradient(ctx,"title-vign:"+Math.round(W)+":"+Math.round(H),()=>{const g=ctx.createRadialGradient(W*.5,H*.46,Math.min(W,H)*.16,W*.5,H*.46,Math.hypot(W,H)*.62);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.50)");return g;});
     ctx.fillStyle=vign;ctx.fillRect(0,0,W,H);
 
     if(reduce){raf=0;return;}

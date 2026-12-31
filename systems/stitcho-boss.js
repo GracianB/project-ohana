@@ -14,7 +14,7 @@ export function createStitchoBoss(makeFoe,rng=()=>.5,options={}){
   e.x=x;e.y=arena.floor-92;e.w=112;e.h=92;
   e.hp=e.max=arena.hp;
   e._stitchoChapter=options.encounterId===STITCHO_CHAPTER_BOSS_ID;
-  if(e._stitchoChapter)e.damageTakenScale=0;
+  if(e._stitchoChapter){e.damageTakenScale=0;e.damageWindowRemaining=0;}
   e.miniBoss=true;e._stitchoBoss=true;
   e._campaignOriginal=true;e.spawnIndex=997;
   e._encounterSaveId=options.encounterId||STITCHO_BOSS_ID;
@@ -37,6 +37,11 @@ export function updateStitchoBoss(e,g,hurt){
  }
  const dx=p.x+p.w/2-(e.x+e.w/2);
  const visible=e.x+e.w>g.cam.x&&e.x<g.cam.x+(g.viewW||1100);
+ // Gate de arena: con módulos sin reparar el Núcleo duerme enjaulado.
+ const stations=g.world1?.stations;
+ b.gated=!!(e._stitchoChapter&&Array.isArray(stations)&&stations.length&&!stations.every(s=>s.done));
+ if(b.gated){b.phase='intro';b.clock=Math.max(b.clock,80);b.exposed=false;
+  e.damageTakenScale=0;e.damageWindowRemaining=0;b.windowOpen=false;return true;}
  if(e.sleep>0){e.sleep--;return true;}
  if(b.phase==='intro'){
   if(visible&&Math.abs(dx)<670){
@@ -70,6 +75,13 @@ export function updateStitchoBoss(e,g,hurt){
  if(!b.exposed&&(e.flash||0)>0)g.fx?.emit?.(e.x+e.w/2,e.y+e.h*.45,{color:'#67ddff',count:3,size:2,life:10});
  e.stun=Math.min(e.stun||0,2);
  e._campaign={wind:e.wind,active:e.lunge,aim:b.aim};
+ if(e._stitchoChapter){
+  // La ventana la abre prepareChapterBossV2 al entrar en rest (tope por
+  // ventana que mutations.js descuenta); aquí solo reflejamos el estado
+  // real para señales/arte, sin adelantarla un tick.
+  b.exposed=b.phase==='rest'&&e.damageTakenScale>0&&e.damageWindowRemaining>0;
+  if(b.phase!=='rest')e.damageTakenScale=0;
+ }
  return true;
 }
 export function drawStitchoBossSignals(ctx,e,cam,t=0,reduced=false){
@@ -88,7 +100,7 @@ export function drawStitchoBossSignals(ctx,e,cam,t=0,reduced=false){
  const tierLabel=b.tier===3?'FASE 3: CORRUPCIÓN CRÍTICA 💥':b.tier===2?'FASE 2: SOBRECARGA DE PLASMA ⚡':'FASE 1: PROTOCOLO NORMAL';
  ctx.fillStyle=b.tier===3?'#ff80ab':b.tier===2?'#e1bee7':'#e3faff';
  ctx.font='bold 12px Outfit,sans-serif';ctx.fillText('NÚCLEO GLITCH · '+tierLabel,x,y-65);
- const cue=open?(e._stitchoChapter?'NÚCLEO ABIERTO · ATACA':'¡APERTURA VULNERABLE! · ¡DESCARGA TU COMBO!'):b.phase==='intro'?'INICIALIZANDO SUBSISTEMAS...':b.phase==='warn'?[
+ const cue=b.gated?'REPARA LOS 3 MÓDULOS PARA DESPERTARLO':open?(e._stitchoChapter?'NÚCLEO ABIERTO · ATACA':'¡APERTURA VULNERABLE! · ¡DESCARGA TU COMBO!'):b.phase==='intro'?'INICIALIZANDO SUBSISTEMAS...':b.phase==='warn'?[
   '⚡ BARRIDO DE PLASMA · ¡SALTA LA ONDA!',
   '⏩ EMBESTIDA HIPERSÓNICA · ¡SALTA POR ENCIMA!',
   '✦ ONDAS CRUZADAS · ¡BUSCA EL CENTRO!',
@@ -251,6 +263,11 @@ export function drawStitchoBossBody(ctx,e,cam,t=0,reduced=false){
   ctx.beginPath();ctx.moveTo(gx-8,gy-6);ctx.lineTo(gx,gy);ctx.lineTo(gx+8,gy-4);ctx.stroke();
  }
 
+ if(b.gated){
+  ctx.strokeStyle='rgba(140,230,255,.85)';ctx.lineWidth=4;ctx.lineCap='round';
+  for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*26,-86);ctx.lineTo(i*26,e.h/2);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(-92,-86);ctx.lineTo(92,-86);ctx.moveTo(-92,-30);ctx.lineTo(92,-30);ctx.stroke();
+ }
  ctx.restore();return true;
 }
 export function drawStitchoEnemyAccent(ctx,e,cam,t=0,reduced=false){

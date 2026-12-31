@@ -2,6 +2,7 @@
 // 100% vector Canvas pipeline: zero runtime image requests, zero heavy layout thrash.
 // Atmospheric parallax: electric aurora sea, cosmic moons, alien starship wreckage,
 // crackling energy spires, plasma conduits and the ancient Glitch Temple.
+import {cachedGradient} from '../systems/canvas-gradient-cache.js';
 const TAU=Math.PI*2;
 const wrap=(v,w)=>((v%w)+w)%w;
 const visible=(x,w,pad=260)=>x>=-pad&&x<=w+pad;
@@ -83,8 +84,8 @@ export function drawStitchoArchipelago(ctx,cam,t,width,height,{reducedMotion=fal
  ctx.save();
 
  // Deep cosmic dusk: indigo into rich petrol nightfall
- const sky=ctx.createLinearGradient(0,0,0,H);
- sky.addColorStop(0,'#05152f');sky.addColorStop(.52,'#133f62');sky.addColorStop(1,'#2c5d80');
+ const sky=cachedGradient(ctx,'archi-sky:'+Math.round(H),()=>{const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,'#05152f');g.addColorStop(.52,'#133f62');g.addColorStop(1,'#2c5d80');return g;});
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 
  // Undulating atmospheric aurora ribbons
@@ -140,8 +141,9 @@ export function drawStitchoArchipelago(ctx,cam,t,width,height,{reducedMotion=fal
 
  // Distant ocean horizon and twilight water gradient
  const horizon=H*.69-cY*.018;
- const sea=ctx.createLinearGradient(0,horizon,0,H);
- sea.addColorStop(0,'#2c6988');sea.addColorStop(.5,'#184568');sea.addColorStop(1,'#071a38');
+ const seaY=Math.round(horizon/16)*16;
+ const sea=cachedGradient(ctx,'archi-sea:'+seaY+':'+Math.round(H),()=>{const g=ctx.createLinearGradient(0,seaY,0,H);
+ g.addColorStop(0,'#2c6988');g.addColorStop(.5,'#184568');g.addColorStop(1,'#071a38');return g;});
  ctx.fillStyle=sea;ctx.fillRect(0,horizon,W,H-horizon);
 
  // Three layers of parallax island silhouettes
@@ -154,52 +156,53 @@ export function drawStitchoArchipelago(ctx,cam,t,width,height,{reducedMotion=fal
  }
 
  // Ambient phosphorescent ocean foam
- for(let i=0;i<48;i++){
-  const x=wrap(i*163+time*(reduced?0:.12)-cX*.16,W+150)-75;
-  const y=horizon+14+(i*79)%Math.max(20,H-horizon-24);
-  ctx.strokeStyle=i%3?'#a8f5ef36':'#ccfeff64';ctx.lineWidth=i%3?1:2;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+13,y-4,x+36,y);ctx.stroke();
- }
-
- // Placed world landmarks spanning full 14400 room
- const landmarks=[
-  {x:480,type:'wreck',y:720},
-  {x:1420,type:'spire',y:675},
-  {x:2150,type:'spire',y:680},
-  {x:2990,type:'spire',y:635},
-  {x:3560,type:'temple',y:1134},
-  {x:4420,type:'wreck',y:710},
-  {x:5280,type:'spire',y:660},
-  {x:6150,type:'spire',y:680},
-  {x:7050,type:'wreck',y:725},
-  {x:7900,type:'spire',y:640},
-  {x:8750,type:'temple',y:1134},
-  {x:9620,type:'wreck',y:715},
-  {x:10480,type:'spire',y:670},
-  {x:11350,type:'spire',y:650},
-  {x:12250,type:'wreck',y:720},
-  {x:13100,type:'temple',y:1134}
- ];
- for(const l of landmarks){
-  const x=l.x-cX,y=l.y-cY;if(!visible(x,W,340)||y<-500||y>H+400)continue;
-  if(l.type==='wreck')wreck(ctx,x,y,time,reduced);
-  else if(l.type==='temple')temple(ctx,x,y,time,reduced,tier);
-  else{
-   // Energy transmission spire
-   ctx.fillStyle='#102e47';ctx.strokeStyle='#8de4f4';ctx.lineWidth=5;
-   ctx.beginPath();ctx.moveTo(x-55,y+15);ctx.lineTo(-27+x,y-158);
-   ctx.lineTo(x+8,y-232);ctx.lineTo(x+44,y-158);ctx.lineTo(x+62,y+15);ctx.closePath();
-   ctx.fill();ctx.stroke();
-   crystal(ctx,x+8,y-242,22,time,reduced);
+ for(let style=0;style<3;style++){
+  ctx.strokeStyle=style?'#a8f5ef36':'#ccfeff64';ctx.lineWidth=style?1:2;ctx.beginPath();
+  for(let i=style;i<48;i+=3){
+   const x=wrap(i*163+time*(reduced?0:.12)-cX*.16,W+150)-75;
+   const y=horizon+14+(i*79)%Math.max(20,H-horizon-24);
+   ctx.moveTo(x,y);ctx.quadraticCurveTo(x+13,y-4,x+36,y);
   }
+  ctx.stroke();
  }
 
- // Plasma conduit docks communicating the chapter's horizontal route across 14400px
- for(let xx=200;xx<=14400;xx+=820){
+ // Landmarks de la sala hub (4200px): fondo a parallax ~0,3 con montículo,
+ // sombra y reflejo; el templo va anclado al mundo (arena del jefe).
+ const landmarks=[
+  {x:520,type:'wreck'},{x:1180,type:'spire'},{x:1760,type:'wreck'},
+  {x:2280,type:'spire'},{x:2820,type:'spire'},{x:3300,type:'wreck'}
+ ];
+ const baseY=H*.72-cY*.05;
+ for(const l of landmarks){
+  const x=l.x-cX*.3;if(!visible(x,W,340))continue;
+  const y=baseY;
+  ctx.fillStyle='rgba(8,26,44,.5)';ctx.beginPath();ctx.ellipse(x,y+16,150,13,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#173f5c';ctx.beginPath();ctx.moveTo(x-170,y+14);
+  ctx.quadraticCurveTo(x-90,y-34,x,y-30);ctx.quadraticCurveTo(x+95,y-34,x+170,y+14);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(140,230,255,.28)';ctx.lineWidth=2;ctx.beginPath();
+  for(let r=0;r<3;r++){ctx.moveTo(x-70+r*18,y+30+r*13);ctx.quadraticCurveTo(x,y+24+r*13,x+70-r*18,y+30+r*13);}
+  ctx.stroke();
+  ctx.save();ctx.translate(x,y-6);ctx.scale(.82,.82);ctx.translate(-x,-(y-6));
+  if(l.type==='wreck')wreck(ctx,x,y-6,time,reduced);
+  else{
+   ctx.fillStyle='#102e47';ctx.strokeStyle='#8de4f4';ctx.lineWidth=5;
+   ctx.beginPath();ctx.moveTo(x-55,y+9);ctx.lineTo(-27+x,y-164);
+   ctx.lineTo(x+8,y-238);ctx.lineTo(x+44,y-164);ctx.lineTo(x+62,y+9);ctx.closePath();
+   ctx.fill();ctx.stroke();
+   crystal(ctx,x+8,y-248,22,time,reduced);
+  }
+  ctx.restore();
+ }
+ { const x=3560-cX,y=1134-cY;
+   if(visible(x,W,340)&&y>-500&&y<H+400)temple(ctx,x,y,time,reduced,tier); }
+
+ // Conductos de plasma sobre la ruta de la sala; se encienden por tramo.
+ for(let xx=200;xx<=4000;xx+=760){
   const x=xx-cX,y=1134-cY;if(!visible(x,W,90))continue;
-  ctx.strokeStyle='#7cd4eb';ctx.lineWidth=5;ctx.beginPath();
+  const lit=xx<=600+progress*1100;
+  ctx.strokeStyle=lit?'#7cd4eb':'#4a5f86';ctx.lineWidth=5;ctx.beginPath();
   ctx.moveTo(x-36,y);ctx.lineTo(x-36,y-54);ctx.lineTo(x+36,y-54);ctx.lineTo(x+36,y);ctx.stroke();
-  ctx.fillStyle=progress>0?'#b0f8ee':'#9b84d2';ctx.fillRect(x-42,y-59,84,7);
+  ctx.fillStyle=lit?'#b0f8ee':'#9b84d2';ctx.fillRect(x-42,y-59,84,7);
  }
 
  ctx.restore();

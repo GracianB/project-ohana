@@ -1,6 +1,7 @@
 // Astillero de Stitcho: criaturas del astillero, drones mecánicos y fauna bio-alienígena.
 // Arte vectorial en Canvas de alta calidad (mismo nivel de acabado que Claro de Kilo V606).
 // Solo presentación: lee el estado real de combate (wind, active, hurt, aim) sin tocar física.
+import {drawStitchoFoe} from '../engine/foes/stitcho-foes.js';
 const TAU=Math.PI*2,INK='#122332',CYAN='#67ddff',PURPLE='#b38cff';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
 
@@ -55,6 +56,8 @@ function drawScrapBeetle(c,s){
   stroke(c,INK,2.2,()=>{c.moveTo(18,-37);c.quadraticCurveTo(25+side*3,-48+antTwitch,30+side*4,-44+antTwitch);});
   ellipse(c,30+side*4,-44+antTwitch,2.6,2.6,wind?'#ff5252':CYAN,0,1);
  }
+ const jaw=wind?7:active?2:4;
+ stroke(c,'#e0f8ff',3,()=>{c.moveTo(24,-27);c.lineTo(36,-27-jaw);c.moveTo(24,-20);c.lineTo(36,-20+jaw);});
  stroke(c,CYAN,2,()=>{c.moveTo(25,-25);c.lineTo(34,-27);c.moveTo(25,-22);c.lineTo(32,-20);});
  if(active)stroke(c,'#e0f8ff',2.5,()=>{c.moveTo(-18,-48);c.quadraticCurveTo(0,-58,20,-48);});
 }
@@ -118,17 +121,7 @@ function drawUfoDrone(c,s){
  const {time,wind,active,hurt,aim,reduced}=s;
  const bob=reduced?0:Math.sin(time*.12)*3.5;
  c.translate(0,bob);
- if(wind){
-  c.save();
-  const scanBeam=c.createLinearGradient(aim*12,-16,aim*220,12);
-  scanBeam.addColorStop(0,'rgba(255,82,82,0.65)');
-  scanBeam.addColorStop(1,'rgba(255,82,82,0)');
-  c.fillStyle=scanBeam;
-  c.beginPath();c.moveTo(aim*12,-18);c.lineTo(aim*240,-45);c.lineTo(aim*240,45);c.closePath();c.fill();
-  c.strokeStyle='#ff5252';c.lineWidth=1.5;
-  c.beginPath();c.moveTo(aim*12,-16);c.lineTo(aim*240,-16);c.stroke();
-  c.restore();
- }
+ // El cono se dibuja en drawStitchoCreature desde la volley real (sin doble flip).
  fill(c,gradient(c,-25,-32,50,28,'#b2ebf2','#376b88','#102636'),()=>{
   c.ellipse(0,-16,25,10,0,0,TAU);
  },2.4);
@@ -176,6 +169,7 @@ function drawAcrobatBat(c,s){
  eye(c,3.5,-14,3.2,aim,{hurt,angry:wind||active,glow:'#ffd54f'});
  stroke(c,'#283593',2,()=>{c.moveTo(-4,-3);c.lineTo(-4,2);c.moveTo(4,-3);c.lineTo(4,2);});
  if(active)stroke(c,'#ffd54f',2,()=>{c.moveTo(-3,-8);c.lineTo(0,-5);c.lineTo(3,-8);});
+ if(wind){c.save();c.globalAlpha=.75;for(let i=0;i<3;i++)stroke(c,'#e0c8ff',1.6,()=>c.arc(10,-14,7+i*6+(reduced?0:(time*.5)%5),-.7,.7));c.restore();}
 }
 
 const DRAW_MAP={
@@ -189,31 +183,91 @@ const DRAW_MAP={
 export function drawStitchoCreature(c,e,cam,t,reduced=false){
  if(e.roomId!=='w1-stitcho'||!e.roomPersona?.stitchoEncounter||e.boss||e.miniBoss)return false;
  const drawFn=DRAW_MAP[e.kind];
- if(!drawFn)return false;
+ const speciesArt=!drawFn&&(e.kind==='abeja'||e.kind==='libelula');
+ if(!drawFn&&!speciesArt)return false;
  const a=e._campaign||{},time=reduced?0:t,phase=time*.19+(e.spawnIndex||0),run=Math.abs(e.vx||0)>.4;
- const wind=(a.wind||0)>0,active=(a.active||0)>0,hurt=e.invuln>0||e.stun>5;
+ const wind=(a.wind||0)>0,active=(a.active||0)>0,hurt=e.invuln>0||e.stun>5||(e.flash||0)>0;
  const step=run?Math.sin(phase):0,aim=a.aim||Math.sign(e.vx)||1;
  const flying=e.campaignRole==='flyer'||e.campaignRole==='gunner';
  const height=Math.max(50,Math.min(96,e.h||56)),scale=height/56;
+ const cx0=e.x+e.w/2-cam.x,footY=e.y+e.h-cam.y,cy0=e.y+e.h/2-cam.y;
 
  c.save();
- c.translate(e.x+e.w/2-cam.x,e.y+e.h-cam.y);
- c.scale(scale*aim,scale);
- c.globalAlpha=e.dying?Math.max(0,Math.min(1,e.dying/28)):1;
  c.lineJoin='round';c.lineCap='round';
-
- if(flying)c.translate(0,reduced?0:Math.sin(time*.1)*3);
- else if(run)c.translate(0,-Math.abs(step)*2);
-
- if(wind){c.translate(-aim*2,2);c.scale(1.05,.95);}
- else if(active)c.rotate(aim*.08);
- else if(hurt)c.rotate(-aim*.14);
-
- drawFn(c,{time,step,wind,active,hurt,aim});
-
+ c.globalAlpha=e.dying?Math.max(0,Math.min(1,e.dying/24)):1;
+ // Sombra de contacto común (en el suelo del hitbox; voladores, atenuada).
+ c.fillStyle=flying?'rgba(6,20,36,.25)':'rgba(6,20,36,.45)';
+ c.beginPath();c.ellipse(cx0,footY+3,e.w*.52,5,0,0,TAU);c.fill();
+ // Telegrafías en espacio de pantalla, desde el estado real de combate.
+ if(wind&&e.kind==='ufo'&&a.volley?.length){
+  // Cono/rayos desde la volley real guardada al iniciar el wind.
+  c.save();c.strokeStyle='rgba(255,82,82,.8)';c.lineWidth=2;c.setLineDash([7,7]);
+  for(const bolt of a.volley){
+   const len=Math.hypot(bolt.vx,bolt.vy)||1;
+   c.beginPath();c.moveTo(cx0,cy0-6);c.lineTo(cx0+bolt.vx/len*190,cy0-6+bolt.vy/len*190);c.stroke();
+  }
+  c.setLineDash([]);c.restore();
+ }
+ if(wind&&e.kind==='phosquito'){
+  const vy=Math.max(-5,Math.min(6,(a.dy||0)*.045));
+  c.save();c.strokeStyle='rgba(103,221,255,.85)';c.lineWidth=2;c.setLineDash([6,7]);
+  c.beginPath();c.moveTo(cx0,cy0);c.lineTo(cx0+aim*170,cy0+vy/8*170);c.stroke();c.setLineDash([]);c.restore();
+ }
+ if(wind&&e.kind==='cucaracho'){
+  c.save();c.strokeStyle='rgba(255,209,102,.9)';c.lineWidth=3;c.setLineDash([10,8]);
+  c.beginPath();c.moveTo(cx0+aim*e.w*.5,footY-4);c.lineTo(cx0+aim*190,footY-4);c.stroke();c.setLineDash([]);
+  c.fillStyle='rgba(255,209,102,.9)';
+  for(let i=1;i<=3;i++){const px=cx0+aim*i*52;c.beginPath();c.moveTo(px,footY-11);c.lineTo(px+aim*10,footY-4);c.lineTo(px,footY+3);c.closePath();c.fill();}
+  c.restore();
+ }
+ if(wind&&e.kind==='arana'&&a.webPending){
+  c.save();c.strokeStyle='rgba(216,246,255,.9)';c.lineWidth=1.6;c.setLineDash([4,5]);
+  c.beginPath();c.moveTo(cx0,cy0);c.quadraticCurveTo(cx0+aim*70,cy0-46,cx0+aim*140,footY-8);c.stroke();c.setLineDash([]);c.restore();
+ }
+ if(speciesArt){
+  c.save();c.translate(cx0,cy0);
+  if(wind)c.scale(1.06,.94);
+  drawStitchoFoe(c,e,time,{fx:true});
+  c.restore();
+ }else{
+  c.save();
+  c.translate(cx0,footY);
+  c.scale(scale*aim,scale);
+  if(flying)c.translate(0,reduced?0:Math.sin(time*.1)*3);
+  else if(run)c.translate(0,-Math.abs(step)*2);
+  // Dentro del transform ya volteado, aim local es 1 (sin doble flip).
+  if(wind){c.translate(-2,2);c.scale(1.05,.95);}
+  else if(active)c.rotate(.08);
+  else if(hurt)c.rotate(-.14);
+  drawFn(c,{time,step,wind,active,hurt,aim:1,reduced});
+  c.restore();
+ }
+ // Escudo de cables visible de la araña (bloquea de frente: que se vea).
+ if(e.kind==='arana'&&e._shieldFacing){
+  const sx=cx0+e._shieldFacing*e.w*.58,sy=cy0;
+  c.save();
+  c.fillStyle=e._shieldImpact>0?'rgba(255,249,215,.95)':'rgba(120,200,255,.42)';
+  c.strokeStyle='#b388ff';c.lineWidth=2.5;
+  c.beginPath();c.moveTo(sx,sy-30);c.quadraticCurveTo(sx+e._shieldFacing*16,sy,sx,sy+30);
+  c.quadraticCurveTo(sx-e._shieldFacing*8,sy,sx,sy-30);c.closePath();c.fill();c.stroke();
+  c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.4;
+  for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(sx-e._shieldFacing*4,sy+k*11);c.lineTo(sx+e._shieldFacing*9,sy+k*8);c.stroke();}
+  c.restore();
+ }
+ // Flash de impacto + barra de vida común.
+ if((e.flash||0)>0){
+  c.save();c.globalAlpha=Math.min(.55,e.flash/24);c.fillStyle='#ffffff';
+  c.beginPath();c.ellipse(cx0,cy0,e.w*.55,e.h*.55,0,0,TAU);c.fill();c.restore();
+ }
+ if(e.hp>0&&e.max>0&&e.hp<e.max){
+  const bw=Math.max(36,e.w),bx=cx0-bw/2,by=e.y-cam.y-12;
+  c.fillStyle='rgba(8,24,40,.8)';c.fillRect(bx,by,bw,5);
+  c.fillStyle=e.hp/e.max>.35?'#7ef0b2':'#ff8a7a';c.fillRect(bx,by,bw*Math.max(0,e.hp/e.max),5);
+  c.strokeStyle='rgba(220,245,255,.7)';c.lineWidth=1;c.strokeRect(bx,by,bw,5);
+ }
  c.restore();
  if(e._alertT>0){
-  const ax=e.x+e.w/2-cam.x,ay=e.y-cam.y-14;
+  const ax=cx0,ay=e.y-cam.y-14;
   c.save();c.fillStyle='#7ee7ff';c.strokeStyle='#10233d';c.lineWidth=2.5;c.font='bold 14px sans-serif';c.textAlign='center';
   c.strokeText('!',ax,ay);c.fillText('!',ax,ay);c.restore();
  }

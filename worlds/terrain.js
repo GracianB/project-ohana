@@ -97,6 +97,19 @@ export function drawPlatform(ctx, plat, world, cam, t) {
   if(world.chapterHero&&drawChapterSurface(ctx,plat,world,cam,t))return;
   const id = world.id || "grove";
   const thin = h <= 24;
+  if(plat._campaignLift&&plat._liftKind==='stitcho'){
+    ctx.save();
+    ctx.fillStyle='rgba(98,243,255,.20)';ctx.fillRect(x+6,y+h,w-12,7);
+    ctx.fillStyle='#1d3549';ctx.fillRect(x,y+5,w,h-5);
+    ctx.fillStyle='#3d6a8a';ctx.fillRect(x,y,w,6);
+    ctx.fillStyle='#ffd166';for(let i=10;i<w-8;i+=26)ctx.fillRect(x+i,y,12,3);
+    ctx.fillStyle='#62f3ff';ctx.fillRect(x,y+6,w,2);
+    ctx.fillStyle='#d9f6ff';for(let i=14;i<w;i+=28){ctx.beginPath();ctx.arc(x+i,y+13,2.2,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='#9fe8ff';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,h-2);
+    for(const side of[0,1]){const tx=side?x+w-4:x+4;ctx.fillStyle='#2a4a66';ctx.fillRect(tx-5,y+h-3,10,9);
+     ctx.fillStyle='rgba(120,235,255,.75)';ctx.beginPath();ctx.ellipse(tx,y+h+9,5,4,0,0,Math.PI*2);ctx.fill();}
+    ctx.restore();return;
+  }
   if(plat._campaignLift){
     ctx.save();ctx.fillStyle='#765038';ctx.fillRect(x,y+5,w,h-5);
     ctx.fillStyle='#e3b875';ctx.fillRect(x,y,w,6);ctx.strokeStyle='#b88750';ctx.lineWidth=2;
