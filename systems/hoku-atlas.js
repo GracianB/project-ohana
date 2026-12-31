@@ -442,6 +442,7 @@ export function mountAtlasWelcome(el,finish){
   document.body.classList.remove('intro-complete');document.body.classList.add('intro-playing');
   el.innerHTML=`
     <canvas class="atlas-welcome-sky" aria-hidden="true"></canvas>
+    <img class="atlas-welcome-art" src="assets/startup/hoku-harbor.webp" alt="" decoding="async" draggable="false" onerror="this.remove()">
     <div class="atlas-welcome-copy">
       <div class="atlas-welcome-top">
         <a class="atlas-signature" href="https://gracianb.github.io/GracianB/" target="_blank" rel="noopener">GB <span>PLAY / OHANA</span></a>
@@ -512,6 +513,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     </nav>
     <div class="atlas-main">
       <section class="atlas-stage-wrap">
+        <img class="atlas-stage-art" src="assets/startup/hoku-showroom.webp" alt="" decoding="async" draggable="false" onerror="this.remove()">
         <canvas id="atlas-stage" role="img" aria-label="Tu héroe en una isla del Atlas"></canvas>
         <div class="atlas-stage-caption">
           <span id="atlas-stage-index">01 / ${ROSTER.length}</span>
