@@ -28,16 +28,24 @@ try{
   await page.setViewportSize({width,height});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const buttons=await page.locator('.constellation-stars button').evaluateAll(elements=>elements.map(button=>{
-   const {left,right,top,bottom,height}=button.getBoundingClientRect();
-   return {id:button.dataset.constellationHero,left,right,top,bottom,height};
+   const {left,right,top,bottom,width,height}=button.getBoundingClientRect();
+   return {id:button.dataset.constellationHero,left,right,top,bottom,width,height};
   }));
-  assert.ok(buttons.every(b=>b.left>=0&&b.right<=width&&b.height>=44),JSON.stringify(buttons));
+  assert.ok(buttons.every(b=>b.left>=0&&b.right<=width&&b.width>=44&&b.height>=44),JSON.stringify(buttons));
   for(const [index,button] of buttons.entries()){
    for(const other of buttons.slice(index+1)){
     assert.ok(button.right<=other.left||other.right<=button.left||button.bottom<=other.top||other.bottom<=button.top,
      `${name}: ${button.id} and ${other.id} overlap`);
    }
   }
+  // Every voice must be actionable at every size, including scrollable compact layouts.
+  for(const button of await page.locator('.constellation-stars button').all()){
+   const id=await button.getAttribute('data-constellation-hero');
+   await button.scrollIntoViewIfNeeded();
+   await button.click();
+   assert.equal(await button.getAttribute('aria-pressed'),'true',name+' cannot select '+id);
+  }
+  await page.locator('#family-constellation').evaluate(e=>e.scrollTop=0);
   const bounds=await page.locator('#family-constellation').evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
   assert.deepEqual(bounds,{x:0,y:0,w:width,h:height},'dialog covers the viewport');
   assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');

@@ -1,3 +1,4 @@
+import {drawReturningSlice,drawRemateDetail} from './remate-art.js';
 import {HERO_POWERS,beginHeroPower,updateHeroPowers,drawHeroPowers} from "./hero-combos.js";
 // World-space attacks. Rendering never applies damage; guests are not enemies.
 const TAU=Math.PI*2;
@@ -115,7 +116,13 @@ export function updateEvolutionAttacks(g,hit,heal){
  s.fields=s.fields.filter(f=>f.life>0);
  for(const b of s.shots){
   b.age++;b.life--;const ox=b.x,oy=b.y;
-  if(b.kind==='return'&&b.age>24){b.vx+=(c.x-b.x)*.015;b.vy+=(c.y-b.y)*.015;}
+  b.prevX=ox;b.prevY=oy;
+  if(b.contact&&b.age-b.contact.age>=10)b.contact=null;
+  if(b.remate&&b.age>=19){
+   if(!b.returning){b.returning=true;b.hit.clear();}
+   const dx=c.x-b.x,dy=c.y-b.y,dist=Math.hypot(dx,dy)||1,speed=Math.min(17,dist);
+   b.vx=dx/dist*speed;b.vy=dy/dist*speed;
+  }else if(b.kind==='return'&&b.age>24){b.vx+=(c.x-b.x)*.015;b.vy+=(c.y-b.y)*.015;}
   if(['chain','stampede','fan','comet'].includes(b.kind)){
    const t=targets(g,b.x,b.y,480).find(v=>!b.hit.has(v));
    if(t){const q=center(t),a=Math.atan2(q.y-b.y,q.x-b.x);b.vx=b.vx*.91+Math.cos(a)*1.1;b.vy=b.vy*.91+Math.sin(a)*1.1;}
@@ -127,10 +134,12 @@ export function updateEvolutionAttacks(g,hit,heal){
   for(const t of targets(g,b.x,b.y,90)){
    if(b.hit.has(t))continue;const q=center(t),dx=b.x-ox,dy=b.y-oy,u=clamp(((q.x-ox)*dx+(q.y-oy)*dy)/(dx*dx+dy*dy||1),0,1);
    if(Math.hypot(q.x-ox-u*dx,q.y-oy-u*dy)>b.r+Math.max(t.w,t.h)*.5)continue;
-   b.hit.add(t);hit(g,t,b.damage,{color:THEMES[b.id][0],parts:5,hitstop:0,impactHero:b.id,noCharge:!!b.noCharge});
+   b.hit.add(t);const landed=hit(g,t,b.damage,{color:THEMES[b.id][0],parts:5,hitstop:0,impactHero:b.id,noCharge:!!b.noCharge});
+   if(b.remate&&landed){b.connected=true;b.contact={...q,age:b.age,face:Math.sign(dx)||1};}
    if(b.kind==='comet')s.fields.push({id:b.id,x:b.x,y:b.y,age:0,life:25,r:80,damage:b.damage*.6,mode:'burst',next:1});
    if(!['lance','chain','return','stampede'].includes(b.kind)||b.hit.size>=4){b.life=0;break;}
   }
+  if(b.returning&&Math.hypot(b.x-c.x,b.y-c.y)<8)b.life=0;
  }
  s.shots=s.shots.filter(b=>b.life>0);
  const a=s.guest;
@@ -308,7 +317,13 @@ export function drawEvolutionAttacks(ctx,g,cam,t,drawActor,roster){
  ctx.save();
  for(const f of s.fields)if(f.age>=0)drawField(ctx,f,cam,t,!!g.reduceMotion);
  ctx.globalAlpha=1;
- for(const b of s.shots)glyph(ctx,b.id,b.x-cam.x,b.y-cam.y,b.r+3,g.reduceMotion?0:t);
+ for(const b of s.shots){
+  if(b.remate){
+   if(!g.reduceMotion&&Number.isFinite(b.prevX+b.prevY))drawRemateDetail(ctx,'pizza',5,{x:b.prevX-cam.x,y:b.prevY-cam.y,r:24,face:Math.sign(b.vx)||1,alpha:.52,progress:b.age/8});
+   if(b.contact)drawRemateDetail(ctx,'pizza',6,{x:b.contact.x-cam.x,y:b.contact.y-cam.y,r:28,face:b.contact.face,alpha:1-(b.age-b.contact.age)/10,progress:(b.age-b.contact.age)/6,reduced:!!g.reduceMotion});
+   drawReturningSlice(ctx,b.x-cam.x,b.y-cam.y,b,!!g.reduceMotion);
+  }else glyph(ctx,b.id,b.x-cam.x,b.y-cam.y,b.r+3,g.reduceMotion?0:t);
+ }
  for(const d of s.drones)drawDrone(ctx,d,cam,t,!!g.reduceMotion);
  for(const b of s.beams){ctx.globalAlpha=b.life/10;ctx.strokeStyle=THEMES[b.id][0];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x-cam.x,b.y-cam.y);ctx.lineTo(b.tx-cam.x,b.ty-cam.y);ctx.stroke();glyph(ctx,b.id,b.tx-cam.x,b.ty-cam.y,10,t);}
  ctx.globalAlpha=1;const a=s.guest;

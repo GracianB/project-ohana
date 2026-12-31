@@ -31,3 +31,19 @@ export function atlasGamepadIntent(pad,previous={}){
  const next={direction,confirm:pressed(0),back:pressed(1)};
  return {state:next,move:direction!==previous.direction?direction:0,confirm:next.confirm&&!previous.confirm,back:next.back&&!previous.back};
 }
+
+// A new screen, modal, controller or focus epoch must see a neutral sample
+// before it accepts commands. This prevents a held A from starting gameplay.
+export function atlasControllerGate(pad,scope,previous=null){
+ if(!pad?.connected||!scope)return {state:null,move:0,confirm:false,back:false};
+ const identity=String(pad.index??0)+'|'+String(pad.id??'');
+ const same=previous?.scope===scope&&previous.identity===identity;
+ const intent=atlasGamepadIntent(pad,same?previous.buttons:{});
+ const neutral=!intent.state.direction&&!intent.state.confirm&&!intent.state.back;
+ const armed=same&&previous.armed||neutral;
+ const state={scope,identity,buttons:intent.state,armed};
+ if(!same||!previous.armed)return {state,move:0,confirm:false,back:false};
+ // Cancel has priority, then direction, then confirmation. Never dispatch
+ // two actions in a single sample, especially across a modal boundary.
+ return {state,move:intent.back?0:intent.move,confirm:!intent.back&&!intent.move&&intent.confirm,back:intent.back};
+}

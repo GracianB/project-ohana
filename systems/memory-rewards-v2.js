@@ -10,7 +10,8 @@ export const MEMORY_REWARDS=Object.freeze({
  dino:['La memoria de la montaña','El valle despierta al escuchar tus cien pasos.','Hojas de ámbar'],
  frita:['El banquete de las nubes','Cada especia encuentra su sitio en la mesa.','Confeti de especias'],
  pizza:['La cena de los cien faros','El puerto entero se reúne alrededor de tu horno.','Albahaca estelar'],
- yomi:['El archivo de la familia','Cien recuerdos. Ninguna voz olvidada.','Aves de memoria']
+ yomi:['El archivo de la familia','Cien recuerdos. Ninguna voz olvidada.','Aves de memoria'],
+ nacar:['El océano recuerda','Cien conchas guardan la voz de quienes regresan a casa.','Burbujas de nácar']
 });
 export function memoryBenefits(count){return {compass:count>=25,magnet:count>=50,celebration:count===100};}
 export function startMemoryCelebration(g,hero,replay=false){
@@ -21,7 +22,7 @@ export function startMemoryCelebration(g,hero,replay=false){
 }
 export function drawMemoryAura(c,g,cam,t){
  const p=g.player,album=g.world1Collect?.rooms?.[p?.id];if(!p||p.dead||!album?.relic)return;
- const id=p.id,colors={kilo:'#ffb6cc',stitcho:'#8bddf3',chispin:'#ffe19b',cat:'#d8bded',cuerno:'#d5c6e8',dragon:'#ffba83',dino:'#c5d6a1',frita:'#f7d49c',pizza:'#b6dcab',yomi:'#c4ece2'},col=colors[id];
+ const id=p.id,colors={kilo:'#ffb6cc',stitcho:'#8bddf3',chispin:'#ffe19b',cat:'#d8bded',cuerno:'#d5c6e8',dragon:'#ffba83',dino:'#c5d6a1',frita:'#f7d49c',pizza:'#b6dcab',yomi:'#c4ece2',nacar:'#a1e5df'},col=colors[id];
  c.save();c.fillStyle=col;c.strokeStyle=col;c.lineWidth=1.3;
  for(let i=0;i<4;i++){
   const a=i*Math.PI/2+(g.reduceMotion?0:t*.025),r=22+i*2,x=p.x+p.w/2-cam.x+Math.cos(a)*r,y=p.y+p.h*.5-cam.y+Math.sin(a)*r*.65;
@@ -33,9 +34,24 @@ export function drawMemoryAura(c,g,cam,t){
 }
 export function drawMemoryCelebration(c,g,W,H,draw){
  const s=g.relicScene,id=s.hero,copy=MEMORY_REWARDS[id],hero=ROSTER.find(r=>r.id===id),reduced=g.reduceMotion,seconds=reduced?7:s.age/60,k=reduced?1:Math.min(1,s.age/90);
- const skies={stitcho:['#101a35','#31617c'],dragon:['#432f4e','#cf8e70'],cat:['#302c55','#9a88ba'],yomi:['#203f58','#92bbb8']},sky=skies[id]||['#325365','#d4bc93'];
+ const skies={stitcho:['#101a35','#31617c'],dragon:['#432f4e','#cf8e70'],cat:['#302c55','#9a88ba'],yomi:['#203f58','#92bbb8'],nacar:['#082d43','#438e99']},sky=skies[id]||['#325365','#d4bc93'];
  c.save();const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,sky[0]);bg.addColorStop(1,sky[1]);c.fillStyle=bg;c.fillRect(0,0,W,H);
- drawChapterVista(c,{roomDef:{hero:id,composition:true},reduceMotion:reduced},{x:0,y:0},s.age,W,H);
+ if(id!=='nacar')drawChapterVista(c,{roomDef:{hero:id,composition:true},reduceMotion:reduced},{x:0,y:0},s.age,W,H);
+ else{
+  // Ocean-specific vector scenery, independent of campaign collisions.
+  c.save();
+  for(let i=0;i<9;i++){
+   const x=W*(i+1)/10, sway=reduced?0:Math.sin(seconds*.7+i)*W*.018;
+   c.strokeStyle='#7ed6cc55';c.lineWidth=Math.max(2,W*.006);
+   c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+sway,H*.3,x-W*.05,H*.5,x-W*.1,H*.82);c.stroke();
+  }
+  for(let i=0;i<13;i++){
+   const x=W*i/12,y=H*.88,high=H*(.07+(i%4)*.025);
+   c.strokeStyle=i%2?'#73b5ac':'#c8b7b1';c.lineWidth=Math.max(2,W*.004);
+   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-W*.03,y-high*.6,x-W*.01,y-high);c.moveTo(x,y-high*.35);c.quadraticCurveTo(x+W*.025,y-high*.6,x+W*.035,y-high*.8);c.stroke();
+  }
+  c.restore();
+ }
  c.fillStyle='#183346';c.globalAlpha=.48;c.beginPath();c.ellipse(W*.5,H*.8,W*.38,H*.09,0,0,Math.PI*2);c.fill();c.globalAlpha=1;
  const f=hero.forms[4];let pose=seconds<1.5?'idle':seconds<5?'cast':'victory',actorX=W*.5,actorY=H*.8;
  const arc=Math.sin(Math.PI*Math.max(0,Math.min(1,(seconds-1.5)/4)));
@@ -48,12 +64,14 @@ export function drawMemoryCelebration(c,g,W,H,draw){
  if(id==='frita'){pose=seconds<1.5?'idle':seconds<5?'jump':'victory';actorY-=arc*H*.18;}
  if(id==='pizza'){pose=seconds<2?'run':seconds<6?'cast':'victory';actorX+=Math.sin(seconds*.65)*W*.05;}
  if(id==='yomi'){pose=seconds<1.5?'idle':seconds<6?'cast':'victory';actorY-=arc*H*.05;}
+ if(id==='nacar'){pose=seconds<2?'idle':seconds<6?'glide':'victory';actorX+=Math.sin(seconds*.7)*W*.07;actorY-=arc*H*.16;}
  // A concrete prop performs with the hero, rather than a completion popup.
  c.save();c.strokeStyle='#fff0c5';c.fillStyle=hero.color;c.lineWidth=3;
  const px=W*.72,py=H*.5;
  if(id==='stitcho'){c.beginPath();c.ellipse(px,py,65,20,-.1,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#c1ece8';c.beginPath();c.ellipse(px,py-19,35,25,0,Math.PI,Math.PI*2);c.fill();c.stroke();for(let k=-1;k<=1;k++){c.fillStyle='#ffe3a0';c.beginPath();c.arc(px+k*24,py+2,4,0,Math.PI*2);c.fill();}}
  else if(id==='dino')for(let k=0;k<7;k++){c.beginPath();c.ellipse(W*.5,H*.8,70+k*17,12+k*5,0,0,Math.PI*2);c.globalAlpha=Math.max(0,.6-(seconds%1.4)*.4);c.stroke();}
  else if(id==='cuerno')for(let k=0;k<6;k++){c.strokeStyle=['#f4b9d5','#efd29e','#d5e8b0','#a6dfd6','#b8c5ea','#d7b3e8'][k];c.beginPath();c.arc(W*.5,H*.78,H*.3+k*7,Math.PI,Math.PI*2);c.stroke();}
+ else if(id==='nacar'){c.fillStyle='#b9e6d9';c.beginPath();c.ellipse(px,py,42,25,0,0,Math.PI*2);c.fill();c.stroke();for(let i=0;i<7;i++){const a=Math.PI+i*Math.PI/6;c.beginPath();c.moveTo(px,py+18);c.lineTo(px+Math.cos(a)*42,py+Math.sin(a)*25);c.stroke();}c.fillStyle='#fff3d4';c.beginPath();c.arc(px,py-6,11,0,Math.PI*2);c.fill();}
  else if(id==='cat'){c.fillStyle='#f5e9ca';c.beginPath();c.arc(px,py,36,0,Math.PI*2);c.fill();c.fillStyle=sky[0];c.beginPath();c.arc(px+14,py-12,31,0,Math.PI*2);c.fill();}
  else if(id==='pizza'){c.fillStyle='#eab57c';c.beginPath();c.ellipse(px,py,58,23,0,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#d9675c';for(let i=0;i<7;i++){const a=i*Math.PI*2/7;c.beginPath();c.ellipse(px+Math.cos(a)*35,py+Math.sin(a)*12,7,4,0,0,Math.PI*2);c.fill();}}
  else if(id==='frita')for(let i=0;i<7;i++){c.fillStyle=['#efd59a','#dca89c','#b9ddbd'][i%3];c.beginPath();c.ellipse(W*.5+(i-3)*W*.075,H*.52+Math.sin(seconds*1.5+i)*H*.06,10,16,i*.3,0,Math.PI*2);c.fill();c.stroke();}
