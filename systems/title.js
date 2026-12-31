@@ -531,7 +531,7 @@ function startSelected(chosenResumeForm = null) {
 function begin(kind,source="title") {
 pendingStartKind=kind;
 // The campsite already chose its own evolution. Do not overwrite it with the dossier.
-if(kind==="new"&&source!=="camp"){
+if(kind==="new"&&source!=="camp"&&source!=="atlas"){
   globalThis.__ohanaStartHero=selectedId;
   globalThis.__ohanaStartForm=selectedId==="cat"?selectedCatForm:null;
 }
@@ -622,7 +622,7 @@ applyLook();
 buildDots();
 // V100 Especial: native grid selection, no carousel arrow controls.
 mark(selectedId);
-mountHokuAtlas({select:id=>dispatchEvent(new CustomEvent("ohana-select",{detail:{id}})),onBegin:()=>begin("new"),onContinue:()=>document.getElementById('btn-continue')?.click(),onStory:()=>playTitleIntro({replay:true}),onHome:()=>playTitleIntro({home:true})});
+mountHokuAtlas({select:id=>dispatchEvent(new CustomEvent("ohana-select",{detail:{id}})),onBegin:()=>begin("new","atlas"),onContinue:()=>document.getElementById('btn-continue')?.click(),onStory:()=>playTitleIntro({replay:true}),onHome:()=>playTitleIntro({home:true})});
 const replay = document.createElement("button");
 replay.id = "btn-replay-welcome"; replay.type = "button"; replay.className = "cta ghost";
 replay.textContent = "Ver la bienvenida";

@@ -33,11 +33,11 @@ try{
  await fs.mkdir('test-results/v501',{recursive:true});
  await page.screenshot({path:'test-results/v501/album-mobile.png'});
  for(let pageIndex=0;pageIndex<10;pageIndex++){
-  assert.match(await album.locator('h3').innerText(),new RegExp('Página '+(pageIndex+1)+'/10'));
+  assert.match(await album.locator('h3.album-page-title').innerText(),new RegExp('Página '+(pageIndex+1)+'/10'));
   assert.equal(await album.locator('li').count(),10);
   await album.locator('#world1-album-next').tap();await page.clock.runFor(16);
  }
- assert.match(await album.locator('h3').innerText(),/Página 1\/10/);
+ assert.match(await album.locator('h3.album-page-title').innerText(),/Página 1\/10/);
  await page.keyboard.press('Tab');assert.ok(await album.evaluate(el=>el.contains(document.activeElement)));
  for(const [width,height] of [[320,650],[844,390],[1280,900]]){
   await page.setViewportSize({width,height});await page.clock.runFor(32);
