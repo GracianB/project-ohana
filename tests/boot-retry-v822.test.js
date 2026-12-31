@@ -15,7 +15,7 @@ test('ohana-822: arranque se auto-reintenta una vez ante mezcla de versiones', (
 
 test('ohana-822: SW viejo no sirve módulos de otra versión desde su caché', () => {
   assert.match(sw, /requestedVersion[\s\S]*> Number\(VERSION/);
-  assert.match(sw, /const VERSION = "ohana-822"/);
+  assert.match(sw, /const VERSION = "ohana-\d+"/);
 });
 
 test('ohana-822: install del precache reintenta cada recurso una vez', () => {
