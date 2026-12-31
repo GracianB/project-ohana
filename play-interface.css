@@ -175,3 +175,15 @@ body.compact-play.playing.guardian-fight #notification-container{top:var(--guard
 }
 
 .world1-album-panel li.story-fragment{font-size:11px!important;line-height:1.35;padding:8px;overflow-wrap:anywhere;text-align:center}
+
+/* Optional sanctuary compass: compact, readable at 320px and keyboard accessible. */
+.world1-album-panel .album-michi-compass{margin:12px 0;padding:12px;border:1px solid #aebfa3;border-radius:14px;background:#e6ead6;}
+.world1-album-panel .album-michi-compass[hidden],.world1-album-panel .album-compass-toggle[hidden]{display:none}
+.world1-album-panel .album-michi-compass h3{margin:0 0 6px;font-size:16px}
+.album-compass-regions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin:10px 0}
+.album-compass-region{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;font:500 12px/1.35 Outfit,sans-serif}
+.album-compass-region span{overflow-wrap:anywhere;min-width:0}
+.album-compass-region strong{font-variant-numeric:tabular-nums}
+.album-compass-region progress{grid-column:1/-1;width:100%;height:7px;accent-color:#537c62}
+.album-compass-toggle{width:100%;margin-top:4px}
+@media(max-width:420px){.album-compass-regions{grid-template-columns:1fr}}
