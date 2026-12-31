@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium, devices } from 'playwright';
+import { ROSTER } from '../../characters/roster.js';
+const FAMILY_IDS=ROSTER.map(hero=>hero.id).sort();
+assert.equal(ROSTER.length,12,'twelve-hero roster contract');
 import { startServer } from './server.mjs';
 import { FIRST_CONTENTFUL_PAINT_MS, SIMULATION_STEP_BUDGET_MS } from '../../tools/performance-budgets.mjs';
 
@@ -47,8 +50,8 @@ async function auditPage(page, label) {
   }));
   assert.equal(castAudit.fit,'measured-silhouettes',label+': portada still uses obsolete generic hero scale');
   assert.equal(castAudit.cast.length,12,label+': opening cast audit missing heroes');
-  assert.equal(new Set(castAudit.cast.map(hero=>hero.id)).size,12);
-  assert.ok(castAudit.measured>=8,label+': visual calibration could not inspect most characters');
+  assert.deepEqual(castAudit.cast.map(hero=>hero.id).sort(),FAMILY_IDS,label+': opening cast identity mismatch');
+  assert.ok(castAudit.measured>=10,label+': visual calibration could not inspect most characters');
   const featuredCast=castAudit.cast.filter(hero=>hero.visible);
   assert.equal(featuredCast.length,12,'V619 keeps the whole family visible around the featured story pair');
   assert.ok(featuredCast.every(hero=>hero.x-hero.paintedWidth/2>=-2&&hero.x+hero.paintedWidth/2<=castAudit.width+2),
@@ -425,7 +428,7 @@ async function auditPage(page, label) {
     };
   });
   assert.equal(titleLayout.introComplete, true, label + ': intro no entrega el menú');
-  assert.equal(titleLayout.visibleCards.length, 12, label + ': deben aparecer los doce personajes a la vez');
+  assert.deepEqual([...titleLayout.visibleCards].sort(),FAMILY_IDS,label+': selector must contain all twelve heroes');
   assert.ok(titleLayout.selected.left >= -2 && titleLayout.selected.right <= titleLayout.viewport.width + 2, label + ': personaje seleccionado fuera del panel');
   assert.ok(titleLayout.title.left >= -2 && titleLayout.title.right <= titleLayout.viewport.width + 2, label + ': cabecera fuera del viewport');
   assert.ok(titleLayout.title.top < titleLayout.hero.top + titleLayout.hero.height * 0.35, label + ': título cae dentro del carrusel');

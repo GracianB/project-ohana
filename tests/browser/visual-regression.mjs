@@ -583,7 +583,7 @@ try {
       scrollWidth: document.documentElement.scrollWidth,
     };
   });
-  assert.equal(titleLayout.visible.length, ROSTER.length, '01-character-select: faltan héroes en la nueva cuadrícula');
+  assert.deepEqual([...titleLayout.visible].sort(),ROSTER.map(r=>r.id).sort(),'01-character-select: all twelve hero identities must appear');
   assert.ok(titleLayout.selected.left >= -2 && titleLayout.selected.right <= titleLayout.width + 2, '01-character-select: héroe fuera del panel');
   assert.ok(titleLayout.title.left >= -2 && titleLayout.title.right <= titleLayout.width + 2, '01-character-select: cabecera fuera del viewport');
   assert.ok(titleLayout.controls.top >= titleLayout.title.bottom, '01-character-select: controles invaden el campamento');

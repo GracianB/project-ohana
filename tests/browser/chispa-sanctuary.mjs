@@ -48,7 +48,7 @@ try{
   drawChispaChain(pc,{life:20,pts:[{x:100,y:200},{x:300,y:400}]},{x:0,y:0},60,true);
   drawChispaTrail(pc,{life:30,x1:100,y1:400,x2:350,y2:400},{x:0,y:0},60,true);
   return scenes;
- });assert.equal(audit,415);
+ });assert.equal(audit,11*5*7+5*6,'all eleven guests plus Stitcho companion fixtures');
  await page.locator('#thunder-board').screenshot({path:'test-results/chispa-sanctuary/kit-and-companion.png'});
  await page.evaluate(()=>document.querySelector('#thunder-board').remove());
  await page.evaluate(async()=>{const {playIntro}=await import('/systems/intro.js');playIntro('start','Chispa',()=>{},'chispin');});

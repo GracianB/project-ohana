@@ -33,7 +33,7 @@ test("V81 Canvas memory: only three live cards and one DPR for side previews",()
  assert.match(atrium,/document\.body\.classList\.contains\("playing"\)/);
  assert.match(atriumCss,/#char-select\.atrium-on #chars \.char-card\.selected,[\s\S]*?filter:none!important/);
  assert.match(browser,/assert\.equal\(carouselAudit\.canvasFilter,'none'/);
- assert.match(visual,/assert\.equal\(titleLayout\.visible\.length, ROSTER\.length/);
+ assert.match(visual,/assert\.deepEqual\(\[\.\.\.titleLayout\.visible\]\.sort\(\),ROSTER\.map\(r=>r\.id\)\.sort\(\)/);
 });
 
 test("V81 finale extends reunion and caps ONLY its full-screen canvas",()=>{
