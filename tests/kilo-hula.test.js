@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {kiloHulaPose} from '../characters/art/lilo.js';
+import {kiloHulaPose} from '../characters/art/kilo.js';
 import {earnKiloPetal,kiloPetals} from '../systems/kilo-rhythm.js';
 globalThis.window=globalThis;globalThis.addEventListener ||= ()=>{};
 const {useAbility,updateAbilityFx,clearAbilityFx}=await import('../systems/abilities.js');

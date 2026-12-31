@@ -1,7 +1,7 @@
 # CHISPÍN V1 — Especificación de Cierre (Fase 3)
 
 ## 1. Identidad y Filosofía
-- **Arte 100% Canvas Vectorial:** Renderizado exclusivamente en [`characters/art/pikachu.js`](../characters/art/pikachu.js) y [`characters/art/chispin.js`](../characters/art/chispin.js), sin mapas de bits ni texturas externas.
+- **Arte 100% Canvas Vectorial:** Renderizado exclusivamente en [`characters/art/chispin.js`](../characters/art/chispin.js) y [`characters/art/chispin.js`](../characters/art/chispin.js), sin mapas de bits ni texturas externas.
 - **Cinco Formas Canónicas:**
   1. *Chispín Bebé:* Silueta compacta, orejas redondeadas, cola pequeña.
   2. *Chispín:* Ágil, mejillas brillantes palpitantes, cola en zigzag.

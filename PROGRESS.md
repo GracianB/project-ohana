@@ -1,3 +1,5 @@
+ohana-811 · **Identidad/IP y superficie segura.** Arte de Kilo/Stitcho/Chispín sin nombres heredados, rate limit en salas y auditoría innerHTML. Caché `ohana-811`.
+
 ohana-808 · **HOME V835 + identidad de combate.** Runtime HOME (bitácora de mareas, carreras de Nácar con splits, remate-art, fauna de Nácar) sobre los kits H/J/K/L y el redibujo del elenco. Caché `ohana-808`.
 
 ohana-807 · **Identidad de combate y redibujo del elenco (rescate de la PR #534).** Cada héroe tiene kits H/J/K/L propios y los 12 héroes con sus cinco formas se redibujan en Canvas con siluetas y accesorios propios; cámara con anticipación según velocidad y aterrizajes con polvo. Integrado sobre el núcleo offline ohana-806. Caché `ohana-807`.

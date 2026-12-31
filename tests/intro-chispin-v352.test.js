@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {CHISPIN_WELCOME_BEATS,chispinWelcomeBeat,drawChispinWelcomeFX} from "../systems/intro-chispin-stage.js";
-import {chispinWelcomeRig,chispinFootwork} from "../characters/art/pikachu.js";
+import {chispinWelcomeRig,chispinFootwork} from "../characters/art/chispin.js";
 import {CHISPIN_VISUAL_H} from "../characters/art/chispin.js";
 import {poseFingerprint} from "../characters/draw.js";
 import {WELCOME_CAST_ORDER,welcomeCastSpot,welcomeActorFit} from "../systems/intro-cast-fit.js";
@@ -97,7 +97,7 @@ test("V352 Chispin original presentCanvas redraws each facial, spring and cloud 
 });
 
 test("V352 no substituted drawing, no gameplay rewrite and seven earlier personalities preserved",()=>{
- const art=readFileSync(new URL("../characters/art/pikachu.js",import.meta.url),"utf8");
+ const art=readFileSync(new URL("../characters/art/chispin.js",import.meta.url),"utf8");
  const wrapper=readFileSync(new URL("../characters/art/chispin.js",import.meta.url),"utf8");
  const intro=readFileSync(new URL("../systems/intro.js",import.meta.url),"utf8");
  const draw=readFileSync(new URL("../characters/draw.js",import.meta.url),"utf8");
@@ -105,7 +105,7 @@ test("V352 no substituted drawing, no gameplay rewrite and seven earlier persona
   "function opts(","function stormSoul(","function paw(","function footOval(",
   "function drawChispinFootwork(","function cloud(","function bolt("])
   assert.ok(art.includes(component),"do not remove original "+component);
- assert.match(wrapper,/export \{default\} from "\.\/pikachu\.js"/);
+ assert.match(wrapper,/export default \{ id: "chispin", draw \}/);
  assert.match(art,/const welcome=chispinWelcomeRig\(pose,f\)/);
  assert.match(art,/o\.mouthSpark=0;o\.skyBolt=0;o\.whip=0/);
  assert.match(intro,/chispinWelcomeBeat\(loop,reduce\)/);

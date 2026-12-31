@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {kiloWelcomeBeat,KILO_WELCOME_BEATS,drawKiloWelcomeFX} from "../systems/intro-kilo-stage.js";
-import {kiloWelcomeRig,kiloFootwork} from "../characters/art/lilo.js";
+import {kiloWelcomeRig,kiloFootwork} from "../characters/art/kilo.js";
 import {KILO_VISUAL_H} from "../characters/art/kilo.js";
 import {poseFingerprint} from "../characters/draw.js";
 import {WELCOME_CAST_ORDER,welcomeCastSpot,welcomeActorFit} from "../systems/intro-cast-fit.js";
@@ -92,8 +92,8 @@ test("V350 painting cache changes with Kilo body, expression and rhythm",()=>{
  assert.equal(key,poseFingerprint(pose));
 });
 
-test("V350 Kilo uses real lilo.js inverse-kinematics and preserves six prior heroes",()=>{
- const art=readFileSync(new URL("../characters/art/lilo.js",import.meta.url),"utf8");
+test("V350 Kilo uses real kilo.js inverse-kinematics and preserves six prior heroes",()=>{
+ const art=readFileSync(new URL("../characters/art/kilo.js",import.meta.url),"utf8");
  const kilo=readFileSync(new URL("../characters/art/kilo.js",import.meta.url),"utf8");
  const intro=readFileSync(new URL("../systems/intro.js",import.meta.url),"utf8");
  const draw=readFileSync(new URL("../characters/draw.js",import.meta.url),"utf8");
@@ -101,7 +101,7 @@ test("V350 Kilo uses real lilo.js inverse-kinematics and preserves six prior her
    "function head(","function torso(","function uke(","function cape(",
    "function drawCrawl(","function drawKiloFootwork("])
   assert.ok(art.includes(name),"do not erase Kilo rig "+name);
- assert.match(kilo,/export \{ default \} from "\.\/lilo\.js"/);
+ assert.match(kilo,/export default \{ id: "kilo", draw \}/);
  assert.match(art,/const welcome=kiloWelcomeRig\(pose,f\)/);
  assert.match(art,/r\.handF\[0\]\+=listen/);
  assert.match(art,/r\.handB\[0\]-=listen/);

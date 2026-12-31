@@ -65,8 +65,9 @@
     const ctx = c.getContext("2d");
     const STATES = ["idle", "blink", "run0", "run1", "run2", "run3", "jump", "fall", "attack", "cast", "hurt", "victory", "flourish", "wall"];
     const nav = document.getElementById("nav");
-    nav.innerHTML = '<a href="./gallery.html"' + (ID ? "" : ' class="on"') + ">Todos</a>" +
-      ROSTER.map((r) => '<a href="?id=' + r.id + '"' + (r.id === ID ? ' class="on"' : "") + ">" + r.name + "</a>").join("");
+    const navLink = (href, label, on) => { const a = document.createElement("a"); a.href = href; a.textContent = label; if (on) a.className = "on"; return a; };
+    nav.append(navLink("./gallery.html", "Todos", !ID),
+      ...ROSTER.map((r) => navLink("?id=" + encodeURIComponent(r.id), r.name, r.id === ID)));
     document.getElementById("hint").textContent = ID
       ? "5 formas × 14 estados. Clic en el lienzo para volver a todos."
       : "Una fila por héroe, cinco formas en idle.";
