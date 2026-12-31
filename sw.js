@@ -1,6 +1,14 @@
-const VERSION = "ohana-811";
+const VERSION = "ohana-812";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
+  "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
+  "./systems/quimera-observatory-battle.js?v=" + VERSION,
+  "./systems/quimera-observatory-records.js?v=" + VERSION,
+  "./systems/quimera-observatory-guide.js?v=" + VERSION,
+  "./systems/quimera-observatory-pad.js?v=" + VERSION,
+  "./systems/quimera-observatory-analysis.js?v=" + VERSION,
+  "./systems/quimera-observatory-circuits.js?v=" + VERSION,
+  "./systems/quimera-observatory-v638.js?v=" + VERSION,
   "./assets/worlds/kilo-a1/arroyo.webp",
   "./assets/worlds/kilo-a1/corteza.webp",
   "./assets/worlds/kilo-a1/dosel.webp",
@@ -552,6 +560,14 @@ const PRECACHE = [
 // instalación solo descarga el grafo de arranque. Capítulos, sprites y
 // módulos opcionales se cachean bajo demanda en el fetch handler.
 const CORE_JS_EXCLUDED = new Set([
+  "systems/quimera-observatory-analysis.js",
+  "systems/quimera-observatory-battle.js",
+  "systems/quimera-observatory-battle-view.js",
+  "systems/quimera-observatory-circuits.js",
+  "systems/quimera-observatory-guide.js",
+  "systems/quimera-observatory-pad.js",
+  "systems/quimera-observatory-records.js",
+  "systems/quimera-observatory-v638.js",
   "systems/remate-art.js",
   "characters/art/chispa-sprite.js",
   "characters/art/chispa.js",
@@ -620,6 +636,14 @@ const PRECACHE_CORE = PRECACHE.filter((asset) => {
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
+  "systems/quimera-observatory-battle-view.js": "ed89106e249533a49f28d8e9806f2676fd58840b",
+  "systems/quimera-observatory-battle.js": "fb1e8953dd6276ae615374e1f412baec3298704c",
+  "systems/quimera-observatory-records.js": "dac0f1183efb42b70ca17a47d5b8e09e8590840d",
+  "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
+  "systems/quimera-observatory-pad.js": "f591fa31dd92f14e784ffe8d572bd9a531b36f9f",
+  "systems/quimera-observatory-analysis.js": "25f8c9b7cc107a598592c0fe747e54ce62c59594",
+  "systems/quimera-observatory-circuits.js": "f628fdc4bac7548fa7cabc95ff27fe3aa0d124f4",
+  "systems/quimera-observatory-v638.js": "6a22958eea15473200bc369ff82a221d6a102665",
   "assets/worlds/kilo-a1/arroyo.webp": "3e932775e1dd1fec8ada0258b3f8699eb19da4be",
   "assets/worlds/kilo-a1/corteza.webp": "0bd93fb68bc2e7ba6a2bd3719bc5aaffd22bc9de",
   "assets/worlds/kilo-a1/dosel.webp": "5f629a66bc5bbb4c07bb6eae887ff253e7712e20",
@@ -689,9 +713,9 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "d69dff0de1d8e4223d716859cc3966c87c4fef81",
+  "systems/hoku-atlas.js": "0150fdf6a05b22117aace28564ae4e4a612f8420",
   "systems/hoku-atlas-model.js": "f5657462dc1ca6cad18705b2eb4180b715683d9d",
-  "hoku-atlas.css": "be8a178ec56e3c13887e760f66fdc642e1fb55f7",
+  "hoku-atlas.css": "aa852a8247385aa2cbfd0e7d449ac328fdceff1d",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "b87581ae8aa936db3b7d1e390f9e13176793bad2",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -908,7 +932,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "aa3320e3bb38a1f4d027543ab603f098ef970fd3",
+  "index.html": "484b26beb56cb6e9d378e6176993dfa41a33631c",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -934,7 +958,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "a78fe94a5c3d0dcf3d98fc022d820b12e5525727",
+  "game.js": "627f2c4454e7753dc5f0dd667f66cbce1a1aaee0",
   "systems/hero-melee.js": "7f20cd4fbb3b705d531cdadbac9637ee259ca0d5",
   "systems/hero-specials.js": "ed5661b3eabcd118ebfac479950f712cf83f3dc1",
   "characters/art/redraw.js": "f214564245554d5cc02f06ce8032aaac527aed03",

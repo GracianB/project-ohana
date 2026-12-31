@@ -1,5 +1,6 @@
-ohana-811 · **Identidad/IP y superficie segura.** Arte de Kilo/Stitcho/Chispín sin nombres heredados, rate limit en salas y auditoría innerHTML. Caché `ohana-811`.
-ohana-811 · **Atlas de las cien conchas.** Rescate de la #522 sobre HOME: 100 conchas deterministas por profundidad en aguas abiertas de Nácar, diez páginas y treinta marcadores de desafío. Caché `ohana-811`.
+ohana-812 · **Eclipse Infinity.** Rescate de la #519: Observatorio de Quimera (29 patrones, replays deterministas, revisión temporal) y laboratorio de batalla continua de cuatro fases, estado solo de sesión sin tocar guardado ni campaña. Caché `ohana-812`.
+ohana-812 · **Identidad/IP y superficie segura.** Arte de Kilo/Stitcho/Chispín sin nombres heredados, rate limit en salas y auditoría innerHTML. Caché `ohana-812`.
+ohana-812 · **Atlas de las cien conchas.** Rescate de la #522 sobre HOME: 100 conchas deterministas por profundidad en aguas abiertas de Nácar, diez páginas y treinta marcadores de desafío. Caché `ohana-812`.
 
 ohana-809 · **Brújula de memoria de Michi.** Rescate de la #518 sobre HOME: brújula opcional tras sello y 25 recuerdos, progreso por zona y álbum sin spoilers. Caché `ohana-809`.
 
