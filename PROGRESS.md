@@ -1,3 +1,5 @@
+- **ohana-816** — Rescate #499: escenario ilustrado de bienvenida/selector/arranque (assets/startup, con degradación si faltan los WebP), perfil de héroe, aria-pressed y acento por tarjeta en el selector.
+
 ohana-814 · **Brújula de memoria de Michi.** Rescate de la #518 sobre HOME: brújula opcional tras sello y 25 recuerdos, progreso por zona y álbum sin spoilers. Caché `ohana-814`.
 ohana-814 · **Astral Odyssey V900–V902.** Expedición de diez misiones en tres caminos (Aurora, Marea, Ascua) con pasaporte verificable, duelo de ecos (V901) y ecos viajeros (V902), nombres propios sin referencias de terceros. Rescate de la pila #523/#528/#529 sobre HOME; módulos del observatorio compartidos con Eclipse (ohana-814). Caché `ohana-814`.
 ohana-814 · **Eclipse Infinity.** Rescate de la #519: Observatorio de Quimera (29 patrones, replays deterministas, revisión temporal) y laboratorio de batalla continua de cuatro fases, estado solo de sesión sin tocar guardado ni campaña. Caché `ohana-814`.

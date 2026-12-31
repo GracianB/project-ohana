@@ -669,3 +669,10 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 .astral-guest-picker select{width:100%;min-width:0;max-width:100%;color:#f4f3ee;background:#142239;border:1px solid #6f819b;border-radius:6px;padding:8px;font:inherit}
 .astral-guest-picker select:focus-visible{outline:2px solid #b5dfff;outline-offset:2px}
 [data-echo-comparison]{flex:1 1 100%;margin:0;overflow-wrap:anywhere}
+
+/* Rescate #499: escenario ilustrado (degrada sin los WebP) y perfil de héroe */
+.atlas-welcome-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.38;pointer-events:none}
+.atlas-stage-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.3;pointer-events:none}
+#atlas-stage{position:relative}
+.atlas-hero-profile{margin:6px 0 0;font:600 11px/1.4 Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--atlas-accent,#9de8e2)}
+body.hoku-atlas-on #char-select #hoku-atlas .char-card[aria-pressed="true"]{box-shadow:0 0 0 2px var(--hero-card-accent,#fff) inset}
