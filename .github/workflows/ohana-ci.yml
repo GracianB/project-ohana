@@ -1,12 +1,10 @@
 name: OHANA CI
 
 on:
+  # Branch PRs are tested by pull_request; avoid duplicate push runs.
   push:
     branches:
       - main
-      - 'feat/**'
-      - 'fix/**'
-      - 'chore/**'
   pull_request:
     branches:
       - main
