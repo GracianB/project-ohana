@@ -1249,6 +1249,17 @@ if (P.wall) {
 // V468: face LAST inside the body layer — the near arm stays in front of the
 // slice but can never cover the eyes or the mouth (Porcioncita bug).
 faceDraw(ctx, R, pose, P, F, tipY, f);
+if (f >= 1 && !P.dead) {
+  ctx.save();
+  ctx.fillStyle = c.basil;
+  ctx.beginPath(); ctx.ellipse(-W * 0.18, F.top + 10, 5 + f, 2.4, -0.5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "#1f5a22"; ctx.lineWidth = 1; ctx.stroke();
+  if (f >= 2) {
+    ctx.fillStyle = f === 4 ? "#ff6a1a" : "#d83a26";
+    ctx.beginPath(); ctx.moveTo(W * 0.16, F.top + 8); ctx.quadraticCurveTo(W * 0.22, F.top - 4, W * 0.28, F.top + 10); ctx.quadraticCurveTo(W * 0.2, F.top + 12, W * 0.16, F.top + 8); ctx.fill();
+  }
+  ctx.restore();
+}
 
 if (P.drool > 0) {
   const [mx, my] = uv(F, tipY, 0.12, F.fv);

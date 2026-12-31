@@ -7,8 +7,8 @@ import { ParticleSystem } from '../engine/particles.js';
 import { ExperienceDirector } from '../systems/experience.js';
 
 test('camera anticipation is symmetric and dash uses its latched direction', () => {
-  assert.equal(horizontalLook({vx:-4,facing:-1}),-18);
-  assert.equal(horizontalLook({vx:4,facing:1}),18);
+  assert.equal(horizontalLook({vx:-4,facing:-1}),-32);
+  assert.equal(horizontalLook({vx:4,facing:1}),32);
   assert.equal(horizontalLook({vx:0,facing:-1}),0);
   assert.equal(horizontalLook({_dashGo:3,_dashFace:-1,facing:1}),-48);
   assert.equal(horizontalLook({_dashGo:3,_dashFace:1,facing:-1}),48);

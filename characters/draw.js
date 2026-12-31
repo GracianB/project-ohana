@@ -9,6 +9,7 @@ import {STITCHO_VISUAL_H} from "./art/stitcho.js";
 import {KILO_VISUAL_H} from "./art/kilo.js";
 import { computePose, enhancePose, motionProfile, isDuetProtected, R } from "./rig.js";
 import { ART } from "./art/index.js";
+import { redrawScale } from "./art/redraw.js";
 import { drawKineticSignature } from "./kinetic-stagecraft.js";
 import { CUERNO_VISUAL_H } from "./art/cuerno.js";
 import { FRITA_VISUAL_H } from "./art/frita.js";
@@ -1340,6 +1341,8 @@ const cg = color.getContext("2d");
 cg.setTransform(1, 0, 0, 1, 0, 0);
 cg.clearRect(0, 0, W, W);
 cg.setTransform(ps, 0, 0, ps, W / 2, W * 0.78);
+const artScale = redrawScale(charId || art.id, pose.form);
+if (artScale !== 1) cg.scale(artScale, artScale);
 try { art.draw(cg, pose, R); } catch (e) { drawDefinitive(cg, charId || art.id, pose); }
 if (flashCol && flashA > 0) {
 const flash = sheet("flash", W);
@@ -1574,7 +1577,7 @@ drawShadow(ctx, 0, 2 + (air ? 3 : 0), H * (michiRig&&evo===4?.21:.3) * airK * sx
 ctx.scale(facing, 1);
 ctx.translate(recoilX + lunge, -formLift-(pose.powerLift||0)*H);
 
-if (!michiRig && p.id!=="chispin" && evo >= 3 && !air) drawGroundRing(ctx, H, color, t);
+if (!michiRig && p.id!=="chispin" && evo >= 1 && !air) drawGroundRing(ctx, H, color, t);
 if(!michiRig&&p.id!=="chispin")drawFlavor(ctx, p.id, H, t, evo, false);
 // Kilo's pale solar orbit belongs behind the body; the active L hoop keeps its own split depth.
 if(p.id==='kilo')drawEvolutionSignatureFX(ctx,p,H,pose,t);
@@ -1611,7 +1614,9 @@ drawPainted(ctx, painted, -iw / 2, -ih, iw, ih, flashCol, flashA);
 ctx.scale(sx * s, sy * s);
 try { presentCharacter(ctx, art, pose, flashCol, flashA, p.id); }
 catch (err) {
-  try { art.draw(ctx, pose, R); }
+  const artScale = redrawScale(p.id, pose.form);
+if (artScale !== 1) ctx.scale(artScale, artScale);
+try { art.draw(ctx, pose, R); }
   catch (e2) { if (!drawCharacter._warned) { drawCharacter._warned = true; console.warn("[ohana] dibujo", p.id, err); } }
 }
 }

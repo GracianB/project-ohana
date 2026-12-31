@@ -101,6 +101,15 @@ export function createBossNido() {
   };
 }
 
+export function syncNestPhase(e, game, helpers = {}) {
+  if (!e || e.fell || (e.introT || 0) > 0) return;
+  checkPhaseTransitions(e, game, {
+    reduceMotion: !!helpers.reduceMotion,
+    beep: helpers.beep || (() => {}),
+    showBossMessage: helpers.showBossMessage,
+  }, e.x + e.w / 2, e.y + e.h / 2);
+}
+
 export function updateBossNido(e, game, helpers) {
   e._rng = typeof helpers?.rng === "function" ? helpers.rng : Math.random;
   const {
