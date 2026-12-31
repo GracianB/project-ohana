@@ -642,7 +642,6 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   $('atlas-destinations').onclick=e=>{const button=e.target.closest('[data-atlas-room]');if(!button)return;if(button.getAttribute('aria-disabled')==='true'){$('atlas-feedback').textContent='El Corazón se abre al recuperar los diez sellos.';return;}room=button.dataset.atlasRoom;const owner=cards().find(c=>c.room===room)?.hero;if(owner&&owner!==hero&&!(hero==='ia'&&room==='w1-yomi')){hero=owner;form=0;select?.(hero);}update();};
   $('atlas-forms').onclick=e=>{const b=e.target.closest('[data-atlas-form]');if(!b||b.disabled)return;form=Number(b.dataset.atlasForm);update();};
   let destroyObservatory=null,destroyBattleLab=null;const expedition=createAstralExpedition();
-  let destroyObservatory=null,destroyBattleLab=null;
   const openObservatory=(options={})=>{
     const dialog=$('atlas-observatory-dialog');if(dialog.open)return;
     destroyObservatory?.();destroyObservatory=mountQuimeraObservatory($('atlas-observatory-content'),dialog,options);dialog.showModal();
@@ -652,7 +651,6 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     if(kind==='observatory'){openObservatory();return;}
     if(kind==='ocean-journal')paintOceanJournal($('atlas-ocean-journal-content'),saveStore.read());
     if(kind==='battle-lab'){destroyBattleLab?.();destroyBattleLab=mountBattleLab($('atlas-battle-lab-content'),dialog,{onPractice:openObservatory,expedition,astralOpen:b.hasAttribute('data-astral')});}
-    if(kind==='battle-lab'){destroyBattleLab?.();destroyBattleLab=mountBattleLab($('atlas-battle-lab-content'),dialog,{onPractice:openObservatory});}
     dialog.showModal();
   };
   for(const b of host.querySelectorAll('.atlas-dialog-close'))b.onclick=()=>b.closest('dialog').close();
