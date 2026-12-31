@@ -461,3 +461,8 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 @media(prefers-reduced-motion:reduce){
   body.hoku-atlas-on #char-select #hoku-atlas *,#ohana-intro.atlas-welcome *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+#ohana-intro.atlas-welcome.atlas-canvas-fallback{background:radial-gradient(ellipse at 76% 48%,rgba(44,119,147,.30),transparent 38%),#040c1a!important}
+#ohana-intro.atlas-welcome.atlas-canvas-fallback::before{content:""!important;display:block!important;position:absolute;z-index:0;pointer-events:none;width:min(62vw,72vh,760px);aspect-ratio:1;right:clamp(-100px,4vw,70px);top:50%;transform:translateY(-50%);border:1px solid rgba(141,234,233,.28);border-radius:50%;background:radial-gradient(circle,rgba(83,219,220,.18) 0 1px,transparent 2px),radial-gradient(ellipse at 50% 50%,rgba(35,97,125,.42),rgba(7,24,43,.08) 66%,transparent 70%);animation:atlas-fallback-turn 72s linear infinite}
+@keyframes atlas-fallback-turn{to{rotate:360deg}}
+@media(prefers-reduced-motion:reduce){#ohana-intro.atlas-welcome.atlas-canvas-fallback::before{animation:none!important}}

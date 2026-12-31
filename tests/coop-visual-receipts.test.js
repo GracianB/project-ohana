@@ -24,7 +24,7 @@ test('verified remote Chispin trio creates short-lived delivery receipt and acks
  assert.deepEqual(peer.visualReceipts[0].effects.map(f=>f.kind),['chain','trail','storm']);
  assert.equal(peer.visualReceipts[0].hero,'chispin');
  assert.equal(acks.length,1);
- assert.deepEqual(acks[0],{kind:'state',payload:{state:'fx-ack',scope:'epoch-x',frameNo:17}});
+ assert.deepEqual(acks[0],{kind:'state',payload:{state:'fx-ack',scope:'epoch-x',frameNo:17,attemptEpoch:0}});
  onlineCoop.receiveDirectEvent.call(peer,game,{kind:'effects',payload:packet});
  assert.equal(peer.visualReceipts.length,1,'retransmit must not duplicate a visual');
  assert.equal(acks.length,2,'duplicate can still be re-acknowledged after lost ACK');
