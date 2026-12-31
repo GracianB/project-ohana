@@ -1,3 +1,5 @@
+ohana-813 · **Astral Odyssey V900–V902.** Expedición de diez misiones en tres caminos (Aurora, Marea, Ascua) con pasaporte verificable, duelo de ecos (V901) y ecos viajeros (V902), nombres propios sin referencias de terceros. Rescate de la pila #523/#528/#529 sobre HOME; módulos del observatorio compartidos con Eclipse (ohana-812). Caché `ohana-813`.
+
 ohana-809 · **Brújula de memoria de Michi.** Rescate de la #518 sobre HOME: brújula opcional tras sello y 25 recuerdos, progreso por zona y álbum sin spoilers. Caché `ohana-809`.
 
 ohana-808 · **HOME V835 + identidad de combate.** Runtime HOME (bitácora de mareas, carreras de Nácar con splits, remate-art, fauna de Nácar) sobre los kits H/J/K/L y el redibujo del elenco. Caché `ohana-808`.
