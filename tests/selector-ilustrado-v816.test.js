@@ -5,14 +5,14 @@ import {readFileSync} from 'node:fs';
 const atlas = readFileSync(new URL('../systems/hoku-atlas.js', import.meta.url), 'utf8');
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('rescate #499: arte ilustrado sin peticiones a WebP ausentes', () => {
-  // The three startup WebP are not in the repo yet (binary upload pending).
-  // Referencing them anyway logs 404 resource errors and turns the browser
-  // audit red, so runtime must not request them until the files exist.
-  for (const asset of ['hoku-harbor.webp', 'hoku-showroom.webp', 'lantern-island.webp']) {
-    assert.ok(!atlas.includes(`assets/startup/${asset}`), asset);
-    assert.ok(!index.includes(`assets/startup/${asset}`), asset);
+test('rescate #499: arte ilustrado startup presente (ohana-821)', () => {
+  // Gracián subió los tres WebP startup; el runtime los pide con degradación.
+  for (const asset of ['hoku-harbor.webp', 'hoku-showroom.webp']) {
+    assert.ok(atlas.includes(`assets/startup/${asset}`), asset);
   }
+  assert.ok(index.includes('assets/startup/lantern-island.webp'));
+  assert.ok(atlas.includes('onerror="this.remove()"'));
+  assert.ok(index.includes('onerror="this.remove()"'));
 });
 
 test('rescate #499: perfil de héroe, aria-pressed y acento por tarjeta', () => {
