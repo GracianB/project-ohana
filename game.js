@@ -166,6 +166,7 @@ import { drawEncounterSignals } from "./systems/encounter-signals.js";
 import { resolveBody, hitsSolid } from "./engine/collide.js";
 import { XP_NEED,selectedStartingForm } from "./systems/xp.js";
 import { saveStore } from "./systems/save.js";
+import {unlockedEvolution,equipOwnedEvolution} from './systems/evolution-ownership.js';
 import { finiteOr as safeFiniteOr, damageEnemy as safeDamageEnemy, healPlayer as safeHealPlayer, damagePlayer as safeDamagePlayer, addPlayerXp as safeAddPlayerXp, addScore as safeAddScore, addKill as safeAddKill, addCombo as safeAddCombo } from "./systems/mutations.js";
 import { MAX_RUNTIME_ENEMIES, MAX_RUNTIME_PROJECTILES, MAX_RUNTIME_GHOSTS, MAX_RUNTIME_ORBS, MAX_RUNTIME_BOLTS, MAX_RUNTIME_SLASHES, MAX_RUNTIME_SAFE, pushRuntime, compactRuntimeList, compactLiveList, boundedFinite as runtimeBoundedFinite } from "./systems/runtime.js";
 import { createFixedClock } from "./engine/clock.js";
@@ -372,7 +373,7 @@ DOM.mute?.setAttribute("aria-pressed", String(muted));
 DOM.mute?.setAttribute("aria-label", muted ? "Activar sonido" : "Silenciar sonido");
 }
 function setPaused(on) {
-if (game.finale && game.finale.t > 0) return;
+if (on && game.finale && game.finale.t > 0) return;
 
 paused = !!on && game.running;
 clearBufferedActions(game.player);
@@ -693,6 +694,7 @@ if(game.personalAdventureSolo&&!game._e2eLegacyStart){
    const def=ROSTER.find(h=>h.id===targetHero)||ROSTER.find(h=>h.id===chapter.hero);
    game.player=makePlayer(def);
    game.player.evo=game._chosenStartForm;
+   game.player.maxUnlockedEvo=game._chosenStartForm;
    game.player.xp=XP_NEED[game._chosenStartForm]||0;
    applyForm(game.player,{silent:true});
    paintFit(game.player);
@@ -763,7 +765,7 @@ if(returningMichi){
 enterWorld1Collect(game);enterWorld1(game);
 // A genuinely earned seal restores exploration tools quietly. First visits
 // still start as babies; revisits do not replay four evolution cinematics.
-if(r.world1&&game.world1?.sealed&&game.player?.id===r.hero&&game.player.evo<4&&!selectedStartingForm(game)&&!returningMichi){
+if(r.world1&&game.world1?.sealed&&game.player?.id===r.hero&&game.player.evo<4&&!selectedStartingForm(game)&&!returningMichi&&!(game.player.id==="cat"&&(game._resumeCheckpoint||game._explicitStartForm!==null))){
  game.player.xp=Math.max(game.player.xp||0,420);game.player.evo=4;
  applyForm(game.player,{silent:true});renderAbilityBar();
 }
@@ -920,7 +922,8 @@ enterAdventure(game);
 Festival.onEnterRoom(game);
 Passives.onRoom(game);
 Magic.onRoom(game, id);
-save();
+// A Continue must not overwrite its only good checkpoint during reconstruction.
+if(!game._restoringSave)save();
 if(r.fusionBoss)updateHUD();
 dispatchEvent(new CustomEvent("ohana-room", { detail: {
 id,
@@ -989,7 +992,7 @@ applyForm(p, { silent: true });
 paintFit(p);
 return p;
 }
-function start(def) {
+function start(def, requestedStartForm = null) {
 game.loadRoom = loadRoom;
 game.showOceanDiscovery = (title, line) => showRoomMessage(title, line, {key:'ocean:'+title});
 game._cuernoIntroT = def?.id === "cuerno" && !reduceMotion ? 0 : null;
@@ -1008,9 +1011,23 @@ const resume = !onlineMode && (function () { try { return localStorage.getItem("
 // title card. Chapter transitions can change the hero without reopening title.
 if(resume&&game.personalAdventureSolo&&!game._e2eLegacyStart){
  const saved=saveStore.read();
- if(saved&&isWorld1Room(saved.roomId))def=ROSTER.find(h=>h.id===saved.id)||def;
+ // The saved campaign owner always wins over whichever title-card happened
+ // to be highlighted. This also covers valid legacy hub checkpoints.
+ if(saved)def=ROSTER.find(h=>h.id===saved.id)||def;
 }
+const requestedResumeForm=resume&&def.id==='cat'&&Number.isInteger(requestedStartForm)
+ ? Math.max(0,Math.min(4,requestedStartForm)) : null;
 try { localStorage.removeItem("ohana-resume"); } catch (e) {}
+// Always discard the previous run\'s transient form and checkpoint flags.
+game._chosenStartForm=null;
+game._resumeCheckpoint=false;
+game._restoringSave=resume;
+game._explicitStartForm=!resume&&def.id==="cat"&&Number.isInteger(requestedStartForm)
+  ? Math.max(0,Math.min(4,requestedStartForm)) : null;
+// Used by catGrowth throughout the room, not just during first load.
+// Replaying completed objectives must never grant 420 XP over a saved form.
+game._preserveCompletedCatForm=def.id==="cat"&&(resume||
+  Number.isInteger(requestedStartForm)||Number.isInteger(globalThis.__ohanaStartForm));
 input?.reset();
 clock.reset();
 t = 0;
@@ -1042,9 +1059,13 @@ game.experience?.reset();
 game.experience?.mount();
 game.player = makePlayer(def);
 game._chosenStartForm=null;game._startFormChoice=null;game._aquariumMichi=null;game.nacarTimes={};game.nacarSplits={};
-if (!resume&&!onlineMode&&typeof globalThis.__ohanaStartForm === "number") {
-  const chosenForm = Math.max(0, Math.min(4, globalThis.__ohanaStartForm));
+game.player.maxUnlockedEvo=0;
+const newForm = !resume && !onlineMode && def.id==='cat' && Number.isInteger(requestedStartForm) ? requestedStartForm
+  : !resume && !onlineMode && typeof globalThis.__ohanaStartForm === "number" ? globalThis.__ohanaStartForm : null;
+if (newForm !== null) {
+  const chosenForm = Math.max(0, Math.min(4, Math.round(newForm)));
   game.player.evo = chosenForm;
+  game.player.maxUnlockedEvo = chosenForm;
   game.player.xp = XP_NEED[chosenForm] || 0;
   applyForm(game.player, { silent: true });
   paintFit(game.player);
@@ -1156,6 +1177,7 @@ try {
     game._aquariumMichi=u.aquariumReturn||null;
     game.nacarTimes=u.nacarTimes||{};game.nacarSplits=u.nacarSplits||{};
     game.player.evo = u.evo;
+    game.player.maxUnlockedEvo=unlockedEvolution(u);
     game.player.xp = u.xp;
     // V313 saves contained one U EXP value. Migrate it to the equipped
     // partner only, rather than gifting it to all nine companions.
@@ -1177,6 +1199,12 @@ try {
     applyForm(game.player, { silent: true });
     paintFit(game.player);
     if (u.hp != null) game.player.health = Math.max(1, Math.min(game.player.maxHealth, u.hp));
+    // Continue defaults to the exact checkpointed form. An explicit selection
+    // can equip any PREVIOUSLY unlocked owned shape, preserving XP and health.
+    if(requestedResumeForm!==null&&requestedResumeForm<=game.player.maxUnlockedEvo){
+      equipOwnedEvolution(game.player,requestedResumeForm,applyForm);
+      paintFit(game.player);
+    }
     if (u.nineUsed) game.player._nineUsed = true;
     game.clearTicks = u.clearTicks || 0;
     game.best = u.best || null;
@@ -1185,7 +1213,10 @@ try {
     game.dragonTrial = u.dragonTrial || null;
     roomId = def.id==="nacar"&&u.roomId==="w1-cat" ? "w1-nacar" : ROOMS[u.roomId] ? u.roomId : "hub";
   }
-} catch (e) {}
+} catch (e) {
+  console.error("[OHANA] Saved checkpoint recovery failed",e);
+  throw e; // Surface the failure without replacing the last good save.
+}
 }
 // A solo chapter revisit keeps actual cleared-encounter evidence from the
 // validated save for already sealed chapters. Never infer a new boss win from
@@ -1204,7 +1235,13 @@ if(!resume&&!onlineMode&&game.world1Seals.includes('yomi')&&saveStore.read()?.se
 document.body.classList.add("playing");
 document.getElementById("char-select")?.classList.add("hidden");
 renderAbilityBar();
-if (!loadRoom(roomId)) loadRoom(game.personalAdventureSolo ? "w1-kilo" : "hub");
+if (!loadRoom(roomId)) {
+  if(resume){
+    const safeRoom=game.personalAdventureSolo?world1StartRoom(def.id,game.world1Seals):'hub';
+    if(!loadRoom(safeRoom))throw new Error("No se pudo recuperar ni el capítulo "+roomId+" ni la entrada segura "+safeRoom);
+    showSystemMessage('CONTINUAR','El capítulo guardado no estaba disponible. Hemos recuperado la entrada segura conservando tu evolución y progreso.');
+  }else if(!loadRoom(game.personalAdventureSolo ? "w1-kilo" : "hub"))throw new Error("El mundo inicial no se pudo abrir.");
+}
 // Direct solo chapter entry keeps its own arrival instead of replacing it with Kilo's prologue.
 if (!resume && game.roomDef?.world1 && !game.world1Seals.length && (game.roomDef.hero === "kilo" || game.onlineAdventure)) {
  const arrival=game.world1Cine||game._pendingWorld1Cine;
@@ -1215,7 +1252,22 @@ if (!resume && game.roomDef?.world1 && !game.world1Seals.length && (game.roomDef
  }
 }
 if(game._resumeCheckpoint){const c=checkpointFor(game.roomDef,game.checkpoints?.[game.roomId]);if(c){game.player.x=c.x-game.player.w/2;game.player.y=c.y-game.player.h;}game._resumeCheckpoint=false;}
-if (game._magicSnap) { Magic.restore(game._magicSnap); game._magicSnap = null; }
+// Apply the requested owned sea form AFTER chapter setup, which can restore
+// its own evolution state from the checkpoint or completed objectives.
+if(resume && requestedResumeForm!==null && game.player?.id==='cat'
+  && requestedResumeForm<=game.player.maxUnlockedEvo){
+  equipOwnedEvolution(game.player,requestedResumeForm,applyForm);
+  paintFit(game.player);
+  renderAbilityBar();
+}
+if (game._magicSnap) {
+  try { Magic.restore(game._magicSnap); }
+  catch (error) { console.warn("[OHANA] Optional spell snapshot could not be restored",error); }
+  game._magicSnap = null;
+}
+game._restoringSave=false;
+game._chosenStartForm=null;
+if (!resume) { globalThis.__ohanaStartForm=null; globalThis.__ohanaStartHero=null; }
 if (onlineMode) {
 void onlineCoop.start(game, def).catch((error) => {
   console.error("[OHANA online]", error);
@@ -1245,6 +1297,7 @@ return;
 }
 const previousHealth=p.health,previousMax=p.maxHealth;
 p.evo += 1;
+p.maxUnlockedEvo=Math.max(p.maxUnlockedEvo||0,p.evo);
 applyForm(p);
 if(game.roomDef?.kiloEncounterVersion)p.health=Math.min(p.maxHealth,previousHealth+Math.max(0,p.maxHealth-previousMax));
 if (p.id === "cuerno") { try { cuernoEvolveBurst(game, p); } catch (_) {} }
@@ -2154,7 +2207,10 @@ if (!h.taken && Math.hypot(p.x + p.w / 2 - h.x, p.y + p.h / 2 - h.y) < 36) {
   h.taken = true; healPlayer(p, 25); game.nums.add(h.x, h.y, "+HP", "#f66"); beep("pickup");
 }
 }
-if (!(portals.isBusy && portals.isBusy())) { tryDoors(); checkVoidDeath(); }
+// A charging portal may delay a door transition, never the lethal pit check.
+// Otherwise players could stand inside an abyss indefinitely during the charge.
+if (!(portals.isBusy && portals.isBusy())) tryDoors();
+checkVoidDeath();
 portals.update(game);
 if (portals.isBusy && portals.isBusy() && portals.charge) {
 const ov = typeof portals.getOverlay === "function" ? portals.getOverlay() : null;
@@ -2228,12 +2284,16 @@ else if (chapterGrowthWaiting(game) && p.xp >= (XP_NEED[p.evo + 1] || Infinity))
 const instrument = world1NextObjective(game);
 setPrompt(instrument ? instrument.label + " · " + instrument.action : "Devuelve su voz al siguiente instrumento", true);
 }
-else if (p.evo < 4 && p.xp >= (XP_NEED[p.evo + 1] || Infinity)) {
+else if ((p.id!=='cat'||p.evo>=(p.maxUnlockedEvo||0)) && p.evo < 4 && p.xp >= (XP_NEED[p.evo + 1] || Infinity)) {
 const nxt = p.forms && p.forms[p.evo + 1];
 setPrompt("Tu experiencia despierta" + (nxt ? " · " + nxt.name : " la siguiente forma"), true);
 }
 else setPrompt("", false);
-while (!game.relicScene && p.evo < Math.min(kiloUnlockedForm(game),stitchoUnlockedForm(game)) && XP_NEED[p.evo + 1] != null && p.xp >= XP_NEED[p.evo + 1]) evolve("xp");
+// Owned-form selection is distinct from XP already earned. Do not immediately
+// evolve an intentionally equipped older Michicornio shape on the next tick.
+while (!game.relicScene && (p.id!=='cat'||p.evo>=(p.maxUnlockedEvo||0))
+ && p.evo < Math.min(kiloUnlockedForm(game),stitchoUnlockedForm(game))
+ && XP_NEED[p.evo + 1] != null && p.xp >= XP_NEED[p.evo + 1]) evolve("xp");
 tickRam(p);
 }
 function tickRam(p) {
@@ -3741,8 +3801,55 @@ av.appendChild(cv);
 drawHudPortrait(cv,p,t,{reduceMotion:game.reduceMotion||reduceMotion});
 }
 
+function updateOwnedFormControl() {
+ const holder=document.querySelector('.evo-display');
+ const p=game.player,visible=!!p&&p.id==='cat'&&!!game.running&&!game.onlineAdventure;
+ if(!holder)return;
+ let wrap=document.getElementById('owned-forms');
+ if(!visible){if(wrap)wrap.hidden=true;return;}
+ if(!wrap){
+  wrap=document.createElement('section');wrap.id='owned-forms';
+  wrap.setAttribute('aria-label','Evoluciones desbloqueadas de Michicornio');
+  const toggleBtn=document.createElement('button');toggleBtn.type='button';toggleBtn.id='owned-form-toggle';
+  toggleBtn.setAttribute('aria-expanded','false');toggleBtn.setAttribute('aria-controls','owned-form-choices');
+  toggleBtn.textContent='✦ Cambiar evolución';
+  const choicesDiv=document.createElement('div');choicesDiv.id='owned-form-choices';
+  choicesDiv.setAttribute('role','group');choicesDiv.setAttribute('aria-label','Seleccionar una evolución conseguida');
+  choicesDiv.hidden=true;wrap.append(toggleBtn,choicesDiv);
+  holder.append(wrap);
+  wrap.querySelector('#owned-form-toggle').addEventListener('click',e=>{
+   e.stopPropagation();
+   const choices=wrap.querySelector('#owned-form-choices');
+   choices.hidden=!choices.hidden;
+   wrap.querySelector('#owned-form-toggle').setAttribute('aria-expanded',String(!choices.hidden));
+  });
+  wrap.querySelector('#owned-form-choices').addEventListener('click',e=>{
+   const button=e.target.closest('[data-owned-form]');
+   if(!button||!game.player||game.player.dead||game.onlineAdventure)return;
+   const chosen=Number(button.dataset.ownedForm);
+   if(!equipOwnedEvolution(game.player,chosen,applyForm))return;
+   paintFit(game.player);
+   renderAbilityBar();save();updateHUD();
+  });
+ }
+ wrap.hidden=false;
+ const max=unlockedEvolution({evo:p.evo,maxEvo:p.maxUnlockedEvo});
+ const key=p.id+':'+p.evo+':'+max;
+ if(wrap.dataset.renderKey===key)return;
+ wrap.dataset.renderKey=key;
+ const toggle=wrap.querySelector('#owned-form-toggle');
+ toggle.textContent='✦ Evoluciones '+(p.evo+1)+'/'+(max+1)+' · Cambiar';
+ const group=wrap.querySelector('#owned-form-choices');
+ const names=p.evoNames||p.forms?.map(f=>f.name)||[];
+ group.replaceChildren(...names.map((name,i)=>{
+  const b=document.createElement('button');b.type='button';b.dataset.ownedForm=String(i);
+  b.disabled=i>max;if(i>max)b.setAttribute('aria-disabled','true');
+  b.setAttribute('aria-pressed',String(i===p.evo));b.textContent=(i+1)+' · '+name;return b;
+ }));
+}
 function updateHUD() {
 const p = game.player; if (!p) return;
+updateOwnedFormControl();
 const ocean=!!game.roomDef?.nacarChapter;
 const jumpHint=ocean?'mantener: ascender':p.id==='cat'&&p.evo===1?'saltar · mantener: aletear':p.id==='cat'&&p.evo===4?'mantener: volar':'saltar';
 if(game._jumpHint!==jumpHint){
@@ -4121,7 +4228,24 @@ if (!canAct() || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target?.clo
 const kind = Object.keys(CUERNO_PLAY_KEYS).find((k) => CUERNO_PLAY_KEYS[k] === e.key);
 if (kind) queueCuernoPlay(kind);
 });
-addEventListener("ohana-start", (e) => start(ROSTER.find((r) => r.id === e.detail?.id)));
+addEventListener("ohana-start", (e) => {
+  const def=ROSTER.find((r) => r.id === e.detail?.id);
+  if(!def){e.detail?.onResult?.(false,new Error("Personaje no encontrado"));return;}
+  try {
+    start(def,e.detail?.startForm);
+    e.detail?.onResult?.(true);
+  } catch(error) {
+    // Never call returnToMenu here: it would save a half-initialized character
+    // over the checkpoint the player is trying to recover.
+    console.error("[OHANA] Could not start or restore adventure",error);
+    game._restoringSave=false;game._resumeCheckpoint=false;game.running=false;
+    game.world1Cine=null;game._pendingWorld1Cine=null;paused=false;
+    document.body.classList.remove("playing","boss-fight");
+    document.getElementById("char-select")?.classList.remove("hidden");
+    closeOverlays();
+    e.detail?.onResult?.(false,error);
+  }
+});
 addEventListener("keydown", (e) => {
 if (game.running || overlayOpen() || e.repeat) return;
 if (/^[0-9]$/.test(e.key)) {
