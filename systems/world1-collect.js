@@ -1,3 +1,4 @@
+import {nacarMemoryPlacements} from './nacar-room.js';
 import {michiGuideAvailable,michiMemoryRegions} from './michi-memory-guide.js';
 import {drawMichiMemory} from '../worlds/michi-adventure-art.js';
 import {MICHI_PAGES} from './michi-adventure.js';
@@ -114,6 +115,7 @@ function safeMemoryPlacement(room,item,band){
 export function world1CollectPlacements(room) {
   if (!room?.plats?.length) return [];
   if(room.michiSanctuary)return room.michiSanctuary.memories.map(m=>({...m}));
+  if(room.nacarChapter)return nacarMemoryPlacements(room);
   const W = Math.max(1000, num(room.width, 9600)), r = rng(hash("collect:" + room.id));
   const ledges = room.plats.filter((p) => p[3] <= 40 && p[2] >= 90);
   const stations = room.seal?.stations || [];

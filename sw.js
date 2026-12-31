@@ -1,4 +1,4 @@
-const VERSION = "ohana-809";
+const VERSION = "ohana-810";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./assets/worlds/kilo-a1/arroyo.webp",
@@ -650,7 +650,7 @@ const PRECACHE_REVISIONS = {
   "assets/photobooth/ia.webp": "6b70c310b42925cbf0a135a5bfff3e64a9000bf9",
   "characters/art/ia.js": "8bb3eca84e2336edbdc7d4e14cf077fb119bdf9c",
   "systems/nacar-chapter.js": "a8e34b3363b2b48dce7672c76c5ae7dec3553fcd",
-  "systems/nacar-room.js": "8324409a7576e1fe98df59ee03678f89a4bf8086",
+  "systems/nacar-room.js": "c51183ad74fa4b458347156481c92d68de82b282",
   "worlds/nacar-seabed.js": "43ad3d755bbf5e058e611d770bcfd3b9ea2af843",
   "systems/michi-adventure.js": "1a78a910a2336e49990192260d48c149caf9159a",
   "worlds/michi-adventure-art.js": "1636aabb4493316763af546204ad067449d27e2f",
@@ -828,7 +828,7 @@ const PRECACHE_REVISIONS = {
   "systems/world1-select.js": "4ad3724a62405e216ea48d918eaf5380d3efbc07",
   "systems/theatre-stage.js": "7b40f52e5515069f19fe5af803c0724077da5319",
   "systems/world1-progress.js": "1daf43b8ca37353632f09080055c6f11093d8c5e",
-  "systems/world1-collect.js": "6fc0050d12481a26fad2d8df2cc2477a60be1d4b",
+  "systems/world1-collect.js": "f53e8703f505a4e32b0ad0c306185b655ba96279",
   "systems/world1-boss.js": "4c1908d3c57a4b0820f714adf4a4680763d70243",
   "systems/fusion-boss.js": "132f9ca1869c60b2fb9d7dea8fba4b9bf0ebd89e",
   "systems/quimera-art.js": "7b2792362cdce1710d33f49756ee29108cd04991",
@@ -911,7 +911,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "b2d16bbb5c7213b771c878a7a3965e34b16bb23c",
-  "index.html": "63e26c9086b93186eaf241e169ca42820d17ab81",
+  "index.html": "148d1aaf59cadb0c337bc529757b818550aaf248",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",

@@ -1,3 +1,5 @@
+ohana-810 · **Atlas de las cien conchas.** Rescate de la #522 sobre HOME: 100 conchas deterministas por profundidad en aguas abiertas de Nácar, diez páginas y treinta marcadores de desafío. Caché `ohana-810`.
+
 ohana-809 · **Brújula de memoria de Michi.** Rescate de la #518 sobre HOME: brújula opcional tras sello y 25 recuerdos, progreso por zona y álbum sin spoilers. Caché `ohana-809`.
 
 ohana-808 · **HOME V835 + identidad de combate.** Runtime HOME (bitácora de mareas, carreras de Nácar con splits, remate-art, fauna de Nácar) sobre los kits H/J/K/L y el redibujo del elenco. Caché `ohana-808`.
