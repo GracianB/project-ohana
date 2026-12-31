@@ -17,6 +17,7 @@ try{
   const {ROSTER}=await import("/characters/roster.js");
   return ROSTER.map(hero=>hero.id);
  });
+ assert.equal(heroes.length,12,'twelve guest movement rigs');assert.ok(heroes.includes('nacar')&&heroes.includes('ia'));
  const expectedPartners=heroes.length-1;
  const expectedDraws=expectedPartners*5*3;
  let checked=0;

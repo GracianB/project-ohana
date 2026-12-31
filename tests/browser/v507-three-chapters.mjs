@@ -19,7 +19,7 @@ try{
  const sanctuary=hero==='cat'?await page.evaluate(async()=>
   (await import('/systems/world1-rooms.js')).WORLD1_ROOMS['w1-cat']):null;
  const catExpedition=hero==='cat'?sanctuary.expedition?.nodes||[]:[];
- let michiZone='court';
+ let michiZone='court',lastMichiSample=null,unchangedMichiSamples=0;
  let s=await step(600),deaths=0,resumed=false,attacks=0,thermal=false;const forms=new Set([s.evo]),patterns=new Set();
  await page.locator('#game').focus();
  for(let i=0;i<2500&&!s.world1.sealed;i++){
@@ -146,7 +146,13 @@ try{
     if(restored)michiZone=restored.id;
    }
   }
-  if(i%100===0){console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,hp:s.hp,xp:s.xp,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,thermal}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
+  if(i%100===0){
+   if(hero==='cat'){
+    const sample=JSON.stringify({x:Math.round(s.player.x),y:Math.round(s.player.y),done:s.world1.done,zone:michiZone,boss:boss?.hp,echoes:expedition?.done?.length});
+    unchangedMichiSamples=sample===lastMichiSample?unchangedMichiSamples+1:0;lastMichiSample=sample;
+    assert.ok(unchangedMichiSamples<3,'Michi route stalled: '+sample);
+   }
+   console.log('PILOT',JSON.stringify({hero,i,x:s.player.x,y:s.player.y,hp:s.hp,xp:s.xp,evo:s.evo,done:s.world1.done,boss:boss?.hp,phase:b?.phase,attacks,thermal}));await page.screenshot({path:`test-results/v507/${hero}-debug.png`});}
  }
  assert.equal(s.world1.sealed,true,hero+' must earn its seal');assert.equal(resumed,true);assert.deepEqual([...forms].sort(),[0,1,2,3,4]);assert.ok(attacks>=4);assert.ok(patterns.size>=2,'adaptive boss must execute distinct warnings');assert.ok([...patterns].every(n=>[0,1,2,3].includes(n))); /* V2 counter-patterns; full native cycle is unit-tested. */
  const data=await page.evaluate(()=>window.__OHANA_E2E.nextChapterState());
