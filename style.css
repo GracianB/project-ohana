@@ -3721,3 +3721,9 @@ body.playing .ability-slot {
 
 /* The ten-second discovery scene keeps the stage clear of combat chrome. */
 body.relic-cinema > :not(#game):not(#pause-overlay):not(#a11y-game-announcements):not(script):not(style){visibility:hidden!important;pointer-events:none!important}
+
+/* Accesibilidad: foco visible de teclado y movimiento reducido global */
+:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

@@ -1,9 +1,9 @@
-ohana-813 · **Astral Odyssey V900–V902.** Expedición de diez misiones en tres caminos (Aurora, Marea, Ascua) con pasaporte verificable, duelo de ecos (V901) y ecos viajeros (V902), nombres propios sin referencias de terceros. Rescate de la pila #523/#528/#529 sobre HOME; módulos del observatorio compartidos con Eclipse (ohana-813). Caché `ohana-813`.
-ohana-813 · **Eclipse Infinity.** Rescate de la #519: Observatorio de Quimera (29 patrones, replays deterministas, revisión temporal) y laboratorio de batalla continua de cuatro fases, estado solo de sesión sin tocar guardado ni campaña. Caché `ohana-813`.
-ohana-813 · **Identidad/IP y superficie segura.** Arte de Kilo/Stitcho/Chispín sin nombres heredados, rate limit en salas y auditoría innerHTML. Caché `ohana-813`.
-ohana-813 · **Atlas de las cien conchas.** Rescate de la #522 sobre HOME: 100 conchas deterministas por profundidad en aguas abiertas de Nácar, diez páginas y treinta marcadores de desafío. Caché `ohana-813`.
+ohana-814 · **Brújula de memoria de Michi.** Rescate de la #518 sobre HOME: brújula opcional tras sello y 25 recuerdos, progreso por zona y álbum sin spoilers. Caché `ohana-814`.
+ohana-814 · **Astral Odyssey V900–V902.** Expedición de diez misiones en tres caminos (Aurora, Marea, Ascua) con pasaporte verificable, duelo de ecos (V901) y ecos viajeros (V902), nombres propios sin referencias de terceros. Rescate de la pila #523/#528/#529 sobre HOME; módulos del observatorio compartidos con Eclipse (ohana-814). Caché `ohana-814`.
+ohana-814 · **Eclipse Infinity.** Rescate de la #519: Observatorio de Quimera (29 patrones, replays deterministas, revisión temporal) y laboratorio de batalla continua de cuatro fases, estado solo de sesión sin tocar guardado ni campaña. Caché `ohana-814`.
+ohana-814 · **Identidad/IP y superficie segura.** Arte de Kilo/Stitcho/Chispín sin nombres heredados, rate limit en salas y auditoría innerHTML. Caché `ohana-814`.
+ohana-814 · **Atlas de las cien conchas.** Rescate de la #522 sobre HOME: 100 conchas deterministas por profundidad en aguas abiertas de Nácar, diez páginas y treinta marcadores de desafío. Caché `ohana-814`.
 
-ohana-809 · **Brújula de memoria de Michi.** Rescate de la #518 sobre HOME: brújula opcional tras sello y 25 recuerdos, progreso por zona y álbum sin spoilers. Caché `ohana-809`.
 
 ohana-808 · **HOME V835 + identidad de combate.** Runtime HOME (bitácora de mareas, carreras de Nácar con splits, remate-art, fauna de Nácar) sobre los kits H/J/K/L y el redibujo del elenco. Caché `ohana-808`.
 
