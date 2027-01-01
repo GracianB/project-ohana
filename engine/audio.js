@@ -201,6 +201,17 @@ const BANK = {
   pepperoni: () => { tone(400, 700, 0.1, 0.05, "square"); noise(0.2, 0.04, 0, { f0: 2000 }); },
   cheese: () => { tone(200, 700, 0.35, 0.06, "sine", 0, { vibrato: 8 }); },
   oven: () => { noise(1.0, 0.08, 0, { type: "lowpass", f0: 1200, f1: 400, attack: 0.2 }); tone(90, 70, 1.0, 0.05, "sawtooth"); },
+  // ohana-841 · Horno de Pizza: motivo La–Do#–Mi (N(-12)/N(-8)/N(-5),
+  // raíz MIDI 57) + SFX de queso/ventilación. sfx() no pasa opciones:
+  // recetas fijas; el silbido de estado se re-dispara desde tickOven.
+  pizzaMotif: () => arp([N(-12), N(-8), N(-5)], 0.09, 0.32, 0.05, "triangle"),
+  ovenBell: () => { tone(1568, 1568, 0.6, 0.028, "sine"); tone(2093, 2093, 0.4, 0.014, "sine", 0.02); },
+  cheeseStretch: () => { tone(200, 700, 0.35, 0.05, "sine", 0, { vibrato: 8 }); tone(700, 240, 0.14, 0.045, "sine", 0.33); },
+  cheeseBubble: () => { tone(334, 160, 0.09, 0.04, "sine"); noise(0.04, 0.02, 0, { type: "lowpass", f0: 900 }); },
+  ventWhistle: () => noise(0.5, 0.05, 0, { type: "bandpass", f0: 3200, f1: 1800, q: 6, attack: 0.08 }),
+  overheatWarn: () => tone(2200, 2400, 0.3, 0.018, "sine"),
+  steamBurst: () => { noise(0.7, 0.09, 0, { type: "bandpass", f0: 2400, f1: 700, q: 0.8, attack: 0.03 }); arp([N(-5), N(-8), N(-12)], 0.09, 0.3, 0.04, "triangle", 0.05); },
+  doughSlump: () => { noise(0.4, 0.05, 0, { type: "lowpass", f0: 600, f1: 180, attack: 0.06 }); tone(160, 90, 0.35, 0.04, "sine"); },
   // pasivos
   pound: () => { tone(70, 35, 0.6, 0.15, "sine"); noise(0.5, 0.12, 0, { type: "lowpass", f0: 500, f1: 100 }); },
   slide: () => noise(0.35, 0.06, 0, { f0: 1500, f1: 700, q: 0.8 }),

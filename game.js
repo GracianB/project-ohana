@@ -131,11 +131,12 @@ import { getLook, paintFit, PAINT_WORLD } from "./characters/look.js";
 import { clearRank, formatClear, rememberBest } from "./systems/save.js";
 import { earnKiloPetal } from "./systems/kilo-rhythm.js";
 import {POWER_LEVELS,extraAbility,powerAbility} from "./systems/evolution-attacks.js";
-import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction, registerDinoEcho,hitEnemy as hitArenaEnemy, registerPearls, tickPearls, drawPearls, hurtVigilia } from "./systems/abilities.js";
+import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction, registerDinoEcho,hitEnemy as hitArenaEnemy, registerPearls, tickPearls, drawPearls, hurtVigilia, tickOven, hurtOven, registerTemp } from "./systems/abilities.js";
 import { nacarHudSlotHtml, pearlHud } from "./characters/nacar-revolution.js";
 import { vigiliaHud } from "./characters/yomi-revolution.js";
 import { overloadHud } from "./characters/chispin-revolution.js";
 import { salHud, corrodeShield } from "./characters/frita-revolution.js";
+import { hudModel as ovenHudModel, ovenSpeedMul, tempMods as ovenMods } from "./characters/pizza-oven.js"; // ohana-841
 import { drawChispaMarkOverlay } from "./engine/chispa-mark-overlay.js";
 import { showSystemMessage, showRoomMessage, showErrorMessage, showObjectiveMessage, showCombatMessage, showBossMessage, showEvolutionMessage, dismissNotifications, setPersistentObjective, clearPersistentObjective, messageManager } from "./systems/notify.js";
 import { ParticleSystem } from "./engine/particles.js";
@@ -1456,6 +1457,12 @@ const applied=Math.max(0,healthBefore-e.hp);
 if(!applied){showBlockedHit(game,e);return;}
 d=applied;
 if(e.hp<healthBefore)recordKiloHit(game,'H',p._swing);
+if(p.id==="pizza"&&p._swing){ // ohana-841: H conecta calienta (tope swing +10)
+  const sw=p._swing;
+  if(!sw.ovenGain){ const g=[5,5,8][Math.min(3,sw.ovenStep||1)-1]; sw.ovenGain=g;
+    registerTemp(game,p,{type:"h"+Math.min(3,sw.ovenStep||1),id:"h:"+sw.ovenId}); }
+  else if(sw.ovenGain<10){ sw.ovenGain+=2; registerTemp(game,p,{type:"hExtra",id:"h:"+sw.ovenId+":"+sw.ovenGain}); }
+}
 registerBossPunish(e);
 const face = p.facing || 1;
 e.vx = shieldBlock ? 0 : face * (e.boss ? 3 : 8) * push;
@@ -1545,8 +1552,8 @@ const slash = meleeSlash(p, kit, reach);
 pushRuntime(game.slashes, slash, MAX_RUNTIME_SLASHES);
 if (!reduceMotion) pushRuntime(game.slashes, { ...slash, life: 9, max: 9, w: reach * 0.78, y: slash.y - 10 }, MAX_RUNTIME_SLASHES);
 const combo = p._meleeCombo || 1;
-const dmg = Math.round(def.dmg * (1 + (combo - 1) * 0.12 + evo * 0.04));
-p._swing = { reach, low: !!kit.low, dmg, kb: kit.kb || 1, hit: new Set(), kit, box };
+const dmg = Math.round(def.dmg * (1 + (combo - 1) * 0.12 + evo * 0.04) * (p.id==="pizza"?ovenMods(p._pizzaTemp??35).dmg:1)); // ohana-841 snapshot H, tibio identidad
+p._swing = { reach, low: !!kit.low, dmg, kb: kit.kb || 1, hit: new Set(), kit, box, ovenStep: combo, ovenGain: 0, ovenId: (p._ovenSwingSeq=(p._ovenSwingSeq||0)+1) };
 for (const e of game.enemies) {
 if (!e || e.dying || e.hp <= 0 || e.invuln > 0) continue;
 if (aabb(box, e)) {
@@ -1594,6 +1601,7 @@ function attack() {
 if(game.relicScene||game.finalHeroChoiceOpen||game.finalRitualEnabled&&game.finalGauntlet?.phase==='summoning')return;
 const p = game.player;
 if (!p || p.dead) return;
+if (p.id === "pizza" && p._oven?.venting) return; // ohana-841: ventilando no hay H
 if (p.melee > 0) { p.meleeBuf = 8; return; }
 p._chargeAction=(p._chargeAction||0)+1;
 
@@ -1691,7 +1699,7 @@ if(p._lanternShield.amount<=0)p._lanternShield=null;
 if(!(amount>0)){p.invuln=Math.max(p.invuln||0,30);return;}
 }
 const beforeDamage=p.health;damagePlayer(p, amount);p._hurtAt=t;p.hurtFlash=18;
-if(p.health<beforeDamage)hurtVigilia(game,p); // −1 mecha solo con pérdida real
+if(p.health<beforeDamage){hurtVigilia(game,p);hurtOven(game,p);} // pérdida real: mecha y horno −12
 game.combatReport||={hits:0,damage:0};game.combatReport.hits++;game.combatReport.damage+=Math.max(0,beforeDamage-p.health);
 resetPlayerLocomotion(p);if(p._kiloFlightMode==='solar')stopKiloFlight(p);
 p.invuln = 42;
@@ -2073,7 +2081,7 @@ const jumpPressed = input?.consumePress?.(["w", "arrowup", " "]) ?? (!!jump && !
 const drop = !!(keys["s"] || keys["arrowdown"]);
 const swimming=!!game.roomDef?.nacarChapter;
 // Sanctuary travel is deliberate: E / Use. Down only descends or drops.
-const moveSpeed=updatePlayerLocomotion(p,{axisX,pressedLeft:input?.consumePress?.(['a','arrowleft']),pressedRight:input?.consumePress?.(['d','arrowright']),drop,t})*(p.id==='frita'&&p._sal?.active?1.18:1); // ohana-840 Punto de sal
+const moveSpeed=updatePlayerLocomotion(p,{axisX,pressedLeft:input?.consumePress?.(['a','arrowleft']),pressedRight:input?.consumePress?.(['d','arrowright']),drop,t})*(p.id==='frita'&&p._sal?.active?1.18:1)*(p.id==='pizza'?ovenSpeedMul(p._oven,(Number(game.t)||0)*16.7,!!p.grounded):1); // ohana-840 sal · ohana-841 horno (solo suelo)
 if (p.dash > 0) p.dash--;
 if (p._dashGo > 0) p._dashGo--;
 if (p.melee > 0) p.melee--;
@@ -2232,7 +2240,7 @@ if (!o.taken && Math.hypot(p.x + p.w / 2 - o.x, p.y + p.h / 2 - o.y) < 28) {
   const orbXp = 4 + Surprises.starOrbBonus();
   addPlayerXp(p, orbXp);
   void onlineCoop.signal(game, "orb", { x: o.x, y: o.y, xp: orbXp, roomId: game.roomId });
-  addScore(25); beep("pickup"); game.nums.add(o.x, o.y, "+XP", "#ffe66a");
+  addScore(25); beep("pickup"); game.nums.add(o.x, o.y, "+XP", "#ffe66a"); if(p.id==="pizza")registerTemp(game,p,{type:"orb"}); // ohana-841 ingrediente +12
   if (game.orbs.every((q) => q.taken)) { beep("objective"); showObjectiveMessage("CRISTALES COMPLETOS", room().name + " · todos los cristales recogidos"); addScore(100); }
 }
 }
@@ -2555,6 +2563,7 @@ if (!e.boss && e.hp <= 0 && posed && !molts) {
 if (e.flash > 0) e.flash--;
 if (e._impactFrame > 0) e._impactFrame--;
 if (e._hitT > 0) e._hitT--;
+if ((e._cheeseSlowUntil || 0) > t) e.vx *= e.boss ? 0.9 : 0.8; // ohana-841 ralentí de queso al rojo
 if (e.stun > 0) {
   e.stun--;
   if (!e.boss && e.stun > 5) {
@@ -3815,7 +3824,7 @@ function renderAbilityBar() {
 const bar = DOM.abilityBar;
 if (!bar || !game.player) return;
 const evo = Number(game.player.evo) || 0;
-const kiloHelp=document.getElementById("kilo-kit-help");if(kiloHelp)kiloHelp.hidden=game.player.id!=="kilo";const stHelp=document.getElementById("stitcho-kit-help");if(stHelp)stHelp.hidden=game.player.id!=="stitcho";const chHelp=document.getElementById("chispin-kit-help");if(chHelp)chHelp.hidden=game.player.id!=="chispin";
+const kiloHelp=document.getElementById("kilo-kit-help");if(kiloHelp)kiloHelp.hidden=game.player.id!=="kilo";const stHelp=document.getElementById("stitcho-kit-help");if(stHelp)stHelp.hidden=game.player.id!=="stitcho";const chHelp=document.getElementById("chispin-kit-help");if(chHelp)chHelp.hidden=game.player.id!=="chispin";const pzHelp=document.getElementById("pizza-kit-help");if(pzHelp)pzHelp.hidden=game.player.id!=="pizza";
 const yomiHelp=document.getElementById("yomi-kit-help");if(yomiHelp){yomiHelp.hidden=game.player.id!=="yomi";
 if(game.player.id==="yomi")yomiHelp.innerHTML="<strong>Yomi · VIGILIA:</strong> "+(evo<1?"tu farol alumbra: quien quede ILUMINADO recibe +15 % de tu daño. La Vigilia despierta en la Forma 2.":evo===1?"alterna J y K sin repetir para encender las 3 mechas. Con la Vigilia lista, tu siguiente J o K sale POTENCIADA y el farol se apaga 1,2 s.":"alterna J, K y L sin repetir. Con la Vigilia lista elige: tu siguiente habilidad sale POTENCIADA y el farol se apaga 1,2 s. Lo ILUMINADO recibe +15 % de tu daño; L consume lo iluminado."+(evo>=3?" I no gasta la Vigilia: la luz espera a J, K o L.":"")+(evo>=4?" P tampoco la gasta: tiene su propia carga.":""));}
 const slots = (game.player.abilities || []).map((id, i) => ({ id, need: [0, 1, 2][i] || 0 }));
@@ -3827,8 +3836,9 @@ const vigiliaHudSlot = game.player.id==="yomi" ? '<div class="ability-slot vigil
 const dragonHudSlot = game.player.id==="dragon" ? '<div class="ability-slot dragon-slot" data-dragon-link="1" role="status" aria-live="polite" style="--abil:#ff8a3a" title="Enlace: J y después '+(evo<1?"H":"K")+' en 3 s"><span class="skill-icon">♨</span><span class="key dragon-key">J→'+(evo<1?"H":"K")+'</span><span class="name"><span class="dragon-label">'+(evo<1?"CHISPA":"ALIENTO")+'</span> <b class="dragon-pip">○</b></span><span class="dragon-window" aria-hidden="true"><i></i></span></div>' : "";
 const overloadHudSlot = game.player.id==="chispin" ? '<div class="ability-slot overload-slot" data-overload="1" role="status" aria-live="polite" style="--abil:#ffe14a" title="Sobrecarga: alterna J K L sin repetir; a la tercera, potenciada y detonan los marcados"><span class="skill-icon">⚡</span><span class="key">J·K·L</span><span class="name"><span class="overload-label">SOBRECARGA</span> <b class="overload-pips">○○○</b> <b class="overload-marked"></b></span><span class="overload-window" aria-hidden="true"><i></i></span></div>' : "";
 const salHudSlot = game.player.id==="frita" ? '<div class="ability-slot sal-slot" data-sal="1" role="status" aria-live="polite" style="--abil:#ffcf3a" title="Punto de sal: solo el movimiento carga el salero (correr, derrapar, géiser, corrección). Al llenarlo: 5 s de velocidad ×1,18 y J/K/L potenciados una vez"><span class="skill-icon">🧂</span><span class="key">SAL</span><span class="name"><span class="sal-label">PUNTO DE SAL</span> <b class="sal-pips">✧✧✧</b></span><span class="sal-bar"><i></i></span><b class="sal-sec" aria-hidden="true"></b></div>' : "";
+const ovenHudSlot = game.player.id==="pizza" ? '<div class="ability-slot oven-slot" data-oven="1" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35" style="--abil:#ff8a2a" title="Horno: pelea para calentar; mantén K en el suelo para ventilar. L desde 75 quema"><span class="skill-icon oven-glyph" aria-hidden="true"></span><span class="key">HORNO</span><span class="name"><span class="oven-label">TIBIO</span> <b class="oven-num">35</b></span><span class="oven-bar" aria-hidden="true"><i></i><em class="oven-mark" style="left:30%"></em><em class="oven-mark" style="left:70%"></em><em class="oven-mark" style="left:90%"></em></span></div>' : "";
 const dinoHud = game.player.id==="dino" ? '<div class="ability-slot dino-echo-slot" data-dino-echo="1" role="status" aria-live="polite" style="--abil:#c8f04a" title="Eco de Huella: alterna ↓ pisotón, J y H. El siguiente pisotón resuena. U: Modo coloso 1,45x"><span class="skill-icon">🦶</span><span class="key">↓→J→H</span><span class="name"><span class="dino-echo-label">ECO</span> <b class="dino-echo-pips">○○○</b></span><span class="cd"><i class="dino-titan-fill"></i></span><b class="dino-titan-sec" aria-hidden="true"></b></div>' : "";
-bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + dragonHudSlot + dinoHud + salHudSlot + slots.map((slot) => {
+bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + dragonHudSlot + dinoHud + salHudSlot + ovenHudSlot + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
   : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id, evo);
@@ -3846,7 +3856,7 @@ slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
 abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
-syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();syncDragonHud();syncDinoHud();syncSalHud();
+syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();syncDragonHud();syncDinoHud();syncSalHud();syncPizzaHud();
 }
 // La Vigilia se actualiza en su sitio, espejo de Costura/Marea (ohana-835):
 // nunca reconstruye la barra ni entra en abilityBarKey. aria-live solo anuncia
@@ -3979,6 +3989,32 @@ slot.classList.toggle("sal-ready",hud.active);
 slot.classList.toggle("sal-near",hud.near);
 slot.setAttribute("aria-label",hud.active?"Punto de sal activo: "+hud.seconds.toFixed(1)+" segundos, velocidad ×1,18":hud.label+": "+Math.round(hud.charge)+" de 100, "+hud.pizcas+" de 3 pizcas");
 }
+// ohana-841 · Termómetro del horno: se actualiza en su sitio, sin innerHTML
+// ni entrar en abilityBarKey (regla ohana-826). Sin aria-live: los cruces se
+// anuncian por texto/sonido una vez (histéresis del módulo puro).
+function syncPizzaHud(){
+const slot=DOM.abilityBar?.querySelector(".oven-slot");
+if(!slot||!game.player)return;
+const hud=ovenHudModel(game.player._oven||{temp:35},{reduceMotion:!!(game.reduceMotion||reduceMotion),now:(Number(game.t)||0)*16.7});
+const key=hud.pct+"|"+hud.label+"|"+hud.zone;
+if(slot.dataset.state===key)return;
+slot.dataset.state=key;slot.dataset.zone=hud.zone;
+const label=slot.querySelector(".oven-label");if(label)label.textContent=hud.label;
+const num=slot.querySelector(".oven-num");if(num)num.textContent=hud.pct;
+const fill=slot.querySelector(".oven-bar i");if(fill)fill.style.width=hud.pct+"%";
+slot.setAttribute("aria-valuenow",String(hud.pct));
+slot.setAttribute("aria-valuetext",hud.ariaText);
+slot.classList.toggle("oven-pulse",hud.pulseHz>0);
+slot.classList.toggle("oven-tremble",hud.tremble);
+slot.classList.toggle("oven-burn",hud.zone==="burn");
+// ⚠ telegrafiado en el slot L desde 75: L quema.
+const lSlot=DOM.abilityBar?.querySelector('[data-id="oven"] .name');
+if(lSlot&&(Number(game.player.evo)||0)>=2){
+  const warn=hud.lWillBurn;
+  if((lSlot.dataset.warn==="1")!==warn){ lSlot.dataset.warn=warn?"1":"";
+    lSlot.textContent=lSlot.textContent.replace(/ ⚠$/,"")+(warn?" ⚠":""); }
+}
+}
 function drawHudAvatar(p) {
 const av = DOM.hudAvatar;
 if (!av) return;
@@ -4080,7 +4116,7 @@ if (game.world1CollectHero) {
   album?.setAttribute("aria-expanded",String(!!game.world1CollectUI?.open));
 }
 const nextAbilityBarKey = p.id + ":" + (Number(p.evo) || 0) + ":" + (p.abilities || []).join(",") + ":" + p.uPartner;
-if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); syncDragonHud(); syncDinoHud(); syncSalHud(); }
+if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); syncDragonHud(); syncDinoHud(); syncSalHud(); syncPizzaHud(); }
 setText(DOM.hudName, p.name);
 const mk = markAt(p.id, p.evo);
 const mastery = masteryOf(p.id);
@@ -4315,7 +4351,7 @@ tickWorldSummon();
 if (!canAct()) return;
 updateCampaignExploration(game);
 updateKiloGrove(game);updateStitchoTrail(game,hurtPlayer);updateChispinTrail(game,hurtPlayer);updateMichiTrail(game,hurtPlayer);updateDragonTrail(game,hurtPlayer);updateDinoTrail(game,hurtPlayer);updateFritaTrail(game,hurtPlayer);updatePizzaTrail(game,hurtPlayer);updateYomiTrail(game,hurtPlayer);updateCuernoTrail(game,hurtPlayer);updateJungleLiving(game);
-updateQuimeraArena(game);updatePlayer();tickPearls(game);updateKiloA1(game);
+updateQuimeraArena(game);updatePlayer();tickPearls(game);tickOven(game,{ventHeld:!!keys.k}); // ohana-841updateKiloA1(game);
 updateRoomAlbum(game);updateHeroCollection(game);updateWorld1(game,hurtPlayer);if(game.roomDef?.world1)updateWorld1Collect(game);
 if(game.world1Boss&&game.roomId==="w1-final"){const ev=updateWorld1BossDirector(game);if(ev==="defeated")playWorld1Cine(game,"bossDefeat");}
 if(game.relicScene)return;

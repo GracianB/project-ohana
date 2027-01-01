@@ -22,7 +22,7 @@ export function beginHeroPower(g,index,s){
  if(id==='kilo'&&!final){move.speed=10+(Number(p.evo)||0)*.5;p.invuln=Math.max(p.invuln||0,10);p.vx=face*3;}
  if(final){p._finisherActive=true;move.life=id==='stitcho'?100:['yomi','ia'].includes(id)?96:120;}
  else if(id==='pizza'){
-  s.shots.push({id,x:c.x,y:c.y,vx:face*12,vy:0,damage:35,kind:'return',remate:true,age:0,life:100,r:12,hit:new Set(),origin:p});move.life=1;
+  s.shots.push({id,x:c.x,y:c.y,vx:face*12,vy:0,damage:35*(p._ovenFlat||1),kind:'return',remate:true,age:0,life:100,r:12,hit:new Set(),origin:p,_ovenI:true});move.life=1; // ohana-841 tibio=35 exactos
  }else if(id==='cat'||id==='dragon'){p.vy=id==='cat'?-9:9;p.grounded=false;move.life=32;}
  if(!final&&id==='nacar'){p.vy=-6;p.grounded=false;move.life=26;}
  if(!final&&id==='dino')move.life=32;
@@ -128,8 +128,8 @@ export function updateHeroPowers(g,s,hit,color){
    p.vx=(p.facing||m.face)*13;if(a===1)for(const oil of s.oil||[])field(m,oil.x,oil.y-30,95,44,'fryer',8);
    pulse(m,c.x,c.y,65,38);if(a===119)field(m,c.x,c.y,210,85,'fryer',1);
   }else if(m.id==='pizza'){
-   p.vx=(p.facing||m.face)*11;pulse(m,c.x,c.y,Math.max(65,p.w),45);
-   if(a===119)for(let i=-2;i<=2;i++)s.shots.push({id:m.id,x:c.x,y:c.y,vx:Math.cos(i*.3)*m.face*12,vy:Math.sin(i*.3)*10,damage:40,noCharge:true,kind:'return',age:0,life:75,r:12,hit:new Set(),origin:p});
+   p.vx=(p.facing||m.face)*11;pulse(m,c.x,c.y,Math.max(65,p.w),45*(p._ovenFlat||1)); // ohana-841 tibio=45
+   if(a===119)for(let i=-2;i<=2;i++)s.shots.push({id:m.id,x:c.x,y:c.y,vx:Math.cos(i*.3)*m.face*12,vy:Math.sin(i*.3)*10,damage:40*(p._ovenFlat||1),noCharge:true,kind:'return',age:0,life:75,r:12,hit:new Set(),origin:p});
   }else if(m.id==='ia'){
    if([12,40,68].includes(a)){
     const {x,y,radius,marked}=m.zone;

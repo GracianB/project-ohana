@@ -26,6 +26,7 @@ import {momentCast,updateMoments,drawMoments} from './stitcho-cuerno-play.js';
 import {nextStitch} from '../characters/stitcho-revolution.js';
 import {nextDinoEcho} from '../characters/dino-revolution.js';
 import {nextSal,salEmpowers} from '../characters/frita-revolution.js';
+import {createTempState,nextTemp,tickTemp,kitSnapshot} from '../characters/pizza-oven.js'; // ohana-841
 import {nextOverload,applyChispaMark,consumeChispaMark,markStacksAt,overloadDetonationPlan} from '../characters/chispin-revolution.js';
 import {nextVigilia,createVigilia} from '../characters/yomi-revolution.js';
 import {nextPearlField,planBubble,planSharedTide,nacarKitNumbers,PEARL_LIGHT_R,PEARL_WARN_MS,PEARL_LIFE_MS} from '../characters/nacar-revolution.js';
@@ -165,6 +166,7 @@ return link;
 export function useAbility(game, index) {
 const p = game?.player;
 if (!p || p.dead || !Number.isInteger(index) || index < 0 || index > 5 || (Number(p.evo)||0)<POWER_LEVELS[index]) return false;
+if(p.id==="pizza"&&p._oven?.venting&&index!==1)return false; // ohana-841: ventilando solo K (válvula)
 if(index===5&&rhythmPress(game))return true;
 if(index===3&&game._evolutionAttacks?.guest)return false;
 if(p.id==='kilo'&&index===1&&p._kiloFlightT>0){
@@ -212,7 +214,7 @@ game.fx?.emit(cx(p) + (p.facing || 1) * 16, cy(p), { color: def.color, count: in
 if (index === 2 && !['chispin','kilo'].includes(p.id) && !(p.id === "stitcho" && id === "caos")) {
 game.ult = { t: 46, color: def.color, name: def.name };
 game.flashColor = def.color;
-game.flash = Math.max(game.flash || 0, 14);
+game.flash = Math.max(game.flash || 0, p.id==="pizza"?5:14); // ohana-841 anti-flash L Pizza ≤5
 game.shake = Math.min(18, (game.shake || 0) + 7);
 game.hitstop = Math.min(5, Math.max(game.hitstop || 0, 5));
 }
@@ -225,9 +227,16 @@ const bondGain=gainUExp(p,index);
 if(bondGain){try{persistUBonds(globalThis.localStorage,p.id,p.uBonds);}catch{}}
 
 if(p.id==="frita"&&index<3){const r=salEmpowers(p._sal,["J","K","L"][index]);p._sal=r.state;p._salBoost=r.empowered?["J","K","L"][index]:null;} // ohana-840
+if(p.id==="pizza"){ // ohana-841: enlace J→K, U bloquea 85, I/P snapshot plano
+  p._ovenLinkPending=!!(signatureLink&&index===1);
+  if(index===3)registerTemp(game,p,{type:"uLock"});
+  if(index>3)p._ovenFlat=ovenSnap(game,p,evo).flatDmgMul;
+}
 if (index > 3) castEvolutionAttack(game,index);
 else if (index === 3) castSupreme(game, p, flow);
 else if (!cuernoKey) fn(game, p, evo);
+if(p.id==="pizza"&&index>3)registerTemp(game,p,{type:index===4?"iCast":"pConsume"}); // tras snapshot
+if(p.id==="pizza")p._ovenLinkPending=false;
 if (index < 3) {
 juiceSpecial(game, p, index);
 applySpecialEvolution(game, p, index, evo);
@@ -554,7 +563,7 @@ game.flashColor = def.color;
 // Aurora F4 feels majestic rather than stroboscopic; other U effects are untouched.
 const gentleAurora=p.id==="cuerno"&&evo===4;
 const dinoColossus=p.id==="dino",dinoQuiet=dinoColossus&&game.reduceMotion;
-game.flash = Math.max(game.flash || 0, gentleAurora ? 5 : dinoQuiet ? 3 : dinoColossus ? 8 : 20);
+game.flash = Math.max(game.flash || 0, gentleAurora||p.id==="pizza" ? 5 : dinoQuiet ? 3 : dinoColossus ? 8 : 20); // ohana-841 anti-flash U Pizza ≤5
 game.shake = Math.min(dinoQuiet ? 3 : dinoColossus ? 16 : 26,
   (game.shake || 0) + (gentleAurora ? 3 : dinoQuiet ? 0 : dinoColossus ? 4 : 12));
 game.hitstop = Math.min(8, Math.max(game.hitstop || 0, 6));
@@ -1344,6 +1353,68 @@ export function gainSal(g,p,event){
 }
 export function salHurt(g,p){ return gainSal(g,p,{kind:"hurt"}); }
 
+// ohana-841 · Horno encendido (Pizza): espejo de registerStitch. El estado
+// vive en p._oven (sesión, no se persiste) y p._pizzaTemp se escribe cada
+// frame para el arte. Eventos térmicos NUNCA ponen g.flash (anti-flash).
+function ovenNow(g){ return (Number(g?.t)||0)*16.7; }
+function ovenState(g,p){ p._oven??=createTempState(ovenNow(g)); p._pizzaTemp=p._oven.temp; return p._oven; }
+function ovenFlow(p){ return (p._flowPowerT||0)>0?clamp(Number(p._flowPower)||1,1,1.18):1; }
+export function ovenSnap(g,p,evo){ return kitSnapshot(ovenState(g,p).temp,evo,ovenFlow(p)); }
+function ovenVapor(g,p,n,color="#fff6e8"){
+  g.fx?.emit?.(cx(p),p.y+4,{color,count:g.reduceMotion?Math.min(4,n):n,size:3.4,up:2.2,speed:1.1,life:22,gravity:-0.03});
+}
+function ovenPaint(g,p,events){
+  for(const ev of events){
+    if(ev.type==="crossedHot"){ sfx("pizzaMotif"); sfx("ovenBell");
+      g.nums?.add?.(cx(p),p.y-56,"¡AL ROJO!","#ff8a2a",true); ovenVapor(g,p,14); }
+    else if(ev.type==="crossedCold"){ sfx("doughSlump");
+      g.nums?.add?.(cx(p),p.y-56,"se enfría…","#bcd6e8",true); }
+    else if(ev.type==="warnVent"){ sfx("overheatWarn");
+      g.nums?.add?.(cx(p),p.y-56,"¡VENTILA · MANTÉN K!","#ff5a3a",true); }
+    else if(ev.type==="burned"){ sfx("steamBurst");
+      g.nums?.add?.(cx(p),p.y-64,"¡QUEMADO!","#ff3a1a",true); ovenVapor(g,p,14,"#d8c8c0"); }
+    else if(ev.type==="ventStart"){ sfx("ventWhistle");
+      g.nums?.add?.(cx(p),p.y-48,"VENTILANDO…","#ffe6c8",true); ovenVapor(g,p,10); }
+    else if(ev.type==="locked"){ g.nums?.add?.(cx(p),p.y-64,"HORNO REAL · 85","#ffb347",true);
+      g.nums?.add?.(cx(p),p.y-42,"Prueba, Yomi. Sin prisa: la familia espera","#ffe6c8",true); }
+    else if(ev.type==="consumed"){ g.nums?.add?.(cx(p),p.y-48,"RUEDA APAGA EL HORNO −"+Math.round(ev.amount),"#ffcf8a",true); }
+    else if(ev.type==="burnDrain"){
+      if(p.health>1){ p.health=Math.max(1,p.health-1); g.nums?.add?.(cx(p),p.y-40,"-1 · QUEMADO","#ff6a4a",true); } }
+    else if(ev.type==="forcedVent"){ sfx("steamBurst"); ovenVapor(g,p,18);
+      if(!g.reduceMotion)g.shake=Math.min(14,(g.shake||0)+2);
+      g.nums?.add?.(cx(p),p.y-56,"¡VENTILACIÓN FORZADA!","#fff0d8",true);
+      for(const e of g.enemies||[]){ if(!canHit(e)||e.boss)continue;
+        if(Math.hypot(cx(e)-cx(p),cy(e)-cy(p))<=ev.radius){ e.vx=Math.sign(cx(e)-cx(p)||1)*6; e.vy=-3; } } }
+  }
+}
+export function registerTemp(g,p,event){
+  if(!g||!p||p.id!=="pizza"||p.dead)return null;
+  const r=nextTemp(ovenState(g,p),event,ovenNow(g));
+  p._oven=r.state; p._pizzaTemp=r.state.temp;
+  ovenPaint(g,p,r.events);
+  return r;
+}
+export function hurtOven(g,p){ return registerTemp(g,p,{type:"hurt"}); }
+// Tick por frame (game.js): decaimiento/correr/ventilar/quemado/U. La pausa
+// no llama aquí (updatePlayer no corre en pausa): el horno no se enfría en menús.
+export function tickOven(g,ctx={}){
+  const p=g?.player;
+  if(!p||p.id!=="pizza"||p.dead)return null;
+  if(p.grounded){p._ovenBounceAir=0;p._ovenAirJump=false;}
+  const r=tickTemp(ovenState(g,p),16.7,{
+    grounded:!!p.grounded, ventHeld:!!ctx.ventHeld,
+    running:!!p.grounded&&Math.abs(p.vx||0)>=(p.speed||5)*0.75,
+    blocked:!!S.pull||(p.melee||0)>0||!!p._finisherActive,
+  },ovenNow(g));
+  p._oven=r.state; p._pizzaTemp=r.state.temp;
+  ovenPaint(g,p,r.events);
+  // Silbidos de estado (no eventos): un solo bucle re-disparado.
+  const t=Number(g.t)||0;
+  if(r.state.venting&&t-(p._ovenSfxAt??-99)>=27){ p._ovenSfxAt=t; sfx("ventWhistle"); }
+  else if(r.state.temp>=90&&r.state.temp<100&&t-(p._ovenSfxAt??-99)>=30){ p._ovenSfxAt=t; sfx("overheatWarn"); }
+  return r;
+}
+
 // ohana-837 · Sobrecarga de Chispín: espejo de la Costura. Alternar J/K/L
 // sin repetir carga; a la tercera, potenciada + detonación de los marcados
 // previos (snapshot: conservan 1 stack). Sin save ni coop, como la Costura.
@@ -1838,14 +1909,27 @@ g.shake = Math.min(18, (g.shake || 0) + 3);
 
 pepperoni(g, p, evo) {
 const h = hand(p);
-add({ kind: "disc", x: h.x, y: h.y, vx: (9 + evo * 0.6) * p.facing, vy: -1.5, r: 11 + evo, bounces: 0, maxB: 7 + evo, life: 180, dmg: (14 + evo * 2) * pw(p), rot: 0 });
+const snap=ovenSnap(g,p,evo); // ohana-841 snapshot: tibio = números de siempre
+p._ovenDiscSeq=(p._ovenDiscSeq||0)+1;
+add({ kind: "disc", x: h.x, y: h.y, vx: (9 + evo * 0.6) * p.facing, vy: -1.5, r: 11 + evo, bounces: 0, maxB: snap.jMaxBounces, life: 180, dmg: (14 + evo * 2) * (1+evo*0.35) * snap.dmgMul, rot: 0, _ovenId:p._ovenDiscSeq, _tempZone:snap.zone, _ovenBounceGain:0 });
+registerTemp(g,p,{type:"jCast"});
 boom(g, h.x, h.y, "#e0402a", 6);
 },
 cheese(g, p, evo) {
-const e = nearestEnemy(g, cx(p), cy(p), 280 + evo * 20, null, p.facing);
+const snap=ovenSnap(g,p,evo); // ohana-841: alcance enemigo por zona; plataforma intacta
+const e = nearestEnemy(g, cx(p), cy(p), snap.kReachPx, null, p.facing);
 if (e) {
-  S.pull = { e, t: 16, maxT: 16 };
-  add({ kind: "cheese", e, life: 22, ax: cx(e), ay: cy(e) });
+  sfx("cheeseStretch");
+  if((snap.zone==="hot"||snap.zone==="burn")&&!e.boss&&(e.w||0)>=44){
+    // Al rojo arrastra grandes no-jefe 90 px hacia Pizza; jefes nunca.
+    e.x+=clamp(cx(p)-cx(e),-90,90); e.stun=Math.max(e.stun||0,16);
+    add({ kind: "cheese", e, life: 22, ax: cx(e), ay: cy(e) });
+  } else {
+    S.pull = { e, t: 16, maxT: 16 };
+    add({ kind: "cheese", e, life: 22, ax: cx(e), ay: cy(e) });
+  }
+  registerTemp(g,p,{type:"kEnemy"});
+  if(p._ovenLinkPending)registerTemp(g,p,{type:"linkJK"});
   boom(g, cx(e), cy(e), "#ffd84a", 8);
   return;
 }
@@ -1859,21 +1943,28 @@ if (best) {
   const ax = clamp(cx(p) + p.facing * 40, best.x + 12, best.x + best.w - 12);
   S.pull = { ax, ay: best.y, t: 26 };
   add({ kind: "cheese", life: 30, ax, ay: best.y });
+  registerTemp(g,p,{type:"kPlatform"});
+  if(p._ovenLinkPending)registerTemp(g,p,{type:"linkJK"});
 } else {
   add({ kind: "cheese", life: 14, ax: cx(p) + p.facing * 120, ay: p.y - 60, miss: true });
+  registerTemp(g,p,{type:"kMiss"});
 }
 },
 oven(g, p, evo) {
 const x = cx(p);
 const y = cy(p);
-
+// ohana-841: L se enciende a sí misma (+25 ANTES del snapshot; desde 45
+// sale al rojo, desde 75 quema y el HUD lo avisa con ⚠ en el slot).
+registerTemp(g,p,{type:"lCast"});
+const snap=ovenSnap(g,p,evo);
 add({
   kind: "heat",
   life: 38,
-  R: 220 + evo * 28,
+  R: snap.lRadiusPx,
   r: 0,
   hit: new Set(),
-  dmg: (24 + evo * 4) * pw(p),
+  dmg: (24 + evo * 4) * (1+evo*0.35) * snap.dmgMul,
+  _tempZone: snap.zone,
 });
 
 add({
@@ -1882,10 +1973,11 @@ add({
   i: 0,
   next: 4,
   x,
-  dmg: (18 + evo * 3) * pw(p),
+  dmg: (18 + evo * 3) * (1+evo*0.35) * snap.dmgMul,
+  _tempZone: snap.zone,
 });
 
-g.flash = Math.max(g.flash || 0, 12);
+g.flash = Math.max(g.flash || 0, 5); // anti-flash Pizza
 g.flashColor = "#ff9a42";
 g.shake = Math.min(18, (g.shake || 0) + 8);
 
@@ -2731,6 +2823,13 @@ for (const e of g.enemies) {
   if (!canHit(e) || (e._discT || 0) > g.t || !circleHit(f.x, f.y, f.r, e)) continue;
   e._discT = g.t + 18;
   hitEnemy(g, e, f.dmg, { kx: Math.sign(f.vx) * 6, ky: -3, stun: 18, color: "#e0402a" });
+  if(f._ovenId!=null&&g.player?.id==="pizza"){ // ohana-841 topes anti-farmeo por disco
+    if(!f._ovenHit){ f._ovenHit=true; registerTemp(g,g.player,{type:"jHit",id:"disc:"+f._ovenId+":hit"}); }
+    else if(f.bounces>=1&&(f._ovenBounceGain||0)<12){ f._ovenBounceGain+=4;
+      registerTemp(g,g.player,{type:"jBounceHit",id:"disc:"+f._ovenId+":b"+f.bounces+":"+(e.id??cx(e))}); }
+    if(f._tempZone==="hot"||f._tempZone==="burn")
+      e._cheeseSlowUntil=Math.max(e._cheeseSlowUntil||0,(Number(g.t)||0)+(e.boss?45:90));
+  }
 }
 if (f.bounces > f.maxB) { boom(g, f.x, f.y, "#e0402a", 10, { star: true }); return false; }
 return f.life > 0 && f.y < (g.worldH || 900) + 40;
@@ -2758,7 +2857,7 @@ slices(g, f, p) {
 if (f.next-- > 0) return true;
 f.next = 5;
 const x = f.x + (gameRand(g) * 2 - 1) * 320;
-add({ kind: "slice", x, y: (g.cam.y || 0) - 30 - gameRand(g) * 60, vx: (gameRand(g) - 0.5) * 1.5, vy: 4 + gameRand(g) * 2, rot: gameRand(g) * 6, spin: (gameRand(g) - 0.5) * 0.3, dmg: f.dmg, life: 200 });
+add({ kind: "slice", x, y: (g.cam.y || 0) - 30 - gameRand(g) * 60, vx: (gameRand(g) - 0.5) * 1.5, vy: 4 + gameRand(g) * 2, rot: gameRand(g) * 6, spin: (gameRand(g) - 0.5) * 0.3, dmg: f.dmg, life: 200, _tempZone: f._tempZone });
 f.i++;
 return f.i < f.n;
 },
@@ -2771,7 +2870,7 @@ f.x += f.vx; f.y += f.vy;
 let done = false;
 for (const e of g.enemies) {
   if (canHit(e) && circleHit(f.x, f.y, 14, e)) {
-    hitEnemy(g, e, f.dmg, { ky: -4, stun: 18, color: "#ffcf4a" });
+    hitEnemy(g, e, f.dmg, { ky: -4, stun: (f._tempZone==="hot"||f._tempZone==="burn")?(e.boss?24:48):18, color: "#ffcf4a" }); // ohana-841: al rojo pega 0,8 s (jefe ralentí)
     done = true; break;
   }
 }

@@ -160,19 +160,22 @@ if (life > 0.55 && len > 4) {
 }
 }
 
-function cheeseString(ctx, R, x1, y1, x2, y2, sag, color) {
-const mx = (x1 + x2) / 2;
-const my = (y1 + y2) / 2 + sag;
-ctx.beginPath();
-ctx.moveTo(x1, y1);
-ctx.quadraticCurveTo(mx, my, x2, y2);
+function cheeseString(ctx, R, x1, y1, x2, y2, sag, color, opt = {}) {
+const width = opt.width ?? 2.4;
+const tension = clamp(opt.tension ?? 0, 0, 1);
+const vibe = (opt.vibe ?? 0) * (1 - tension);
+const mx = (x1 + x2) / 2 + Math.sin((opt.t ?? 0) * 0.9) * 3 * vibe;
+const my = (y1 + y2) / 2 + sag * (1 - tension * 0.92);
+const path = () => { ctx.beginPath(); ctx.moveTo(x1, y1);
+                     ctx.quadraticCurveTo(mx, my, x2, y2); };
 ctx.lineCap = "round";
-ctx.strokeStyle = R.INK;
-ctx.lineWidth = 4.2;
-ctx.stroke();
-ctx.strokeStyle = color;
-ctx.lineWidth = 2.1;
-ctx.stroke();
+path(); ctx.strokeStyle = R.INK;  ctx.lineWidth = width + 2.0; ctx.stroke();
+path(); ctx.strokeStyle = color;  ctx.lineWidth = width;       ctx.stroke();
+ctx.save(); ctx.globalAlpha = 0.55; // brillo húmedo: mozzarella, no cuerda
+ctx.beginPath(); ctx.moveTo(x1, y1 - width * 0.22);
+ctx.quadraticCurveTo(mx, my - width * 0.22, x2, y2 - width * 0.22);
+ctx.strokeStyle = "#fff8dc"; ctx.lineWidth = Math.max(0.8, width * 0.34);
+ctx.stroke(); ctx.restore();
 }
 
 function crust(ctx, R, F, c, y0, W, t, gold) {
@@ -361,6 +364,61 @@ export function pizzaWelcomeAnatomy(pose={},form=0){
   look:-melody*.16+spark*.28+dino*.35,
   cheese:clamp(melody*.10+spark*.23+dino*.27,0,1)
  });
+}
+
+// ohana-841 · Queso visible: un solo número (pose.pizzaTemp) entra al arte;
+// todo lo demás se deriva continuo (cruzar 70 no hace pop). Sin temp
+// (selector, evo-cine) default tibio 35: el cuerpo nunca rompe sin kit.
+export const PIZZA_CHEESE = Object.freeze({
+  tempDefault: 35, coldMax: 29, hotMin: 70, burnAt: 100, steamFrom: 55,
+  bubbleCount: 7, bubblePeriodCold: 144, bubblePeriodHot: 42,
+  stringWidthCold: 2.4, stringWidthHot: 4.6, sagCold: 2, sagHot: 9,
+  dripLenCold: 0.55, dripLenHot: 1.35,
+  toastColor: "#a54b25", charColor: "#3a1c10", steamColor: "#fff6e8",
+  miniPx: 40, midPx: 72,
+});
+export const BUBBLE_SITES = Object.freeze([[-0.62,0.18],[0.58,0.16],[-0.78,0.44],[0.80,0.46],[-0.42,0.68],[0.46,0.70],[0.02,0.86]]);
+export function pizzaCheeseVisual(pose = {}) {
+  const raw = Number(pose.pizzaTemp);
+  const temp = clamp(Number.isFinite(raw) ? raw : PIZZA_CHEESE.tempDefault, 0, 100);
+  const melt = seg(temp, 15, 75), toast = seg(temp, 35, 85);
+  const char = seg(temp, 90, 100), steam = seg(temp, PIZZA_CHEESE.steamFrom, 90);
+  const px = Number(pose.pizzaPx);
+  const lod = Number.isFinite(px) && px < PIZZA_CHEESE.miniPx ? "mini"
+            : Number.isFinite(px) && px < PIZZA_CHEESE.midPx ? "mid" : "full";
+  return Object.freeze({
+    temp, melt, toast, char, steam, lod,
+    zone: temp >= 100 ? "burn" : temp >= 70 ? "hot" : temp >= 30 ? "warm" : "cold",
+    bubblePeriod: lerp(PIZZA_CHEESE.bubblePeriodCold, PIZZA_CHEESE.bubblePeriodHot, melt),
+    bubbleAlpha: 0.18 + 0.57 * melt,
+    stringWidth: lerp(PIZZA_CHEESE.stringWidthCold, PIZZA_CHEESE.stringWidthHot, melt),
+    stringSag: lerp(PIZZA_CHEESE.sagCold, PIZZA_CHEESE.sagHot, melt),
+    dripLenK: lerp(PIZZA_CHEESE.dripLenCold, PIZZA_CHEESE.dripLenHot, melt),
+    dripWidth: lerp(3.0, 4.6, melt),
+    squashK: lerp(0.4, 1.15, seg(temp, 0, 70)),
+    crustDroop: (1 - melt) * 0.5, basilDroop: 1 - melt,
+    frozen: pose.reduceMotion === true,
+  });
+}
+// Vapor firma en S: nace a 55, voluta continua (nunca sal de Frita).
+function cheeseSteam(ctx, R, F, t, ch, boost = 0) {
+  const amount = clamp(ch.steam + boost, 0, 1);
+  if (amount <= 0.02) return;
+  const n = ch.lod === "mini" ? 1 : ch.lod === "mid" ? 2 : 3;
+  ctx.save(); ctx.lineCap = "round";
+  for (let i = 0; i < n; i++) {
+    const life = ch.frozen ? 0.3 + i * 0.25 : frac(t / 90 + i / n);
+    const x0 = (i - (n - 1) / 2) * F.W * 0.28;
+    const y0 = F.top - F.crH - 2 - life * 30;
+    const sway = Math.sin(life * Math.PI * 2 + i * 2.1) * 5;
+    ctx.globalAlpha = amount * 0.5 * Math.sin(Math.PI * life);
+    ctx.strokeStyle = R.mix(PIZZA_CHEESE.steamColor, "#6a5a5a", ch.char);
+    ctx.lineWidth = (ch.lod === "mini" ? 5 : 3.4) + life * 2.4;
+    ctx.beginPath(); ctx.moveTo(x0, y0 + 14);
+    ctx.bezierCurveTo(x0 + sway, y0 + 8, x0 - sway, y0 + 2, x0 + sway * 0.6, y0 - 6);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function params(pose, f) {
@@ -601,6 +659,20 @@ if (pose.land > 0.05) {
   P.sx = lerp(P.sx, 1.12, L);
   P.sy = lerp(P.sy, 0.88, L);
 }
+
+// ohana-841: el queso manda en squash/drips/tensión (antes de welcome).
+const cheese = pizzaCheeseVisual(pose);
+P.cheese = cheese;
+P.sx = 1 + (P.sx - 1) * cheese.squashK;
+P.sy = 1 + (P.sy - 1) * cheese.squashK;
+P.dripK *= cheese.dripLenK;
+P.cheeseTension = st === "attack" ? seg(pose.atk, 0.28, 0.52) * (1 - seg(pose.atk, 0.62, 1))
+  : st === "cast" && pose.castSlot === 1 ? 0.85
+  : st === "cast" && pose.castSlot === 2 ? 0.7
+  : st === "run" ? 0.25 + 0.45 * Math.min(1, pose.speed || 0)
+  : st === "jump" ? 0.3 : st === "fall" ? 0.15 : 0;
+P.cheeseVibe = st === "attack" ? seg(pose.atk, 0.62, 1) * (1 - seg(pose.atk, 0.62, 1)) * 4 : 0;
+P.steamBoost = st === "cast" && pose.castSlot === 2 ? 0.6 : 0;
 
 // V347: only an intro dummy directs Pizza's original elastic crust,
 // cheese, connected arms and planted shoes. Outside the intro the original
@@ -1042,6 +1114,7 @@ ctx.rotate(P.roll);
 if (P.sx !== 1 || P.sy !== 1) ctx.scale(P.sx, P.sy);
 // La inercia se dibuja detrás de la masa, sin tocar su física.
 drawPizzaMomentum(ctx, pose, f, F, t, c);
+if (!P.dead) cheeseSteam(ctx, R, F, t, P.cheese, P.steamBoost); // ohana-841
 
 if (f === 4 && !P.dead) {
   // Volcanic heat: a low magma ring at the feet and smoke rising from the
@@ -1082,6 +1155,7 @@ const drawArm = (sx, sy, A, back) => {
   return R.swingLimb(ctx, sx, sy, len, A.ang, A.bend, armW, back ? R.darken(armC, 0.15) : armC, { lw: 2.2, hand: mitt, handColor: back ? R.darken(c.mitt, 0.12) : c.mitt });
 };
 const legC = R.darken(c.dough, 0.08);
+let handB = null;
 const drawLeg = (x, L, back) => {
   const ex = x + Math.sin(L[0]) * F.legL;
   const ey = tipY + Math.cos(L[0]) * F.legL;
@@ -1096,7 +1170,7 @@ if (P.wall) {
   R.limb(ctx, -shX, shY, -shX + 10, shY - 18, W / 2 + 6, F.top + 6, armW, R.darken(armC, 0.15), { lw: 2.2, hand: mitt, handColor: R.darken(c.mitt, 0.12) });
 } else {
   drawLeg(-4, P.legB, true);
-  drawArm(-shX, shY, P.armB, true);
+  handB = drawArm(-shX, shY, P.armB, true);
 }
 
 if (P.strings > 0.05) {
@@ -1108,7 +1182,7 @@ if (P.strings > 0.05) {
       x + 2, y,
       x - L + pose.sway * 5, y + 5 + pose.bounce * 9 + i * 3,
       5 + Math.sin(t * 0.32 + i) * 2.5,
-      c.cheese
+      c.cheese, { width: P.cheese.stringWidth * 0.8, t }
     );
   }
 }
@@ -1137,9 +1211,18 @@ ctx.closePath();
 ctx.fill();
 
 ctx.lineWidth = 3.5;
-ctx.strokeStyle = R.alpha(c.sauce, 0.58);
+ctx.strokeStyle = R.alpha(c.sauce, 0.58 - 0.25 * P.cheese.toast);
 slicePath(ctx, F, tipY);
 ctx.stroke();
+// ohana-841: bordes tostados progresivos + banda negra de quemado ≥90.
+ctx.lineWidth = P.cheese.lod === "mini" ? 7 : lerp(2, 7, P.cheese.toast);
+ctx.strokeStyle = R.alpha(PIZZA_CHEESE.toastColor, 0.22 + 0.53 * P.cheese.toast);
+slicePath(ctx, F, tipY); ctx.stroke();
+if (P.cheese.char > 0) {
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = R.alpha(PIZZA_CHEESE.charColor, 0.6 * P.cheese.char);
+  slicePath(ctx, F, tipY); ctx.stroke();
+}
 
 for (let i = 0; i < 6; i++) {
   const [x, y] = uv(F, tipY, (frac(i * 0.43 + 0.2) - 0.5) * 1.65, 0.16 + frac(i * 0.61) * 0.68);
@@ -1151,11 +1234,33 @@ for (let i = 0; i < 6; i++) {
 
 ctx.fillStyle = R.alpha(R.lighten(c.cheese, f === 4 ? 0.62 : 0.35), 0.55);
 ctx.beginPath(); ctx.ellipse(-W * 0.14, F.top + 16, W * 0.16, -F.top * 0.28, -0.25, 0, TAU); ctx.fill();
-for(let i=0;i<10;i++){
-  const [bx,by]=uv(F,tipY,frac(i*.618)*1.46-.74,.17+frac(i*.382)*.70);
-  const bubble=1.3+(i%4)*.35;
-  ctx.fillStyle=f===4?'#7f2c1e70':'#a54b255e';
-  ctx.beginPath();ctx.ellipse(bx,by,bubble,bubble*.48,-.4,0,TAU);ctx.fill();
+// ohana-841: 7 burbujas deterministas; ritmo/tamaño/alfa según melt.
+{
+  const ch = P.cheese;
+  const sites = ch.lod === "mini" ? BUBBLE_SITES.filter((_, i) => i % 3 === 0) : BUBBLE_SITES;
+  sites.forEach(([u, v], i) => {
+    const [bx, by] = uv(F, tipY, u, v);
+    const life = ch.frozen ? 0.35 + i * 0.07 : frac(t / ch.bubblePeriod + i * 0.37);
+    const swell = Math.sin(Math.PI * Math.min(life / 0.92, 1));
+    const r = Math.max(ch.lod === "mini" ? 4.5 : 0,
+                       (2.2 + (i % 3) * 0.9) * (0.55 + 0.65 * swell) * (0.7 + 0.5 * ch.melt));
+    ctx.save();
+    ctx.globalAlpha = ch.bubbleAlpha * (0.35 + 0.65 * swell);
+    ctx.fillStyle = f === 4 ? "#7f2c1e" : PIZZA_CHEESE.toastColor;
+    ctx.beginPath(); ctx.ellipse(bx, by, r, r * 0.62, -0.4, 0, TAU); ctx.fill();
+    ctx.globalAlpha *= 0.8; ctx.fillStyle = "#fff2c0";
+    ctx.beginPath(); ctx.ellipse(bx - r * 0.3, by - r * 0.28, r * 0.38, r * 0.2, -0.4, 0, TAU); ctx.fill();
+    ctx.restore();
+    if (!ch.frozen && ch.melt > 0.65 && i % 3 === 0 && life > 0.92 && ch.lod === "full") {
+      const k = (life - 0.92) / 0.08;
+      for (let d = -1; d <= 1; d++) {
+        ctx.save(); ctx.globalAlpha = (1 - k) * 0.85; ctx.fillStyle = c.cheese;
+        ctx.beginPath();
+        ctx.arc(bx + d * (3 + k * 5), by - 2 - k * 6 + k * k * 9, 1.6 - k * 0.7, 0, TAU);
+        ctx.fill(); ctx.restore();
+      }
+    }
+  });
 }
 
 R.shine(ctx, -W * 0.28, F.top + 14, 5.5, 2.5, 0.62);
@@ -1197,7 +1302,7 @@ const dripArgs = drips.map(([side, v], i) => {
   const base = (5.5 + frac(i * 0.61) * 7.5) * (f === 0 ? 0.78 : 1);
   const len = base * dK + Math.sin(t * 0.07 + i * 1.9) * 1.4;
   const lean = -pose.sway * 5.5 + side * 1.6;
-  return [x + side * 0.5, y + 1, len, f === 0 ? 3.3 : 3.9, lean, dripCol, t, i];
+  return [x + side * 0.5, y + 1, len, P.cheese.lod === "mini" ? 5.5 : f === 0 ? 3.3 : P.cheese.dripWidth, lean, dripCol, t, i]; // ohana-841
 });
 for (const a of dripArgs) drip(ctx, R, ...a, false);
 ctx.save();
@@ -1206,7 +1311,7 @@ ctx.clip();
 for (const a of dripArgs) drip(ctx, R, ...a, true);
 ctx.restore();
 
-const crY = F.top - 1 + pose.bounce * 1.3;
+const crY = F.top - 1 + pose.bounce * 1.3 + P.cheese.crustDroop * 3; // ohana-841 gorro caído en frío
 ctx.save();
 ctx.translate(0, crY);
 ctx.rotate(pose.sway * 0.045);
@@ -1217,7 +1322,7 @@ if (f === 3) {
   crust(ctx, R, F, c, 0, W, t, false);
 }
 if (f === 4) lavaCracks(ctx, R, W, F.crH, t, c);
-else basilSprig(ctx, R, -W * 0.3, -F.crH * 0.95, f === 3 ? 1.15 : 1, t, c.basil, pose.sway);
+else basilSprig(ctx, R, -W * 0.3, -F.crH * 0.95, f === 3 ? 1.15 : 1, t, c.basil, pose.sway + P.cheese.basilDroop * 0.55); // ohana-841
 if (P.glow > 0) {
   ctx.globalAlpha = P.glow * 0.42;
   ctx.fillStyle = "#ff3a10";
@@ -1244,6 +1349,22 @@ if (P.wall) {
 } else {
   drawLeg(4, P.legF, false);
   hand = drawArm(shX, shY, P.armF, false);
+}
+
+// ohana-841: tres hilos frontales (cruzan el cuerpo, jamás la cara). En
+// frío no hay hilo en reposo: la masa está rígida y el queso no hila.
+if (!P.dead && hand) {
+  const ch = P.cheese, ten = P.cheeseTension || 0;
+  const wdt = ch.lod === "mini" ? Math.max(ch.stringWidth, 5.5) : ch.stringWidth;
+  if (ch.melt > 0.25 || ten > 0.6)
+    cheeseString(ctx, R, ...uv(F, tipY, 0.92, 0.18), hand[0], hand[1],
+      ch.stringSag, c.cheese, { width: wdt, tension: ten * 0.6, vibe: P.cheeseVibe, t });
+  if (ten > 0.15 && ch.lod !== "mini")
+    cheeseString(ctx, R, ...uv(F, tipY, 0.35, 0.82), hand[0], hand[1],
+      ch.stringSag * 0.7, c.cheese, { width: wdt * 1.1, tension: ten, vibe: P.cheeseVibe, t });
+  if (handB && ch.lod !== "mini" && (ch.melt > 0.6 || pose.state === "run"))
+    cheeseString(ctx, R, ...uv(F, tipY, -0.92, 0.30), handB[0], handB[1],
+      ch.stringSag * 1.15, c.cheese, { width: wdt * 0.85, tension: ten * 0.4, t });
 }
 
 // V468: face LAST inside the body layer — the near arm stays in front of the
