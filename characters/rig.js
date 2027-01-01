@@ -70,6 +70,7 @@ export const FLOURISH_TIMING = Object.freeze({
   dino: Object.freeze({ need: 60, dur: 66 }),
   frita: Object.freeze({ need: 66, dur: 72 }), // ohana-840: gesto ≤1,2 s, ciclo de 6
   nacar: Object.freeze({ need: n => (n === 0 ? 54 : 210), dur: n => (n % 2 === 0 ? 66 : 144) }),
+  cuerno: Object.freeze({ need: Infinity, dur: 66 }), // ohana-842: idle/rest del módulo galope (idleT no se resetea)
 });
 export function computePose(p, t, opts = {}) {
 const prof = profileOf(p);
@@ -170,7 +171,7 @@ return {
   look: { x: Number.isFinite(p._lookX) ? clamp(p._lookX, -1, 1) : 1,
           y: Number.isFinite(p._lookY) ? clamp(p._lookY, -1, 1) : clamp(vy / 14, -0.6, 0.6) },
   sway: r.sway, bounce: r.bounce, breath: Math.sin(t * 0.07) * prof.breath * 1.35,
-  flourish, flourishN: r.flourishN,
+  flourish, flourishN: r.flourishN, idleT: r.idleT, // ohana-842
   evoT: p._evoT || 0,
   squash, stretch,
   bodyTilt: clamp(-vx / 10, -1, 1) * 0.18 * prof.sway,

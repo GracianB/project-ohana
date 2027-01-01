@@ -19,9 +19,9 @@ const FORM_TINT = Object.freeze(["#ffe0f4", "#f2c1ff", "#c9b6ff", "#9ad7ff", "#2
 
 // Definición del kit (frames a 60 Hz). warn = frames de aviso antes de golpear.
 export const CUERNO_KIT = Object.freeze({
-  J: Object.freeze({ id: "lanza", name: "Onda arcoíris", warn: 10, active: 14, cd: 29 }),
-  K: Object.freeze({ id: "cornada", name: "Prrrf arcoíris", warn: 16, active: 16, cd: 96 }),
-  L: Object.freeze({ id: "estampida", name: "Estampida arcoíris", warn: 30, active: 40, cd: 336 }),
+  J: Object.freeze({ id: "lanza", name: "Onda arcoíris", warn: 7, active: 14, cd: 29 }), // ohana-842 avisos 7/10/24
+  K: Object.freeze({ id: "cornada", name: "Prrrf arcoíris", warn: 10, active: 16, cd: 84 }), // ohana-842 cd único 1400 ms
+  L: Object.freeze({ id: "estampida", name: "Estampida arcoíris", warn: 24, active: 40, cd: 336 }),
   F: Object.freeze({ id: "sueno", name: "Sueño", warn: 26, active: 20, cd: 420 }),
   M: Object.freeze({ id: "puya", name: "Puya", warn: 5, active: 8, cd: 18 }),
 });
@@ -37,9 +37,9 @@ function pw(p) { return 1 + evoOf(p) * 0.35; }
 export function cuernoDamage(key, p, def = {}) {
   const e = evoOf(p);
   switch (key) {
-    case "J": return (19 + e * 3) * pw(p);
-    case "K": return (19 + e * 3) * pw(p);          // cornada = escala de la lanza
-    case "L": return (25 + e * 6) * pw(p);          // estampida = escala de la corona
+    case "J": return (22 + e * 3) * pw(p); // ohana-842 balance Compás
+    case "K": return (22 + e * 3) * pw(p);          // cornada = escala de la lanza
+    case "L": return (30 + e * 6) * pw(p);          // estampida = escala de la corona
     case "F": return 0;                              // sueño: control puro
     case "M": return Number(def.dmg) || 0;           // melee: daño de signature
     default: return 0;
@@ -62,7 +62,7 @@ const TRAIL_EVERY = 2;                     // un segmento cada 2 f de embestida
 // Duración de la embestida por forma: más forma = estela más larga.
 export function cornadaActive(form) { return 16 + form * 8; }
 // Daño por tick = escala rainbow existente / 6 (no sube el balance).
-export function trailTickDamage(p) { return cuernoDamage("L", p) / 6; }
+export function trailTickDamage(p, empowered=false) { return cuernoDamage("L", p) / 5 * (empowered ? 1.5 : 1); } // ohana-842 L/5, K+ ×1,5
 
 // Modificadores de Dino: SOLO se usan J.extra y unlock.trailStars.
 // K/L/F mantienen la escala propia de este kit a propósito.
@@ -118,12 +118,25 @@ export function castCuerno(key, p, game, def = {}) {
   if (S.cd[key] > 0 || S.acts.some((a) => a.key === key)) return false;
   const face = p.facing || 1;
   S.cd[key] = k.cd;
+  // ohana-842 · Parámetros del Compás del Alba (useAbility los deja en
+  // game._cuernoCastParams; se consumen aquí, nunca en casters muertos).
+  const params = game?._cuernoCastParams?.key === key ? game._cuernoCastParams : null;
+  if (params) game._cuernoCastParams = null;
+  const slopes = key === "J" ? lanceSlopes(cuernoForm(p)) : null;
+  if (slopes && params?.extraLances) for (const sl of [-J_SPREAD, J_SPREAD, -J_SPREAD * 2, J_SPREAD * 2])
+    if (slopes.length < lanceSlopes(cuernoForm(p)).length + params.extraLances && !slopes.includes(sl)) slopes.push(sl);
+  // H en galope (ohana-842): speedNorm>0,6, cornada/estela activa o totalidad.
+  const gallopHit = key === "M" && (Math.abs(p.vx || 0) / Math.max(3, p.speed || 5) > 0.6
+    || S.acts.some((a) => a.key === "K" && a.phase === "active")
+    || S.trail.some((seg) => seg.on) || !!game?._cuernoTotality);
   S.acts.push({
     key, id: k.id, face, phase: "warn", t: 0, warn: k.warn, active: key === "K" ? cornadaActive(cuernoForm(p)) : k.active,
     x: key === "L" || key === "F" ? cxOf(p) : cxOf(p) + face * (p.w || 0) * 0.4,
-    y: cyOf(p), reach: cuernoReach(key, p), dmg: cuernoDamage(key, p, def),
-    form: cuernoForm(p), hit: new Set(),
-    lances: key === "J" ? lanceSlopes(cuernoForm(p)).map((sl) => ({ sl, hit: new Set() })) : null,
+    y: cyOf(p), reach: cuernoReach(key, p) * (params?.radiusMultiplier || 1),
+    dmg: (params?.damage ?? cuernoDamage(key, p, def)) * (gallopHit ? 1.35 : 1),
+    form: cuernoForm(p), hit: new Set(), params, gallopHit,
+    pierce: params?.pierce ?? 3, vx: params?.vx ?? null,
+    lances: slopes ? slopes.map((sl) => ({ sl, hit: new Set() })) : null,
   });
   return true;
 }
@@ -149,18 +162,20 @@ export function updateCuerno(game, p, opts = {}) {
     }
     // Fase activa
     if (a.key === "K") {
-      if(a.t===1){game.nums?.add?.(cxOf(p)-a.face*p.w,p.y-28,"¡PRRRF!", "#f7c5ef",true);sfx("rainbowPuff");}
-      p.vx = a.face * (9 + a.form); a.x = cxOf(p) + a.face * (p.w || 0) * 0.4; a.y = cyOf(p);
+      if(a.t===1){game.nums?.add?.(cxOf(p)-a.face*p.w,p.y-28,"¡PRRRF!", "#f7c5ef",true);sfx("rainbowPuff");
+        if (a.params?.iFramesSeconds) p.invuln = Math.max(p.invuln || 0, Math.round(a.params.iFramesSeconds * 60));}
+      p.vx = a.face * (a.vx ?? (9 + a.form)); // K+ galope de verdad (ohana-842) a.x = cxOf(p) + a.face * (p.w || 0) * 0.4; a.y = cyOf(p);
       if (a.t % TRAIL_EVERY === 1) spawnTrail(game, p, S, a);   // solo tras el aviso
     }
     if (a.key === "L") a.x += a.face * (4 + a.form);
     const z = cuernoZone(a, p);
     if (a.key === "J") {                           // cada lanza: mismo daño, perfora 3
       for (const l of a.lances) for (const e of game.enemies || []) {
-        if (!alive(e) || l.hit.has(e) || l.hit.size >= 3) continue;
+        if (!alive(e) || l.hit.has(e) || l.hit.size >= a.pierce) continue; // totalidad: perfora todo
         const dy = l.sl * (cxOf(e) - a.x) * a.face;
         if (!inZone({ ...z, y: z.y + dy }, e)) continue;
         l.hit.add(e);
+        if (a.params?.starSeconds) { e._cuernoStarUntil = S.tick + a.params.starSeconds * 60; e._cuernoStarDmg = a.dmg / 5; }
         hit(game, e, a.dmg, { kx: a.face * 4, ky: -3, stun: 12, color: COLORS[(a.form + 1) % 7], crit: true });
       }
       if (a.t >= a.active) S.acts.splice(i, 1);
@@ -176,20 +191,35 @@ export function updateCuerno(game, p, opts = {}) {
         e.stun = Math.max(e.stun || 0, e.sleep);
         e.vx = 0;
       } else {
+        if (a.key === "M" && a.gallopHit) opts.onMeleeHit?.(game, p); // refresca ventana Compás
         hit(game, e, a.dmg, {
-          kx: a.face * (a.key === "K" ? 10 : a.key === "L" ? 7 : 4), ky: a.key === "L" ? -7 : -3,
+          kx: a.face * (a.key === "K" ? 10 : a.key === "L" ? 7 : 4) * (a.gallopHit ? 1.4 : 1), ky: a.key === "L" ? -7 : -3,
           stun: a.key === "K" ? 30 : a.key === "L" ? 40 : 12, color: COLORS[(a.form + 1) % 7], crit: a.key !== "M",
         });
       }
     }
-    if (a.t >= a.active) S.acts.splice(i, 1);
+    if (a.t >= a.active) {
+      // L+ (ohana-842): 3 estrellas de sueño quedan en el suelo 1 s.
+      if (a.key === "L" && a.params?.sleepStars) for (let n = 0; n < a.params.sleepStars; n++) {
+        const seg = S.trail[S.head]; S.head = (S.head + 1) % CUERNO_TRAIL_MAX;
+        seg.on = true; seg.form = a.form; seg.life = 60; seg.sleep = a.params.sleepSeconds * 60;
+        seg.w = 26; seg.h = 16; seg.x = a.x + (n - 1) * 70 - 13; seg.y = p.y + (p.h || 0) - seg.h;
+        seg.face = a.face; seg.dmg = 0; seg.hitSet = new Set();
+      }
+      S.acts.splice(i, 1);
+    }
   }
+  // Estrella clavada de la totalidad: daña al pasar (tick cada 0,5 s).
+  if (S.tick % 30 === 0) for (const e of game.enemies || [])
+    if (alive(e) && (e._cuernoStarUntil || 0) > S.tick)
+      hit(game, e, e._cuernoStarDmg || 1, { kx: 0, ky: 0, stun: 0, color: "#fff1ad", crit: false, trail: true });
 }
 
 function spawnTrail(game, p, S, a) {
   const seg = S.trail[S.head];
   S.head = (S.head + 1) % CUERNO_TRAIL_MAX;
-  seg.on = true; seg.form = a.form; seg.life = CUERNO_TRAIL_LIFE;
+  seg.on = true; seg.form = a.form; seg.sleep = 0;
+  seg.life = Math.round((a.params?.trailSeconds ?? 3) * 60); // K+ estela 4 s (ohana-842)
   seg.w = 18 + a.form * 2; seg.h = 12 + a.form * 2;
   // Punto de salida detrás de la cadera (arte de Stitcho) o desplazamiento fijo.
   const orig = typeof CuernoArt.cuernoTrailOrigin === "function"
@@ -197,7 +227,7 @@ function spawnTrail(game, p, S, a) {
     : { x: cxOf(p) - a.face * ((p.w || 0) / 2 + seg.w / 2), y: cyOf(p) };
   seg.x = orig.x - seg.w / 2;
   seg.y = p.y + (p.h || 0) - seg.h;          // la banda dañina queda a ras de suelo
-  seg.face = a.face; seg.dmg = trailTickDamage(p);
+  seg.face = a.face; seg.dmg = a.params?.trailTickDamage ?? trailTickDamage(p, !!a.params?.empowered);
   // Gancho de efectos: API inyectada (game.cuernoFxApi) o cuerno-fx.js de Chispín.
   const api = game.cuernoFxApi || CuernoFx;
   if (game.cuernoFx && typeof api.emitCuernoTrail === "function") {
@@ -214,6 +244,10 @@ function updateTrail(game, p, S, hit) {
     for (const e of game.enemies || []) {
       if (!alive(e)) continue;
       if (!(e.x < seg.x + seg.w && e.x + (e.w || 0) > seg.x && e.y < seg.y + seg.h && e.y + (e.h || 0) > seg.y)) continue;
+      if (seg.sleep) { // estrella L+: duerme 1 s una vez por enemigo (jefe no)
+        if (!e.boss && !seg.hitSet?.has(e)) { seg.hitSet?.add(e); e.sleep = Math.max(e.sleep || 0, seg.sleep); e.stun = Math.max(e.stun || 0, seg.sleep); e.vx = 0; }
+        continue;
+      }
       if ((e._cuernoTrailNext || 0) > S.tick) continue;       // cooldown por enemigo
       e._cuernoTrailNext = S.tick + CUERNO_TRAIL_TICK;
       hit(game, e, seg.dmg, { kx: 0, ky: -1, stun: 4, color: CUERNO_TRAIL_BANDS[S.tick % 6], crit: false, trail: true });

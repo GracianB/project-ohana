@@ -467,3 +467,17 @@ body.compact-play.playing .ability-slot.sal-slot .skill-icon{width:22px;height:2
 @keyframes ovenTremble{0%,100%{transform:translateX(-1px)}50%{transform:translateX(1px)}}
 body.compact-play.playing .ability-slot.oven-slot .oven-label{display:none}
 body.compact-play.playing .ability-slot.oven-slot{min-width:96px}
+
+/* ohana-842 · Compás del Alba (Cuerno): herraduras ∩ dorado/rosa/arcoíris,
+   coronas ☾, pulso suave de Eclipse listo (sin estrobo). */
+.ability-slot.compas-slot{min-width:150px;border-color:#8a6a2e}
+.ability-slot .compas-beats i{font-style:normal;opacity:.35;font-size:15px}
+.ability-slot .compas-beats i.lit{opacity:1;text-shadow:0 0 8px currentColor}
+.ability-slot .compas-crowns{color:#e5d9ff;letter-spacing:.12em}
+.ability-slot .compas-window{display:block;height:3px;background:rgba(138,106,46,.35);border-radius:2px;overflow:hidden}
+.ability-slot .compas-window i{display:block;height:100%;width:0;background:#ffe9a8}
+.ability-slot.compas-ready{border-color:#e5d9ff;box-shadow:0 0 0 1px #e5d9ff88,0 12px 28px rgba(0,0,0,.28)}
+.ability-slot.compas-eclipse{border-color:#5a4a8a;background:linear-gradient(180deg,rgba(40,30,80,.55),rgba(10,8,30,.85))}
+.ability-slot.compas-dormant .compas-crowns{opacity:.45}
+body.compact-play.playing .ability-slot.compas-slot .compas-label{display:none}
+body.compact-play.playing .ability-slot.compas-slot{min-width:104px}

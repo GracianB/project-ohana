@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="preload" href="assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts.css?v=ohana-841">
+  <link rel="stylesheet" href="fonts.css?v=ohana-842">
   <!-- Arranque en una oleada: grafo completo de game.js sin cascada de imports -->
   <link rel="modulepreload" href="systems/nacar-chapter.js">
   <link rel="modulepreload" href="systems/nacar-race.js">
@@ -126,6 +126,9 @@
   <link rel="modulepreload" href="characters/dino-revolution.js">
   <link rel="modulepreload" href="characters/frita-revolution.js">
   <link rel="modulepreload" href="characters/pizza-oven.js">
+  <link rel="modulepreload" href="engine/cuerno-audio.js">
+  <link rel="modulepreload" href="systems/cuerno-compas.js">
+  <link rel="modulepreload" href="characters/cuerno-gallop.js">
   <link rel="modulepreload" href="engine/chispa-mark-overlay.js">
   <link rel="modulepreload" href="characters/ia-revolution.js">
   <link rel="modulepreload" href="characters/art/kilo.js">
@@ -411,28 +414,28 @@
   <link rel="modulepreload" href="engine/foes/chispin-ai.js">
   <link rel="modulepreload" href="engine/foes/dino-ai.js">
   <link rel="modulepreload" href="systems/kilo-frita-interactions.js">
-  <link rel="stylesheet" href="startup.css?v=ohana-841">
-  <link rel="stylesheet" href="style.css?v=ohana-841">
-  <link rel="stylesheet" href="title-stage.css?v=ohana-841">
-  <link rel="stylesheet" href="atrium-interact.css?v=ohana-841">
-  <link rel="stylesheet" href="hud.css?v=ohana-841">
-  <link rel="stylesheet" href="evo.css?v=ohana-841">
-  <link rel="stylesheet" href="ending.css?v=ohana-841">
-  <link rel="stylesheet" href="intro.css?v=ohana-841">
-  <link rel="stylesheet" href="coop-travel-v604.css?v=ohana-841">
-  <link rel="stylesheet" href="demo.css?v=ohana-841">
-  <link rel="stylesheet" href="experience.css?v=ohana-841">
-  <link rel="stylesheet" href="cinematic-ui.css?v=ohana-841">
-  <link rel="stylesheet" href="supreme.css?v=ohana-841">
-  <link rel="stylesheet" href="world-map.css?v=ohana-841">
-  <link rel="stylesheet" href="mobile-v96.css?v=ohana-841">
-  <link rel="stylesheet" href="v100-special.css?v=ohana-841">
-  <link rel="stylesheet" href="v100-2.css?v=ohana-841">
-  <link rel="stylesheet" href="v101-milestones.css?v=ohana-841">
-  <link rel="stylesheet" href="v106-memory-museum.css?v=ohana-841">
-  <link rel="stylesheet" href="family-camp.css?v=ohana-841">
-  <link rel="stylesheet" href="final-ritual.css?v=ohana-841">
-  <link rel="stylesheet" href="play-interface.css?v=ohana-841">
+  <link rel="stylesheet" href="startup.css?v=ohana-842">
+  <link rel="stylesheet" href="style.css?v=ohana-842">
+  <link rel="stylesheet" href="title-stage.css?v=ohana-842">
+  <link rel="stylesheet" href="atrium-interact.css?v=ohana-842">
+  <link rel="stylesheet" href="hud.css?v=ohana-842">
+  <link rel="stylesheet" href="evo.css?v=ohana-842">
+  <link rel="stylesheet" href="ending.css?v=ohana-842">
+  <link rel="stylesheet" href="intro.css?v=ohana-842">
+  <link rel="stylesheet" href="coop-travel-v604.css?v=ohana-842">
+  <link rel="stylesheet" href="demo.css?v=ohana-842">
+  <link rel="stylesheet" href="experience.css?v=ohana-842">
+  <link rel="stylesheet" href="cinematic-ui.css?v=ohana-842">
+  <link rel="stylesheet" href="supreme.css?v=ohana-842">
+  <link rel="stylesheet" href="world-map.css?v=ohana-842">
+  <link rel="stylesheet" href="mobile-v96.css?v=ohana-842">
+  <link rel="stylesheet" href="v100-special.css?v=ohana-842">
+  <link rel="stylesheet" href="v100-2.css?v=ohana-842">
+  <link rel="stylesheet" href="v101-milestones.css?v=ohana-842">
+  <link rel="stylesheet" href="v106-memory-museum.css?v=ohana-842">
+  <link rel="stylesheet" href="family-camp.css?v=ohana-842">
+  <link rel="stylesheet" href="final-ritual.css?v=ohana-842">
+  <link rel="stylesheet" href="play-interface.css?v=ohana-842">
   <title>PROJECT OHANA — Isla Hoku · Gracián Baena</title>
   <meta name="description" content="Juega a Project Ohana en el navegador. Doce personajes con cinco formas cada uno, diez capítulos de campaña y una aventura submarina.">
   <meta name="author" content="Gracián Baena">
@@ -460,13 +463,13 @@
     body.intro-pending #char-select > :not(#ohana-intro){visibility:hidden!important;pointer-events:none!important}
     body.intro-pending #ohana-intro{display:block!important;position:fixed!important;inset:0!important;z-index:90!important;background:#02050c!important}
   </style>
-<link rel="stylesheet" href="./coop-role-v604.css?v=ohana-841">
-<link rel="stylesheet" href="caprichos.css?v=ohana-841">
-<link rel="stylesheet" href="help-odyssey.css?v=ohana-841">
-  <link rel="stylesheet" href="hoku-atlas.css?v=ohana-841">
-<link rel="stylesheet" href="compact-play.css?v=ohana-841">
-<link rel="stylesheet" href="touch-play.css?v=ohana-841">
-<link rel="stylesheet" href="michi-film.css?v=ohana-841">
+<link rel="stylesheet" href="./coop-role-v604.css?v=ohana-842">
+<link rel="stylesheet" href="caprichos.css?v=ohana-842">
+<link rel="stylesheet" href="help-odyssey.css?v=ohana-842">
+  <link rel="stylesheet" href="hoku-atlas.css?v=ohana-842">
+<link rel="stylesheet" href="compact-play.css?v=ohana-842">
+<link rel="stylesheet" href="touch-play.css?v=ohana-842">
+<link rel="stylesheet" href="michi-film.css?v=ohana-842">
 </head>
 <body data-theme="dark" data-version="1.0.0" class="intro-pending">
   <section id="startup-screen" aria-label="Preparando OHANA">
@@ -685,6 +688,7 @@
       <p id="pizza-kit-help" hidden><strong>Pizza · HORNO ENCENDIDO:</strong> pelea para calentar (J/K/L/H y rebotes suben el termómetro; esperar o recibir daño enfría). Tibio 30–69 es tu Pizza de siempre; al rojo 70–99 pegas ×1,20 y el queso ralentiza. Mantén K en el suelo para VENTILAR (−20/s hasta 45). Ojo: L suma +25, así que desde 75 te QUEMAS (⚠ en su slot): 2,5 s a ×1,40 pagando 2 HP y ventilación forzada. U bloquea el horno en 85 y P lo apaga −40.</p>
       <p id="stitcho-kit-help" hidden><strong>Stitcho · COSTURA DE CAOS:</strong> alterna J → K → L sin repetir: cada habilidad cose una puntada ✂ (míralas en la barra). A la tercera, sale POTENCIADA: plasma magenta gigante, rollo largo con armadura o baile de caos extendido. Repetir deshace una puntada.</p>
       <p id="chispin-kit-help" hidden><strong>Chispín · SOBRECARGA:</strong> alterna J·K·L sin repetir (mírala en la barra ⚡⚡○, ventana de 5 s); repetir descarga una carga. A la tercera, la habilidad sale POTENCIADA y detonan los enemigos marcados ⚡ (conservan 1 stack). J marca con stacks, K cruzando un marcado sube su marca y L la consume con ×1,15/1,30/1,45 según stacks.</p>
+      <p id="cuerno-kit-help" hidden><strong>Cuerno · COMPÁS DEL ALBA:</strong> alterna J·K·L sin repetir (ventana de 6 s; repetir no castiga, solo no marca). Cada tiempo suena Sol–Si–Re y enciende una herradura ∩; el tercer tiempo sale POTENCIADO (J+ lanza extra, K+ galope de verdad, L+ radio y estrellas de sueño) y gana una corona ☾. Con 3 coronas, tu siguiente L no es Estampida: es ECLIPSE (4,2 s; en totalidad J perfora todo, K da i-frames, L se bloquea y el jefe recibe +25 %). H en galope pega ×1,35 y refresca la ventana.</p>
       <p id="yomi-kit-help" hidden><strong>Yomi · VIGILIA:</strong> tu farol alumbra: quien quede ILUMINADO recibe +15 % de tu daño. La Vigilia despierta en la Forma 2.</p>
       <p class="help-footnote">Sigue la señal del siguiente objetivo. Las antenas conservan sus conexiones, incluso al reintentar. Cada sala explica cómo despertar su sello. El sello abre la salida del este; los diez sellos abren el Corazón de Ohana. En móvil, usa los botones de pantalla. I y P se desbloquean con las formas 4 y 5. Esc continúa las escenas o abre la pausa durante la partida.</p>
       <button type="button" id="btn-close-help" class="cta ghost">Cerrar ayuda</button>
@@ -784,7 +788,7 @@
         });
       })();
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js?v=ohana-841", { scope: "./" }).catch(function (error) {
+        navigator.serviceWorker.register("./sw.js?v=ohana-842", { scope: "./" }).catch(function (error) {
           console.error("OHANA service worker:", error);
         });
       });
@@ -972,11 +976,11 @@
       if (document.documentElement.dataset.ohanaMenuReady === 'true') ready();
     })();
   </script>
-  <script type="module" src="systems/cinema-loader.js?v=ohana-841"></script>
-  <script type="module" src="game.js?v=ohana-841"></script>
-  <script type="module" src="systems/title.js?v=ohana-841"></script>
-  <script type="module" src="systems/world-cinema.js?v=ohana-841"></script>
-  <script type="module" src="systems/cinematic-director.js?v=ohana-841"></script>
-  <script type="module" src="systems/demo.js?v=ohana-841"></script>
+  <script type="module" src="systems/cinema-loader.js?v=ohana-842"></script>
+  <script type="module" src="game.js?v=ohana-842"></script>
+  <script type="module" src="systems/title.js?v=ohana-842"></script>
+  <script type="module" src="systems/world-cinema.js?v=ohana-842"></script>
+  <script type="module" src="systems/cinematic-director.js?v=ohana-842"></script>
+  <script type="module" src="systems/demo.js?v=ohana-842"></script>
 </body>
 </html>
