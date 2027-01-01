@@ -104,6 +104,32 @@ function dragonSanctuary(ctx,x,y,t,reduced){
  ctx.restore();
 }
 
+// ohana-838 · Superficie de lava jugable: costra, flujo y filo. La usan el
+// abismo (terrain) y el hazard death de Dragón; nunca la línea cian genérica.
+export function drawLavaSurface(ctx,x,y,w,t=0,reduced=false){
+ if(!ctx||!(w>0))return;
+ const flow=reduced?0:t*.9,seed=Math.round(x);
+ ctx.save();
+ ctx.fillStyle='#ff5a1e';ctx.beginPath();ctx.moveTo(x,y+16);
+ for(let px=0;px<=w;px+=24)ctx.lineTo(x+px,y+Math.sin((seed+px)*.02+flow*.05)*3);
+ ctx.lineTo(x+w,y+16);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#2a0d0c';
+ for(let i=0;i<Math.max(2,Math.floor(w/46));i++){
+  const px=x+((hash(seed+i*7)*w+flow*(.4+hash(i+seed)*.5))%(w+30))-15,py=y+5+hash(seed+i*13)*8;
+  ctx.beginPath();ctx.moveTo(px-13,py);ctx.lineTo(px-3,py-4);ctx.lineTo(px+11,py-1);ctx.lineTo(px+7,py+4);ctx.closePath();ctx.fill();
+ }
+ ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.beginPath();
+ for(let px=0;px<=w;px+=24){const py=y+Math.sin((seed+px)*.02+flow*.05)*3;px?ctx.lineTo(x+px,py):ctx.moveTo(x+px,py);}
+ ctx.stroke();
+ ctx.fillStyle='#ffb347';
+ for(let i=0;i<Math.min(6,Math.floor(w/34));i++){
+  const ph=reduced?.5:(t*.02+hash(seed+i*31))%1;
+  ctx.globalAlpha=.75*(1-ph);ctx.beginPath();
+  ctx.arc(x+hash(seed+i*17)*w,y+8-ph*7,1.6+ph*2.6,0,TAU);ctx.fill();
+ }
+ ctx.restore();
+}
+
 export function drawDragonCalderaBackdrop(ctx,cam,t=0,W=1600,H=1000,reduced=false){
  ctx.save();
  const ox=Number.isFinite(cam?.x)?cam.x:0,oy=Number.isFinite(cam?.y)?cam.y:0;

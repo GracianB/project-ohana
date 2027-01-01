@@ -17,6 +17,39 @@ const SHOT = Object.freeze({
   foam:  { w: 16, h: 16, speed: 7.4,  life: 44, shape: "foam",  dmg: 0.36, vy: -1.6 },
 });
 
+// ohana-838 · H de Dragón: chispa bebé dmg6 que crece a llamas. Daño FINAL
+// (flatDmg salta el segundo escalado de game.js); pierce = impactos antes de
+// morir, así que perforar uno extra es pierce:2 en f3/f4.
+export const DRAGON_FIRE = Object.freeze([
+  { count: 1, dmg: 6, speed: 7.5, life: 22, pierce: 1, cd: 18, w: 12, h: 10, smoke: true },
+  { count: 1, dmg: 15, speed: 8.8, life: 32, pierce: 1, w: 22, h: 14 },
+  { count: 1, dmg: 17, speed: 8.8, life: 34, pierce: 1, w: 22, h: 14, sideEmber: 6 },
+  { count: 1, dmg: 19, speed: 8.8, life: 36, pierce: 2, w: 24, h: 15 },
+  { count: 2, dmg: 21, speed: 8.8, life: 38, pierce: 2, w: 24, h: 15 },
+].map(Object.freeze));
+export const DRAGON_LINK_WINDOW = 180; // = FLOW_WINDOW de abilities.js
+/** Puente J→H bebé «CHISPA ASCENDENTE» que hereda a J→K adulto (misma ventana). */
+export function dragonLinkState({ chain = [], now = 0, evo = 0, kReady = true, usedAt = -1 } = {}) {
+  const baby = !(Number(evo) > 0), to = baby ? "H" : "K";
+  const name = baby ? "CHISPA ASCENDENTE" : "ALIENTO ASCENDENTE";
+  const last = Array.isArray(chain) ? chain[chain.length - 1] : null;
+  if (!last || last.key !== "J" || last.t === usedAt)
+    return Object.freeze({ state: "idle", to, name, pct: 0, label: "Enlace: J y después " + to + " en 3 s" });
+  const left = DRAGON_LINK_WINDOW - (now - last.t);
+  if (left <= 0) return Object.freeze({ state: "expired", to, name, pct: 0, jAt: last.t, label: "Enlace expirado" });
+  if (!baby && !kReady)
+    return Object.freeze({ state: "waiting-cd", to, name, left, pct: left / DRAGON_LINK_WINDOW, jAt: last.t,
+      label: "Enlace en espera: K recargando, quedan " + Math.ceil(left / 60) + " s" });
+  return Object.freeze({ state: "link", to, name, left, pct: left / DRAGON_LINK_WINDOW, jAt: last.t,
+    label: "Enlace listo: pulsa " + to + " en " + Math.ceil(left / 60) + " s para " + name });
+}
+/** Consumo del puente bebé: chispa ×1,5 (9), mini-salto solo suelo o 1×aire. */
+export function consumeBabyLink(state, { evo = 0, grounded = true, hopUsedAir = false } = {}) {
+  if (Number(evo) !== 0 || state?.state !== "link" || state.to !== "H") return null;
+  return Object.freeze({ sparkDmg: Math.round(DRAGON_FIRE[0].dmg * 1.5),
+    hopVy: grounded || !hopUsedAir ? -4 : 0, flowPower: 1.14, flowT: 110 });
+}
+
 export function kitFor(p) {
   return meleeKit(p?.id, p?.evo);
 }
@@ -99,6 +132,32 @@ export function applyMeleeMotion(p, kit) {
 
 export function spawnMeleeShots(game, p, kit) {
   if (!kit?.firesShot || !game?.projectiles) return 0;
+  if (kit.id === "dragon") {
+    const spec = DRAGON_FIRE[Math.max(0, Math.min(4, kit.evo || 0))], face = p.facing || 1;
+    const now = Number(game.t) || 0;
+    if (spec.cd && p._sparkAt != null && now - p._sparkAt < spec.cd) return 0;
+    if (spec.cd) p._sparkAt = now;
+    const boost = Number(p._sparkBoost) || 1; p._sparkBoost = 0;
+    let spawned = 0;
+    const shots = [];
+    for (let i = 0; i < spec.count; i++) {
+      const spread = spec.count === 1 ? 0 : (i - (spec.count - 1) / 2) * 1.15;
+      shots.push({ dmg: Math.round(spec.dmg * boost), vy: spread * 0.35, spread });
+    }
+    if (spec.sideEmber) shots.push({ dmg: spec.sideEmber, vy: ((Number(p._meleeCombo) || 1) % 2 ? 1 : -1) * 1.4, spread: 0, w: 12, h: 10 });
+    for (const s of shots) {
+      const shot = {
+        x: p.x + p.w / 2 + face * 12, y: p.y + p.h * 0.38 + s.spread * 3,
+        vx: face * (boost > 1 ? 8.4 : spec.speed), vy: s.vy,
+        w: s.w || spec.w, h: s.h || spec.h, life: boost > 1 ? 26 : spec.life,
+        dmg: s.dmg, flatDmg: true, smoke: !!spec.smoke, pierce: spec.pierce,
+        color: spec.smoke ? "#ffb347" : kit.color || p.color, shape: "flame",
+        owner: "player", trail: true, meleeShot: true,
+      };
+      if (pushRuntime(game.projectiles, shot, MAX_RUNTIME_PROJECTILES)) spawned++;
+    }
+    return spawned;
+  }
   const spec = SHOT[kit.projectile] || SHOT.note;
   const face = p.facing || 1;
   const extra = kit.evo >= 4 ? 2 : kit.evo >= 2 ? 1 : 0;

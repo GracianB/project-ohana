@@ -32,7 +32,8 @@ test('Sizes: Dino and Dragón share one growth curve, bigger every form; Dragón
  assert.deepEqual([...DINO_DRAGON_HEIGHT],[64,82,100,120,140]);
  for(let f=0;f<5;f++){
   assert.equal(heroHeightTarget('dino',f),DINO_DRAGON_HEIGHT[f]);
-  assert.equal(heroHeightTarget('dragon',f),Math.round(DINO_DRAGON_HEIGHT[f]*DRAGON_WING_ALLOWANCE));
+  // ohana-838: bebé calibrado por eje corporal (84), resto por allowance.
+  assert.equal(heroHeightTarget('dragon',f),f===0?84:Math.round(DINO_DRAGON_HEIGHT[f]*DRAGON_WING_ALLOWANCE));
   if(f)assert.ok(DINO_DRAGON_HEIGHT[f]-DINO_DRAGON_HEIGHT[f-1]>=18,'each evolution must read clearly bigger');
   for(const id of ['dino','dragon'])assert.ok(Math.abs(CALIBRATED_VISUAL_H[id][f]-100*heroHeightTarget(id,f)/CANVAS_ANATOMY_HEIGHT[id][f])<0.6);
  }

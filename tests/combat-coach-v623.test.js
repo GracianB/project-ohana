@@ -7,12 +7,13 @@ const make=(id,evo=0)=>({roomId:'w1-'+id,t:100,player:{id,evo,abilities:ROSTER.f
 test('the coach never recommends locked or cooling powers and does not grant actions',()=>{
   for(const def of ROSTER){
     const g=make(def.id),before=JSON.stringify(g.player);
-    assert.match(combatCoach(g).title,/H CERCA/);assert.match(combatCoach(g).footer,/I · forma 4/);
+    // ohana-838: Dragón bebé enlaza J→H; el resto aprende H cerca / J distancia.
+    assert.match(combatCoach(g).title,def.id==='dragon'?/J → H/:/H CERCA/);assert.match(combatCoach(g).footer,/I · forma 4/);
     assert.equal(JSON.stringify(g.player),before);
     g.player.evo=1;assert.match(combatCoach(g).title,/J → K/);
     g.player.cds[g.player.abilities[1]]=10000;
     assert.doesNotMatch(combatCoach(g).title,/→ K|AHORA K/);
-    g.player.evo=2;assert.match(combatCoach(g).title,/J → L/);
+    g.player.evo=2;assert.match(combatCoach(g).title,def.id==='dragon'?/K RECARGANDO/:/J → L/);
   }
 });
 test('the guide reflects real registered actions, expires them, and rejects future timestamps',()=>{

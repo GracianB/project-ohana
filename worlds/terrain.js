@@ -1,5 +1,7 @@
 import {drawChapterSurface} from './chapter-stagecraft.js';
 import {drawNaturalLedge} from "./natural-ledges.js";
+import {drawLavaSurface} from "./dragon-caldera.js";
+import {cachedGradient} from "../systems/canvas-gradient-cache.js";
 
 function plate(ctx, x, y, w, h, r) {
   const rad = Math.max(0, Math.min(r, h / 2, w / 2));
@@ -29,7 +31,8 @@ function drawingWidth(ctx) {
   return Number(ctx?.canvas?.width) || 2560;
 }
 
-export function drawChasms(ctx, platforms, cam, t) {
+export function drawChasms(ctx, platforms, cam, t, world) {
+  const lava = world?.chapterHero === 'dragon' || world?.id === 'volcano' || world?.id === 'ember-forge';
   const grounds = (platforms || []).filter((pl) => pl && [pl.x,pl.y,pl.w,pl.h].every(Number.isFinite) && pl.w > 0 && pl.h > 40).sort((a, b) => a.x - b.x);
   for (let i = 0; i < grounds.length - 1; i++) {
     const a = grounds[i], b = grounds[i + 1];
@@ -40,13 +43,20 @@ export function drawChasms(ctx, platforms, cam, t) {
     const y = a.y - cam.y;
     if (!platformInView(x, gap, drawingWidth(ctx))) continue;
 
-    const g = ctx.createLinearGradient(0, y, 0, y + 220);
-    g.addColorStop(0, "rgba(8,12,22,.18)");
-    g.addColorStop(0.28, "rgba(4,6,16,.7)");
-    g.addColorStop(1, "rgba(0,0,0,.96)");
-    ctx.fillStyle = g;
+    ctx.fillStyle = cachedGradient(ctx, 'chasm:' + Math.round(y), () => {
+      const g = ctx.createLinearGradient(0, y, 0, y + 220);
+      g.addColorStop(0, "rgba(8,12,22,.18)");
+      g.addColorStop(0.28, "rgba(4,6,16,.7)");
+      g.addColorStop(1, "rgba(0,0,0,.96)");
+      return g;
+    });
     ctx.fillRect(x, y + 6, gap, 220);
 
+    // ohana-838: en la caldera el hueco es lava (costra/flujo/filo), sin cian.
+    // Si un hazard lava ya pinta la superficie en este hueco, no se duplica.
+    const hazardHere = lava && (world?.hazardXs || []).some(([hx, hw]) => hx < a.x + a.w + gap && hx + hw > a.x + a.w);
+    if (lava && !hazardHere) drawLavaSurface(ctx, x, y + 26, gap, t);
+    if (!lava) {
     ctx.strokeStyle = "rgba(126,231,255," + (0.28 + Math.sin(t / 9) * 0.08) + ")";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -58,6 +68,7 @@ export function drawChasms(ctx, platforms, cam, t) {
       ctx.lineTo(px, py);
     }
     ctx.stroke();
+    }
 
     ctx.fillStyle = "rgba(16,14,24,.8)";
     const teeth = Math.max(2, Math.min(8, Math.floor(gap / 36)));
@@ -291,7 +302,7 @@ export function terrainInView(p,cam,view){
  return p.x+p.w>=cam.x-100&&p.x<=cam.x+view.width+100&&p.y+Math.max(p.h,110)>=cam.y&&p.y<=cam.y+view.height+30;
 }
 export function drawTerrain(ctx, platforms, world, cam, t, view) {
-  drawChasms(ctx, platforms, cam, t);
+  drawChasms(ctx, platforms, cam, t, world);
   let drawn=0;
   for (const plat of platforms || []) {
     if(view&&!terrainInView(plat,cam,view))continue;

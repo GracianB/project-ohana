@@ -58,7 +58,7 @@ export function createDragonRoom(base){
   [3200,990,'cangrejo',false,{role:'shield',name:'Guardián de obsidiana',anchorY:990}],
   [3780,1000,'brasita',false,{role:'pursuer',name:'Heraldo de brasas',anchorY:1000}]
  ];
- return {...base,name:'Cordillera de las Brasas',short:'Brasas',world:7,color:'#ff8a65',
+ return {...base,name:'Cordillera de las Brasas',short:'Brasas',world:7,hero:'dragon',dragonPersonal:true,color:'#ff8a65',
   hint:'Recoge 8 brasas maestras, activa las corrientes térmicas para planear alto y derrota al Guardián del Núcleo Ígneo. El Aliento (J) y la Batida de Ala (K) abren compuertas y encienden braseros.',
   doors:{...base.doors,up:null},plats:platforms,foes,
   orbs:[

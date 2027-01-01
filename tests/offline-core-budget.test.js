@@ -70,7 +70,9 @@ test("dead and lazy modules are not in the offline core", () => {
     "characters/chispin-revolution.js",
     "engine/chispa-mark-overlay.js",
     "systems/chispin-voice.js",
-    "systems/chispin-chapter-art-v608.js"
+    "systems/chispin-chapter-art-v608.js",
+    // ohana-838: arte de capítulo Dragón fuera del núcleo, compensa S1+S2+S3.
+    "systems/dragon-chapter-art-v611.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }
