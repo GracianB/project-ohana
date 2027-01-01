@@ -3,6 +3,7 @@ import {saveStore} from './save.js';
 import {unlockedEvolution} from './evolution-ownership.js';
 import {HERO_IDENTITY} from '../characters/identity-v2.js';
 import {stitchoMoment} from '../characters/stitcho-revolution.js';
+import {iaMoment} from '../characters/ia-voice.js';
 import {markAt} from '../characters/signature.js';
 import {WORLD1_CHAPTER_PLANS} from './world1-rooms.js';
 import {drawFamilyIslands,pairedScene} from "./family-islands.js";
@@ -123,7 +124,7 @@ const powers=doc.createElement('p');powers.id='camp-powers';host.querySelector('
   if(previous)b.title+=' · '+(i<=unlocked?'desbloqueada para CONTINUAR':'solo vista previa/nueva partida');
   const caption=b.querySelector('.camp-form-title');if(caption)caption.textContent=def.evoNames[i];
  }
- $('camp-line').textContent=selected==='stitcho'?(()=>{const m=stitchoMoment('selector',form,form);return '«'+m.line+'» — '+m.epithet+' · ✂ Alterna J→K→L: Costura de caos';})():HERO_IDENTITY[selected].strength+' · '+HERO_IDENTITY[selected].weakness;host.dataset.hero=selected;host.dataset.form=String(form);
+ $('camp-line').textContent=selected==='stitcho'?(()=>{const m=stitchoMoment('selector',form,form);return '«'+m.line+'» — '+m.epithet+' · ✂ Alterna J→K→L: Costura de caos';})():selected==='ia'?(()=>{const m=iaMoment('selector',form,form);return '«'+m.line+'» · ◉─◉─◉ Hilo de pensamiento';})():HERO_IDENTITY[selected].strength+' · '+HERO_IDENTITY[selected].weakness;host.dataset.hero=selected;host.dataset.form=String(form);
  }
  function stopFilm(){film=null;$('camp-film-stop').hidden=true;$('camp-film').hidden=false;}
  function choose(id,walk=false){if(!CAMP_HEROES[id])return;selected=id;form=0;stopFilm();
