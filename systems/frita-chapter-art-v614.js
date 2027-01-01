@@ -264,6 +264,7 @@ export function drawFritaVentV614(ctx, g, s, cam, done, t, reduced = false) {
 }
 
 export function drawFritaAtmosphere(ctx, g, cam, t, reduced = false) {
+ if (!g || g.roomDef?.hero !== 'frita') return;
  const W = g.viewW || 1280, H = g.viewH || 720;
  ctx.save();
 

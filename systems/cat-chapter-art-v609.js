@@ -756,7 +756,7 @@ export function drawCatTrap(ctx,trap,cam,t=0,reduced=false){
 // CORALES BIOLUMINISCENTES, BURBUJAS OCEÁNICAS Y FITOPLANCTON
 // ─────────────────────────────────────────────────────────────────────────────
 export function drawCatAtmosphere(ctx,g,cam,t=0,reduced=false){
- if(!ctx)return;
+ if(!ctx||g?.roomDef?.hero!=='cat')return;
  ctx.save();
  const vw=g.viewW||1280;
  const vh=g.viewH||720;

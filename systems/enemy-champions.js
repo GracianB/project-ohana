@@ -36,6 +36,7 @@ export function drawChampionSignals(ctx,g,cam){
   for(const e of g.enemies||[]){
    const state=e._champion;if(!state||e.hp<=0||e.dying||e.fell)continue;
    const c=center(e),x=c.x-cam.x,y=c.y-cam.y;
+   if(x<-190||y<-190||x>(g.viewW||1600)+190||y>(g.viewH||1000)+190)continue;
    if(state.phase==='warning'){
     ctx.strokeStyle='#ffd19c';ctx.lineWidth=2;ctx.globalAlpha=.8;
     ctx.beginPath();ctx.arc(x,y,Math.max(e.w,e.h)*.6+6,-Math.PI/2,-Math.PI/2+TAU*(1-state.left/48));ctx.stroke();

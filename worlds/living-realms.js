@@ -267,8 +267,12 @@ function live(c,hero,p,cam,t,W,H){
  // Drifting clouds use their own depth, independently of the painted geology.
  for(let i=-1;i<5;i++){const x=mod(i*430-cam.x*.025-t*.08,width+700)-200;cloud(c,x,135+(i%3)*64,100,22,p.mist+'35',true);}
  const night=['stitcho','cat','yomi'].includes(hero);
+ const halos=Array.from({length:8},()=>[]),cores=Array.from({length:8},()=>[]);
  for(let i=0;i<(night?32:16);i++){const x=mod(i*131.71-cam.x*.09+t*(hero==='dragon'?.12:.025),width+80)-40,y=170+mod(i*83.13-t*(hero==='dragon'?.34:.06),520);const a=.2+(Math.sin(t*.018+i)+1)*.16;
-  c.globalAlpha=a*.45;oval(c,x,y,(i%5?2.5:4.5),(i%5?2.5:4.5),p.light);c.globalAlpha=a;oval(c,x,y,i%5?1.2:2.2,i%5?1.2:2.2,'#ffffff');}
+  const b=Math.min(7,Math.floor((a-.2)/.04));halos[b].push([x,y,i%5?2.5:4.5]);cores[b].push([x,y,i%5?1.2:2.2]);}
+ for(let b=0;b<8;b++){const a=.22+b*.04;
+  if(halos[b].length){c.globalAlpha=a*.45;c.fillStyle=p.light;c.beginPath();for(const [x,y,r] of halos[b]){c.moveTo(x+r,y);c.ellipse(x,y,r,r,0,0,TAU);}c.fill();}
+  if(cores[b].length){c.globalAlpha=a;c.fillStyle='#ffffff';c.beginPath();for(const [x,y,r] of cores[b]){c.moveTo(x+r,y);c.ellipse(x,y,r,r,0,0,TAU);}c.fill();}}
  c.globalAlpha=1;
  if(hero==='stitcho'){
   for(let i=0;i<20;i++){const x=mod(i*149-cam.x*.16+t*.4,width+160)-80,y=660+(i%8)*21;line(c,p.light+'35',1,()=>{c.moveTo(x,y);c.quadraticCurveTo(x+24,y+Math.sin(t*.02+i)*3,x+58,y);});}
@@ -315,7 +319,9 @@ export function drawLivingRealm(c,hero,cam,W,H,t=0,{reduceMotion=false}={}){
   }
   c.save();c.globalCompositeOperation='screen';for(let j=0;j<4;j++){const x=sunX-H*.11+j*H*.09;path(c,p.light+'14',()=>{c.moveTo(x,sunY);c.lineTo(x-H*.1,H);c.lineTo(x-H*.38,H);});}c.restore();
 
-  if(night)for(let i=0;i<45;i++){const x=mod(i*137.73-cam.x*.018,W),y=noise(i,8)*H*.47;oval(c,x,y,i%7?1:2,i%7?1:2,p.mist+'88');}
+  if(night){c.fillStyle=p.mist+'88';c.beginPath();
+   for(let i=0;i<45;i++){const x=mod(i*137.73-cam.x*.018,W),y=noise(i,8)*H*.47,r=i%7?1:2;c.moveTo(x+r,y);c.ellipse(x,y,r,r,0,0,TAU);}
+   c.fill();}
   const plates=layers(hero,q),depths=[.045,.16,.32];
   for(let layer=0;layer<3;layer++){
    const depth=depths[layer],span=TILE*scale,offset=mod(cam.x*depth,span),y=-cam.y*depth*.28;

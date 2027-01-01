@@ -227,12 +227,13 @@ function rrect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function drawSigns(ctx, room, cam, t, evo) {
+export function drawSigns(ctx, room, cam, t, evo, viewW = 1600) {
   if (!room || !cam) return;
   const pulse = 0.5 + Math.sin(t / 8) * 0.18;
   const stage = evo || 0;
 
   function sign(wx, wy, arrow, destId, anchor) {
+    if (wx - cam.x < -340 || wx - cam.x > viewW + 340) return;
     const dest = ROOMS[destId];
     const lock = dest && dest.needEvo != null && stage < dest.needEvo;
     const label = dest ? (lock ? ("Forma " + (dest.needEvo + 1)) : (dest.short || dest.name || destId)) : destId;
@@ -260,6 +261,7 @@ export function drawSigns(ctx, room, cam, t, evo) {
     ctx.restore();
   }
   function wall(x, y, w, h) {
+    if (x + w - cam.x < -40 || x - cam.x > viewW + 40) return;
     ctx.fillStyle = "rgba(12,14,20,.88)";
     ctx.fillRect(x - cam.x, y - cam.y, w, h);
     ctx.fillStyle = "rgba(90,100,120,.4)";
@@ -267,6 +269,7 @@ export function drawSigns(ctx, room, cam, t, evo) {
   }
   // Pit indicator (single): dark elliptical hole + swirl + label at bottom-centre gap.
   function pit(label, deadly, hazard) {
+    if (hazard.x + hazard.w - cam.x < -140 || hazard.x - cam.x > viewW + 140) return;
     const x = hazard.x+hazard.w/2-cam.x, y = hazard.y-cam.y;
     const c = deadly ? "255,120,140" : "126,231,255";
     const rim = deadly ? "40,8,14" : "6,28,40";

@@ -3472,7 +3472,7 @@ if(game.stitchoTrail){
  );
  drawLivingWorld(ctx, game, t, viewportW,viewportH);
 }
-drawHazards(ctx, game.roomId, game.cam, t, game.reduceMotion || reduceMotion);
+drawHazards(ctx, game.roomId, game.cam, t, game.reduceMotion || reduceMotion, viewportW);
 drawCheckpoints(ctx,game,game.cam,t);
 drawCampaignExploration(ctx,game,game.cam,t);
 drawKiloGrove(ctx,game,game.cam,t);drawStitchoTrail(ctx,game,game.cam,t);drawChispinTrail(ctx,game,game.cam,t);drawMichiTrail(ctx,game,game.cam,t);drawDragonTrail(ctx,game,game.cam,t);drawDinoTrail(ctx,game,game.cam,t);drawFritaTrail(ctx,game,game.cam,t);drawPizzaTrail(ctx,game,game.cam,t);drawYomiTrail(ctx,game,game.cam,t);drawCuernoTrail(ctx,game,game.cam,t);drawJungleLiving(ctx,game,game.cam,t);drawRoomAlbum(ctx,game,game.cam);drawHeroCollection(ctx,game,game.cam,t);
@@ -3493,7 +3493,7 @@ drawNestArena(ctx,game,game.cam,t);
 drawQuimeraArena(ctx,game,game.cam,t,game.reduceMotion||reduceMotion);
 drawQuimeraStars(ctx,game,game.cam,t,game.reduceMotion||reduceMotion);
 const r = room();
-drawSigns(ctx, r, game.cam, t, game.player.evo);
+drawSigns(ctx, r, game.cam, t, game.player.evo, viewportW);
 portals.draw(ctx, game.cam, t, { skipCatapult: paintedHubOn(game.roomId) });
 if(game.roomId==="w1-final")drawPortalMirrors(ctx, game.finalRitualEnabled?FINAL_RITUAL_PORTALS:FINAL_PORTALS, game.cam, t, game.player, game.reduceMotion||reduceMotion,game.finalRitualEnabled?game:null);
 Rain.draw(ctx, game.cam);
