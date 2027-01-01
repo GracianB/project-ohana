@@ -77,7 +77,7 @@ test("V354 audit: five canonical evolutionary forms are represented without runt
  assert.ok(source.includes("forms"),"canonical evolutionary data must remain");
  for(const [id,,stage,,file] of CAST){
   const art=read("characters/art/"+file);
-  assert.ok(id==='nacar'?art.includes('NACAR_FORMS')&&art.includes('d.tendrils'):id==='ia'?art.includes('drawArtificialIntelligence')&&read('characters/art/yomi.js').length>11000:art.length>11000,id+' must use full production artwork');
+  assert.ok(id==='nacar'?art.includes('NACAR_FORMS')&&art.includes('d.tendrils'):id==='ia'?art.includes('drawIA')&&art.includes('iaSignature'):art.length>11000,id+' must use full production artwork');
   assert.doesNotMatch(art,/FULL_CONTENT_PLACEHOLDER|PLACEHOLDER_WILL_BE_REPLACED/);
   const definition=ROSTER.find(x=>x.id===id);
   assert.ok(definition,id+" missing from real playable roster");

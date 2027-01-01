@@ -1,4 +1,4 @@
-const VERSION = "ohana-832";
+const VERSION = "ohana-833";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -90,6 +90,10 @@ const PRECACHE = [
   "./systems/compact-hud.js?v=" + VERSION,
   "./compact-play.css?v=" + VERSION,
   "./systems/hoku-atlas.js?v=" + VERSION,
+  "./characters/ia-revolution.js?v=" + VERSION,
+  "./characters/ia-voice.js?v=" + VERSION,
+  "./engine/ia-audio.js?v=" + VERSION,
+  "./systems/ia-kit.js?v=" + VERSION,
   "./systems/hoku-atlas-model.js?v=" + VERSION,
   "./hoku-atlas.css?v=" + VERSION,
   "./multiplayer/entry.js",
@@ -569,8 +573,9 @@ const PRECACHE = [
 // instalación solo descarga el grafo de arranque. Capítulos, sprites y
 // módulos opcionales se cachean bajo demanda en el fetch handler.
 const CORE_JS_EXCLUDED = new Set([
-  "characters/art/redraw.js", // redraw 807 retirado en 823: sin importadores, fuera del núcleo (ohana-832)
-  "characters/art/studio.js", // solo lo importa redraw.js: bajo demanda (ohana-832)
+  "characters/ia-revolution.js", "characters/ia-voice.js", "engine/ia-audio.js", "systems/ia-kit.js", // IA revolucion: bajo demanda (ohana-833)
+  "characters/art/redraw.js", // redraw 807 retirado en 823: sin importadores, fuera del núcleo (ohana-833)
+  "characters/art/studio.js", // solo lo importa redraw.js: bajo demanda (ohana-833)
   "worlds/hero-worlds.js", // catálogo #388: bajo demanda
   "systems/cat-chapter-art-v609.js", // arte de capítulo: bajo demanda, compensa modulepreload
   "systems/kilo-chapter-art-v606.js", // arte de capítulo: bajo demanda (ohana-827)
@@ -692,7 +697,7 @@ const PRECACHE_REVISIONS = {
   "assets/startup/lantern-island.webp": "939a7729ceb3efdc6ebffb048488346bf7972a36",
   "assets/startup/hoku-harbor.webp": "0f91a0fd680b7d8857d5c2e36460378e316e65d4",
   "assets/startup/hoku-showroom.webp": "3839abcded5ec16c92c9375e91f63c539d0c3c73",
-  "characters/art/ia.js": "8bb3eca84e2336edbdc7d4e14cf077fb119bdf9c",
+  "characters/art/ia.js": "1df356253e7889c3bcb3718e4607a54f5df08ad8",
   "systems/nacar-chapter.js": "a8e34b3363b2b48dce7672c76c5ae7dec3553fcd",
   "systems/nacar-room.js": "c51183ad74fa4b458347156481c92d68de82b282",
   "worlds/nacar-seabed.js": "43ad3d755bbf5e058e611d770bcfd3b9ea2af843",
@@ -740,6 +745,10 @@ const PRECACHE_REVISIONS = {
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "1f884efdfde25d6c70d06aaeb5c1b4044a75a3dd",
+  "characters/ia-revolution.js": "f23573e1ed3834ee9874b8d8eca004a169927266",
+  "characters/ia-voice.js": "d6d2b1b19f24e631b69e3b84753541b650ce996c",
+  "engine/ia-audio.js": "cff9c61e3b0fb78940da4cffc6ff87439212b208",
+  "systems/ia-kit.js": "e07e2cf3fec63ac48eb1596faa07afc08220e1cc",
   "systems/hoku-atlas-model.js": "8bf2a933188baa298f26ce615ca611c19af281c6",
   "hoku-atlas.css": "a535b59eb379b130198b76daa0cfae839daa8de7",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
@@ -793,7 +802,7 @@ const PRECACHE_REVISIONS = {
   "caprichos.css": "7d395b7b53c6b2ca31f553eb5c65d33a4126c916",
   "systems/field-guide.js": "733a89a4b205f1ec5fb56b3a7f1cf5a6161439b0",
   "worlds/living-realms.js": "eea31bae5af939c2e6b87eb1e3eb2c981d238bbe",
-  "versus.html": "00cc088f75b1c7f0c8b784f8d28499de8fc1c484",
+  "versus.html": "c4a181bf9d8f733f7013e87f3e58cb5978fa6476",
   "versus.css": "1342f8b77b943437a13eba326cb3d0f0dd948991",
   "multiplayer/versus-client.js": "1bc9f1f41d54ed74ca137e0e15f44b2cd41e1509",
   "multiplayer/match-rules-v604.js": "22e0ec2591bf777b323edbd5b854aae0fa10f6e1",
@@ -952,13 +961,13 @@ const PRECACHE_REVISIONS = {
   "engine/camera.js": "70d8ac374cab8a6cbec8b331b31020c5dcddb610",
   "systems/welcome-story.js": "ca60e670a5067a5d4e7b63302d617257b43603f5",
   "family-camp.css": "ba6916de35f6b913eb8d30f0cf4cfad9366b8e21",
-  "systems/family-camp.js": "cb419177e74567e17d2e1c6d5bd7e3fc0733ffc4",
+  "systems/family-camp.js": "aa91a3d143c871d7f223a66f9a5af325ab9a57ee",
   "systems/family-camp-model.js": "d6df112ed12624d579aae81ab731088bd0d32a37",
   "systems/evo-cine/real-actor.js": "83631db7ee750595a45ca35200b8331198a7742d",
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "ca56fb8427c946c3d714cbc007de86ba2e236e3c",
-  "index.html": "8b7cf870a084efc4863dacb75fc40b6ca22b5483",
+  "index.html": "8ae6d62ef805ff7778b426b2732b970bf8d3e0ce",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
