@@ -8,6 +8,9 @@ export const CALIBRATED_HEIGHT = Object.freeze([55, 70, 85, 102, 120]);
 // Hitboxes (roster w/h) are physical and intentionally unchanged.
 export const STANDARD_HERO_HEIGHT = Object.freeze([64, 82, 100, 120, 140]);
 export const DINO_DRAGON_HEIGHT = STANDARD_HERO_HEIGHT;
+// ohana-839: la cresta crema del bebé Dino suma +8px sobre el cuerpo de 64:
+// bbox f0 70-74 declarada en el guardián (character-size/dino-baby-forms),
+// sin tocar anatomía 124.6 ni la curva (si no, el cuerpo encogería a ~57).
 // Dragón's measured height includes its raised wings; +30% keeps its BODY the
 // same optical size as Dino's at every form instead of a shrunken torso.
 // ohana-838: el bebé se calibra por eje corporal (72px suelo→coronilla, ala

@@ -15,6 +15,7 @@ import {drawPizzaOvenV615,drawPizzaGuestV615,drawPizzaAtmosphere} from './pizza-
 import {drawFritaVentV614,drawFritaAtmosphere} from './frita-chapter-art-v614.js';
 import {drawYomiTerminalV616,drawYomiAtmosphere} from './yomi-chapter-art-v616.js';
 import {dinoLanding,trackDinoAir,updateDinoDive,drawDinoPlate,drawDinoImpact,dinoGrowth,updateDinoChapter,dinoChapterReady,dinoObjective,drawDinoChapter} from './dino-chapter.js';
+import {fallKey} from './evolution-attacks.js';
 import {nextChapterGrowth,nextChapterReady,updateNextChapter,nextChapterObjective,drawNextChapter} from './chapters-lunar-prism-embers.js';
 import {chispinGrowth,updateChispinChapter,chispinChapterReady,chispinObjective,drawChispinChapter} from './chispin-chapter.js';
 import {catGrowth,updateCatChapter,catChapterReady,catObjective,drawCatChapter} from './cat-chapter.js';
@@ -294,7 +295,7 @@ export function world1NextObjective(g) {
     else action='Nota '+((target?.note??0)+1)+'/4 → forma '+(w.stations.filter(s=>s.done).length+2)+'/5 · quédate quieto para tocar. Los cromos del álbum son opcionales';
   }
   else if (w.kind === "braseros") label = "Brasero apagado";
-  else if (w.kind === "pisotones") {label = "Placa fósil "+((target?.order??target?.id??0)+1);action=(target?.dropHeight>=160?"Sube a la cornisa alta o usa doble salto":target?.dropHeight>=110?"Haz un salto alto o sube a la cornisa":"Salta sobre la placa y aterriza en el centro")+". K en el aire acelera la bajada";}
+  else if (w.kind === "pisotones") {label = "Placa fósil "+((target?.order??target?.id??0)+1);action=(target?.dropHeight>=160?"Sube a la cornisa alta o usa doble salto":target?.dropHeight>=110?"Haz un salto alto o sube a la cornisa":"Salta sobre la placa y aterriza en el centro")+". Pulsa "+fallKey(g.player?.evo)+" en el aire para el pisotón";}
   else if (w.kind === "sincronia") {
     label = "Terminal astral";
     action = target && (g.roomDef?.yomiChapter?yomiNodeState(g,target)==='live':nodeLive(w.tick,target)) ? "AHORA · acércate para conectar" : "Espera junto al terminal hasta que indique AHORA";

@@ -5,7 +5,7 @@ const FLOOR = 1134;
 
 export const DINO_PLATES_V613 = Object.freeze([
  { id: 0, x: 2480, y: FLOOR, kind: 'fossil', dropHeight: 40,  order: 0, name: 'Fósil I · Valle de Helechos',   lesson: 'Primer pisotón. Salta y cae desde el escalón para despertar la placa.' },
- { id: 1, x: 4080, y: FLOOR, kind: 'fossil', dropHeight: 80,  order: 1, name: 'Fósil II · Cascada de Jade',    lesson: 'Segundo pisotón. Usa la cornisa media o K en el aire para ganar peso.' },
+ { id: 1, x: 4080, y: FLOOR, kind: 'fossil', dropHeight: 80,  order: 1, name: 'Fósil II · Cascada de Jade',    lesson: 'Segundo pisotón. Usa la cornisa media y pulsa ↓ en el aire para ganar peso.' },
  { id: 2, x: 5680, y: FLOOR, kind: 'fossil', dropHeight: 120, order: 2, name: 'Fósil III · Caverna de Ámbar',  lesson: 'Tercer pisotón. Salto alto desde los monolitos para fracturar el suelo.' },
  { id: 3, x: 7280, y: FLOOR, kind: 'fossil', dropHeight: 180, order: 3, name: 'Fósil IV · Cúspide Ancestral', lesson: 'Cuarto pisotón. Caída colosal desde la cumbre: el Coloso de Piedra despierta.' }
 ].map(Object.freeze));

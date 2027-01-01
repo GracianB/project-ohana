@@ -24,6 +24,7 @@ import {updateMichiYomiPlay,drawMichiYomiPlay,michiYomiImpact} from './michi-yom
 import {startStitchoDuet,updateStitchoDuet,drawStitchoDuet} from './stitcho-duet.js';
 import {momentCast,updateMoments,drawMoments} from './stitcho-cuerno-play.js';
 import {nextStitch} from '../characters/stitcho-revolution.js';
+import {nextDinoEcho} from '../characters/dino-revolution.js';
 import {nextOverload,applyChispaMark,consumeChispaMark,markStacksAt,overloadDetonationPlan} from '../characters/chispin-revolution.js';
 import {nextVigilia,createVigilia} from '../characters/yomi-revolution.js';
 import {nextPearlField,planBubble,planSharedTide,nacarKitNumbers,PEARL_LIGHT_R,PEARL_WARN_MS,PEARL_LIFE_MS} from '../characters/nacar-revolution.js';
@@ -1301,6 +1302,27 @@ function registerStitch(g,p,slot){
   return r.empowered;
 }
 
+// ohana-839 · Eco de Huella (Dino): alternar ↓ pisotón / J / H — las tres
+// acciones del bebé — en 6 s deja el siguiente pisotón resonante (+30% radio,
+// +25% daño) y da armadura breve. Repetir la misma acción deshace una huella.
+export function registerDinoEcho(g,p,action){
+  if(!g||!p||p.id!=="dino"||p.dead)return false;
+  const now=(Number(g.t)||0)*16.7;
+  if(p._dinoEchoLast===action&&now-(Number(p._dinoEchoLastAt)||0)<400)return false; // H multi-hit = una huella
+  p._dinoEchoLast=action;p._dinoEchoLastAt=now;
+  const r=nextDinoEcho(p._dinoEcho||{},action,now);
+  p._dinoEcho=r;p._dinoEchoCount=r.count;
+  if(r.empowered){
+    p._dinoEchoReady=true;armor(p,30);
+    g.fx?.emit?.(cx(p),p.y+p.h,{color:"#c8f04a",count:18,size:4,up:1.4,star:true});
+    g.nums?.add?.(cx(p),p.y-56,"¡ECO DE HUELLA! ↓ RESONANTE","#dfff7a",true);
+    g.shake=Math.min(14,(g.shake||0)+5);
+  }else if(r.count>0){
+    g.nums?.add?.(cx(p),p.y-48,"ECO "+"●".repeat(r.count)+"○".repeat(3-r.count),"#c8f04a",true);
+  }
+  return r.empowered;
+}
+
 // ohana-837 · Sobrecarga de Chispín: espejo de la Costura. Alternar J/K/L
 // sin repetir carga; a la tercera, potenciada + detonación de los marcados
 // previos (snapshot: conservan 1 stack). Sin save ni coop, como la Costura.
@@ -1706,6 +1728,7 @@ g.shake = Math.min(18, (g.shake || 0) + 4);
 },
 
 bite(g, p, evo) {
+ registerDinoEcho(g,p,'J');
  const reach = 42 + evo * 9;
  const box = { x: p.facing > 0 ? p.x + p.w - 4 : p.x - reach + 4, y: p.y - 6, w: reach, h: p.h + 12 };
  let any = false;

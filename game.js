@@ -131,7 +131,7 @@ import { getLook, paintFit, PAINT_WORLD } from "./characters/look.js";
 import { clearRank, formatClear, rememberBest } from "./systems/save.js";
 import { earnKiloPetal } from "./systems/kilo-rhythm.js";
 import {POWER_LEVELS,extraAbility,powerAbility} from "./systems/evolution-attacks.js";
-import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy, registerPearls, tickPearls, drawPearls, hurtVigilia } from "./systems/abilities.js";
+import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction, registerDinoEcho,hitEnemy as hitArenaEnemy, registerPearls, tickPearls, drawPearls, hurtVigilia } from "./systems/abilities.js";
 import { nacarHudSlotHtml, pearlHud } from "./characters/nacar-revolution.js";
 import { vigiliaHud } from "./characters/yomi-revolution.js";
 import { overloadHud } from "./characters/chispin-revolution.js";
@@ -1500,6 +1500,7 @@ crit ? "#ffe66a" : (p.color || "#fff"),
 
 punch(e.x, e.y, crit ? "#ffe66a" : p.color, 1, !heroImpact);
 earnKiloPetal(game, p._swing);
+if(p.id==='dino')registerDinoEcho(game,p,'H');
 const flow = registerCombatAction(game, "H", markAt(p.id, evo)?.name || "H");
 if (flow.label && flow.distinct >= 2) game._combatFlow = { ...game._combatFlow, label: flow.label };
 game.experience?.hit(p, e, { damage: d, crit, boss: !!e.boss });
@@ -3823,10 +3824,11 @@ const mareaHud = game.player.id==="nacar" ? nacarHudSlotHtml(game.player.evo) : 
 const vigiliaHudSlot = game.player.id==="yomi" ? '<div class="ability-slot vigilia-slot" data-vigilia="1" role="status" aria-live="polite" style="--abil:#ffb84d" title="Vigilia: alterna habilidades sin repetir para encender las 3 mechas"><span class="skill-icon vigilia-glyph">◐</span><span class="key">'+(evo<1?"FORMA 2":evo===1?"J→K":"J→K→L")+'</span><span class="name"><span class="vigilia-label">VIGILIA</span> <b class="vigilia-pips">○○○</b></span><span class="vigilia-hint"></span><span class="vigilia-bar"><i></i></span></div>' : "";
 const dragonHudSlot = game.player.id==="dragon" ? '<div class="ability-slot dragon-slot" data-dragon-link="1" role="status" aria-live="polite" style="--abil:#ff8a3a" title="Enlace: J y después '+(evo<1?"H":"K")+' en 3 s"><span class="skill-icon">♨</span><span class="key dragon-key">J→'+(evo<1?"H":"K")+'</span><span class="name"><span class="dragon-label">'+(evo<1?"CHISPA":"ALIENTO")+'</span> <b class="dragon-pip">○</b></span><span class="dragon-window" aria-hidden="true"><i></i></span></div>' : "";
 const overloadHudSlot = game.player.id==="chispin" ? '<div class="ability-slot overload-slot" data-overload="1" role="status" aria-live="polite" style="--abil:#ffe14a" title="Sobrecarga: alterna J K L sin repetir; a la tercera, potenciada y detonan los marcados"><span class="skill-icon">⚡</span><span class="key">J·K·L</span><span class="name"><span class="overload-label">SOBRECARGA</span> <b class="overload-pips">○○○</b> <b class="overload-marked"></b></span><span class="overload-window" aria-hidden="true"><i></i></span></div>' : "";
-bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + dragonHudSlot + slots.map((slot) => {
+const dinoHud = game.player.id==="dino" ? '<div class="ability-slot dino-echo-slot" data-dino-echo="1" role="status" aria-live="polite" style="--abil:#c8f04a" title="Eco de Huella: alterna ↓ pisotón, J y H. El siguiente pisotón resuena. U: Modo coloso 1,45x"><span class="skill-icon">🦶</span><span class="key">↓→J→H</span><span class="name"><span class="dino-echo-label">ECO</span> <b class="dino-echo-pips">○○○</b></span><span class="cd"><i class="dino-titan-fill"></i></span><b class="dino-titan-sec" aria-hidden="true"></b></div>' : "";
+bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + dragonHudSlot + dinoHud + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
-  : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id);
+  : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id, evo);
 if (!d) return "";
 const locked = evo < slot.need;
 const visibleName = locked ? "Forma " + (slot.need + 1) : d.name;
@@ -3841,7 +3843,7 @@ slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
 abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
-syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();syncDragonHud();
+syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();syncDragonHud();syncDinoHud();
 }
 // La Vigilia se actualiza en su sitio, espejo de Costura/Marea (ohana-835):
 // nunca reconstruye la barra ni entra en abilityBarKey. aria-live solo anuncia
@@ -3937,6 +3939,25 @@ if(prev!==link.state){
   game.fx?.emit(p.x+p.w/2,p.y,{color:"#8a7f7a",count:6,size:3,speed:1.2,life:16,gravity:-0.02,up:0.8});
  }
 }
+}
+// ohana-839 · Eco de Huella + duración U: se actualiza en su sitio, nunca
+// reconstruye la barra (regla ohana-826). La clave no lleva estado por tick.
+function syncDinoHud(){
+const slot=DOM.abilityBar?.querySelector(".dino-echo-slot");
+if(!slot||!game.player)return;
+const p=game.player,count=Math.max(0,Math.min(3,Number(p._dinoEchoCount)||0));
+const titan=Math.max(0,Number(p._specialTitanT)||0),span=Math.max(1,Number(p._specialTitanSpan)||260);
+const key=count+":"+(p._dinoEchoReady?1:0)+":"+Math.ceil(titan/6);
+if(slot.dataset.state===key)return;
+slot.dataset.state=key;
+const pips=slot.querySelector(".dino-echo-pips");
+if(pips)pips.textContent=p._dinoEchoReady?"●●●":("●".repeat(count)+"○".repeat(3-count));
+slot.classList.toggle("dino-echo-ready",!!p._dinoEchoReady||count>=2);
+const fill=slot.querySelector(".dino-titan-fill");
+if(fill)fill.style.width=(titan>0?Math.round(100*titan/span):0)+"%";
+const sec=slot.querySelector(".dino-titan-sec");
+if(sec)sec.textContent=titan>0?("U "+(titan/60).toFixed(1)+"s"):"";
+slot.setAttribute("aria-label","Eco de Huella: "+(p._dinoEchoReady?"pisotón resonante listo":count+" de 3 huellas")+(titan>0?". Modo coloso: "+(titan/60).toFixed(1)+" segundos":""));
 }
 function drawHudAvatar(p) {
 const av = DOM.hudAvatar;
@@ -4039,7 +4060,7 @@ if (game.world1CollectHero) {
   album?.setAttribute("aria-expanded",String(!!game.world1CollectUI?.open));
 }
 const nextAbilityBarKey = p.id + ":" + (Number(p.evo) || 0) + ":" + (p.abilities || []).join(",") + ":" + p.uPartner;
-if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); syncDragonHud(); }
+if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); syncDragonHud(); syncDinoHud(); }
 setText(DOM.hudName, p.name);
 const mk = markAt(p.id, p.evo);
 const mastery = masteryOf(p.id);

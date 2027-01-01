@@ -26,7 +26,7 @@ export function createDinoEffects(ops) {
      // Keep its damage, armor, 260-tick duration and fossil cadence unchanged.
      const span=260, evo=cap(Number(p.evo)||0,0,4);
      p._specialT=Math.max(Number(p._specialT)||0,span);
-     p._specialTitanT=Math.max(Number(p._specialTitanT)||0,span);
+     p._specialTitanT=Math.max(Number(p._specialTitanT)||0,span);p._specialTitanSpan=span;
      p._specialArmorT=Math.max(Number(p._specialArmorT)||0,span);
      p.invuln=Math.max(Number(p.invuln)||0,72);
      g._dinoUltimate={beats:5,version:77,remaining:span};
