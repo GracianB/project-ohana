@@ -3,7 +3,6 @@ import {articulateStride} from './anatomical-stride.js';
 import {drawHulaDepth,drawKiloFlightTrail} from './hula-depth.js';
 import {applyTenActionPose} from './ten-action-acting.js';
 import {applyPowerPerformance} from './power-performance.js';
-import {MICHI_VISUAL_H} from "./art/cat.js";
 import {CHISPIN_VISUAL_H} from "./art/chispin.js";
 import {STITCHO_VISUAL_H} from "./art/stitcho.js";
 import {KILO_VISUAL_H} from "./art/kilo.js";
@@ -12,7 +11,7 @@ import { ART } from "./art/index.js";
 import { drawKineticSignature } from "./kinetic-stagecraft.js";
 import { CUERNO_VISUAL_H } from "./art/cuerno.js";
 import { FRITA_VISUAL_H } from "./art/frita.js";
-import { CALIBRATED_VISUAL_H, OPTICAL_SCALE } from "./visual-size.js";
+import { CALIBRATED_VISUAL_H, OPTICAL_SCALE, MICHI_CORE_TARGET, MICHI_SCALE } from "./visual-size.js";
 import { paintedBody, paintedForm } from "./sprites.js";
 import { drawCostume } from "./costume.js";
 import { drawDefinitive } from "./definitive.js";
@@ -1233,7 +1232,7 @@ q(pose.breath, 6), q(pose.flourish, 8), pose.flourishN | 0, q(pose.evoT, 12),
 pose.nineLives > 0 ? 1 : 0, q(pose.look && pose.look.y, 6),
 q(pose.squash, 8), q(pose.stretch, 8), q(pose.bodyTilt, 8),
 q(pose.turnPulse, 8),q(pose.brake, 8),q(pose.anticipation, 8),
-pose.reduceMotion ? 1 : 0,
+pose.reduceMotion ? 1 : 0, pose.hornMini ? 1 : 0,
 // Stage-only Dragon expressiveness must invalidate the presentCanvas cache.
 pose.dragonWelcome?.phase || "",q(pose.dragonWelcome?.inhale,12),
 q(pose.dragonWelcome?.sneeze,12),q(pose.dragonWelcome?.recoil,12),
@@ -1547,14 +1546,16 @@ const hurtFresh = hurt&&injuryAge<9;
 
 // Cuerno V74 is already drawn in five different anatomical sizes. Do NOT
 // multiply their growth again by generic evolution scaling or old sprite size.
-let H = (p.id==="cuerno"?CUERNO_VISUAL_H[evo]:p.id==="kilo"?KILO_VISUAL_H[evo]:p.id==="cat"?MICHI_VISUAL_H[evo]:p.id==="chispin"?CHISPIN_VISUAL_H[evo]:p.id==="stitcho"?STITCHO_VISUAL_H[evo]:p.id==="frita"?FRITA_VISUAL_H[evo]:VISUAL_H[evo]*(CHAR_K[p.id]||1))*(p.visualScale||1);
+let H = (p.id==="cuerno"?CUERNO_VISUAL_H[evo]:p.id==="kilo"?KILO_VISUAL_H[evo]:p.id==="cat"?MICHI_CORE_TARGET[evo]:p.id==="chispin"?CHISPIN_VISUAL_H[evo]:p.id==="stitcho"?STITCHO_VISUAL_H[evo]:p.id==="frita"?FRITA_VISUAL_H[evo]:VISUAL_H[evo]*(CHAR_K[p.id]||1))*(p.visualScale||1);
 const calibrated = CALIBRATED_VISUAL_H[p.id];
 if (calibrated) H = calibrated[evo] * (p.visualScale || 1);
 if (getLook() === "paint" && !calibrated && !["cuerno","kilo","stitcho","chispin","cat"].includes(p.id)&&!p._duetActor) H = Math.min(320, Math.max(H, (p.h || 28) * 3)); // V463: techo visual ampliado (antes 220)
 if (p.id === "frita" && !p._duetActor) H = FRITA_VISUAL_H[evo] * (p.visualScale || 1); // Frita: altura propia también en look "paint"
-H *= OPTICAL_SCALE[p.id]?.[evo] || 1;
+H *= OPTICAL_SCALE[p.id]?.[evo] || 1; // cat ya no está: MICHI_SCALE manda
 const burstK = p.evoBurst > 0 ? Math.max(0, Math.min(1, p.evoBurst / Math.max(1, p.evoBurstMax || 90))) : 0;
-if (burstK > 0) H *= 1 + Math.sin((1 - burstK) * Math.PI * 3) * 0.08 * burstK;
+const burstScale = burstK > 0 ? 1 + Math.sin((1 - burstK) * Math.PI * 3) * 0.08 * burstK : 1;
+H *= burstScale;
+if (michiRig) { pose.hornMini = H < 48; pose.michiScale = MICHI_SCALE[evo] * (p.visualScale || 1) * burstScale; }
 
 // Squash del rig. Un solo aplaste: no se suma al contador viejo.
 const squash = Math.max(0, Math.min(0.22, pose.squash || 0));
@@ -1585,7 +1586,7 @@ const airK = air ? 0.62 + Math.min(0.2, Math.abs(p.vy || 0) / 40) : 1;
 
 ctx.save();
 ctx.translate(footX, footY);
-drawShadow(ctx, 0, 2 + (air ? 3 : 0), H * (p.id==='stitcho'?.38:michiRig&&evo===4?.21:.3) * airK * sx, H * (michiRig&&evo===4?.035:.06) * airK);
+drawShadow(ctx, 0, 2 + (air ? 3 : 0), H * (p.id==='stitcho'?.38:.3) * airK * sx, H * .06 * airK);
 ctx.scale(facing, 1);
 ctx.translate(recoilX + lunge, -formLift-(pose.powerLift||0)*H);
 
@@ -1595,7 +1596,7 @@ if(!michiRig&&p.id!=="chispin")drawFlavor(ctx, p.id, H, t, evo, false);
 if(p.id==='kilo')drawEvolutionSignatureFX(ctx,p,H,pose,t);
 if (moving&&!michiRig) drawDust(ctx, H, t, speed);
 
-const s = H / 100;
+const s = michiRig ? MICHI_SCALE[evo] * (p.visualScale || 1) * burstScale : H / 100;
 let flashCol = null, flashA = 0;
 // V75 · A white crossfade bleached the black unicorn into a white one for most
 // of every title evolution. Let black stay black; retain only pearl-lilac glint.

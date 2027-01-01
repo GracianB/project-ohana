@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {MICHI_WELCOME_BEATS,michiWelcomeBeat,drawMichiWelcomeFX} from "../systems/intro-michi-stage.js";
-import {michiWelcomeRig,michiFootwork,MICHI_VISUAL_H} from "../characters/art/cat.js";
+import {michiWelcomeRig,michiFootwork} from "../characters/art/cat.js";
 import {poseFingerprint} from "../characters/draw.js";
 import {WELCOME_CAST_ORDER,welcomeCastSpot,welcomeActorFit} from "../systems/intro-cast-fit.js";
 
@@ -35,7 +35,6 @@ test("V353 reduced-motion Michi is motionless but keeps all original silhouette 
 });
 
 test("V353 original five cat evolutionary silhouettes and real wing root remain safe",()=>{
- assert.deepEqual(MICHI_VISUAL_H,[60,72,84,94,106]);
  assert.equal(typeof michiFootwork,"function");
  assert.equal(WELCOME_CAST_ORDER.filter(id=>id==="cat").length,1);
  for(let form=0;form<5;form++){

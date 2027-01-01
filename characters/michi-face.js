@@ -1,5 +1,6 @@
 // Flat vector face rig: readable at gameplay scale, no gradients or added particles.
-export function drawMichiFace(a,p,{x=0,y=-50,size=1,fur='#56657d',kind='kitten'}={}){
+import {drawMichiHorn} from './michi-horn.js';
+export function drawMichiFace(a,p,{x=0,y=-50,size=1,fur='#56657d',kind='kitten',horn=null}={}){
  const{c,shape,stroke,oval}=a,baby=kind==='kitten',ghost=kind==='ghost',lynx=kind==='lynx',glider=kind==='glider';
  c.save();c.translate(x+p.look*1.4+(p.inspect||0),y+p.breath+(p.groom||0)*2);
  c.rotate(p.state==='hurt'?.1:p.state==='victory'?-.08:Math.sin(p.t*.028)*.02+p.ear*.65);c.scale(size,size);
@@ -15,9 +16,11 @@ export function drawMichiFace(a,p,{x=0,y=-50,size=1,fur='#56657d',kind='kitten'}
  const cream=ghost?'#f1ffe9':baby?'#e0d9ce':'#b8c3bf';
  shape(cream,()=>{c.moveTo(-23,3);c.quadraticCurveTo(-13,-1,-3,7);c.quadraticCurveTo(3,1,15,5);c.quadraticCurveTo(24,5,26,11);c.quadraticCurveTo(13,29,-5,21);c.quadraticCurveTo(-20,21,-23,3);},null);
  shape(ghost?'#f1ffe9':baby?'#c4c9d1':'#96a9b7',()=>{c.moveTo(-9,-19);c.quadraticCurveTo(-1,-31,4,-19);c.quadraticCurveTo(11,-26,17,-19);c.lineTo(7,-10);c.lineTo(1,-7);c.lineTo(-2,-14);},null);
- if(lynx)for(const side of[-1,1]){stroke('#b6d5ca',1.4,()=>{c.moveTo(side*24,-34);c.lineTo(side*28,-47);c.moveTo(side*24,-34);c.lineTo(side*19,-43);});shape('#7d9ca8',()=>{c.moveTo(side*24,1);c.lineTo(side*34,12);c.lineTo(side*22,10);},null);}
+ if(lynx)for(const side of[-1,1]){stroke('#b6d5ca',1.4,()=>{c.moveTo(side*24,-34);c.lineTo(side*27,-45);c.moveTo(side*24,-34);c.lineTo(side*19,-41);});shape('#7d9ca8',()=>{c.moveTo(side*24,1);c.lineTo(side*34,12);c.lineTo(side*22,10);},null);}
  if(glider){for(const side of[-1,1]){oval(side*8,-23,6,4,'#bda27f');oval(side*8,-23,4.5,2.6,'#81939f');}stroke('#e4c7a0',1,()=>{c.moveTo(-2,-23);c.lineTo(2,-23);});}
- const blink=p.state==='dead'||(!p.still&&Math.sin(p.t*.041)>.994),happy=p.friend>.5||p.state==='victory';
+ // Signature horn, rooted between the ears; inherits head tilt/breath/hurt.
+ if(horn)drawMichiHorn(a,{...horn,breath:p.breath,still:p.still,spectral:ghost});
+ const blink=p.state==='dead'||(p.blink!=null?p.blink:(!p.still&&Math.sin(p.t*.041)>.994)),happy=p.friend>.5||p.state==='victory';
  for(const side of[-1,1]){
   const ex=side*11,ey=-1+side*.6,rx=baby?8.5:ghost?8:7.5,ry=baby?8.5:ghost?6:6.5;
   if(blink)stroke(ink,1.7,()=>{c.moveTo(ex-6,ey);c.quadraticCurveTo(ex,ey+3,ex+6,ey);});
