@@ -12,6 +12,7 @@ import { drawKineticSignature } from "./kinetic-stagecraft.js";
 import { CUERNO_VISUAL_H } from "./art/cuerno.js";
 import { FRITA_VISUAL_H } from "./art/frita.js";
 import { CALIBRATED_VISUAL_H, OPTICAL_SCALE, MICHI_CORE_TARGET, MICHI_SCALE } from "./visual-size.js";
+import { titanScale } from "./dino-revolution.js";
 import { paintedBody, paintedForm } from "./sprites.js";
 import { drawCostume } from "./costume.js";
 import { drawDefinitive } from "./definitive.js";
@@ -1557,6 +1558,9 @@ H *= OPTICAL_SCALE[p.id]?.[evo] || 1; // cat ya no está: MICHI_SCALE manda
 const burstK = p.evoBurst > 0 ? Math.max(0, Math.min(1, p.evoBurst / Math.max(1, p.evoBurstMax || 90))) : 0;
 const burstScale = burstK > 0 ? 1 + Math.sin((1 - burstK) * Math.PI * 3) * 0.08 * burstK : 1;
 H *= burstScale;
+// ohana-839 · U Modo coloso: Dino crece 1,45x de verdad. Solo H visual
+// (sombra incluida); ancla en los pies y hitbox w/h intacta.
+if (p.id === "dino" && (p._specialTitanT || 0) > 0) H *= titanScale(p._specialTitanT, p._specialTitanSpan || 260);
 if (michiRig) { pose.hornMini = H < 48; pose.michiScale = MICHI_SCALE[evo] * (p.visualScale || 1) * burstScale; }
 
 // Squash del rig. Un solo aplaste: no se suma al contador viejo.

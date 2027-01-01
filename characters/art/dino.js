@@ -13,13 +13,43 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // with darker camouflage spots, fossil-bone plates and (at the end) turquoise
 // geode crystals. No orange, red or flame accents: those belong to Dragón.
 const PAL = [
-  { body: "#9fe27e", spot: "#5fae4e", belly: "#fff6cf", claw: "#fffbe8", plate: "#efe0b4", plate2: "#fff3d2" },
+  { body: "#9fe27e", spot: "#4c9a3e", belly: "#fff6cf", claw: "#fffbe8", plate: "#efe0b4", plate2: "#fff3d2" },
   { body: "#55c25a", spot: "#2f8a3e", belly: "#f7f1bd", claw: "#fffbe8", plate: "#e8d6a2", plate2: "#f7ebc4" },
   { body: "#2fae9c", spot: "#1a7a76", belly: "#f1f6d0", claw: "#fffbe8", plate: "#f1d495", plate2: "#fbe8b8" },
   { body: "#3f8a3c", spot: "#265c28", belly: "#eee4ae", claw: "#fff6dc", plate: "#c2aa7e", plate2: "#e0cc9e" },
   { body: "#2e8a68", spot: "#1a5c48", belly: "#e6f6d6", claw: "#f4fffb", plate: "#8fe2f8", plate2: "#e8fdff" },
 ];
 export const DINO_PALETTE = Object.freeze(PAL.map(Object.freeze));
+
+// ohana-839 · Bebé por VALOR, no por tono: el verde-sobre-verde del capítulo
+// (1,14–1,20:1) se arregla con el sándwich tinta/banda dorsal/crema en el
+// borde. Cresta crema 3 brotes (semilla de las placas f2), panza sobre la
+// cáscara y doble contorno; curva [64,82,100,120,140] e hitbox intactas,
+// bbox f0 con cresta 70–74 declarada en el guardián, no en la calibración.
+export const DINO_VALUE = Object.freeze({
+  ink:"#241733", dorsalBand:"#3f7a34", spot:"#4c9a3e",
+  cream:"#fff3d2", belly:"#fff6cf", shell:"#fff8ea", shellShadow:"#e8d9b0",
+  rim:"rgba(255,251,232,.9)", underRim:"rgba(36,23,51,.35)",
+  ground:"rgba(20,40,24,.35)",
+});
+export const DINO_BABY_CREST = Object.freeze({
+  brotes:3, centralExtraPx:8, centralAnatomy:24, // medido: la cáscara ya coronaba; el central sobresale ~8px sobre ella
+  lenRatio:Object.freeze([0.72,1,0.80]),
+  ang:Object.freeze([-0.55,-0.08,0.42]), baseX:Object.freeze([-0.42,-0.05,0.34]),
+  widthRatio:Object.freeze([0.050,0.062,0.052]),
+  swayLag:0.15, swayAmp:0.25,
+});
+export const DINO_FORM_SILHOUETTE = Object.freeze([
+  Object.freeze(["cascara-torso","caparazon","3-brotes-crema","panza-media-luna","cola-corta-12"]),
+  Object.freeze(["sin-cascara","cola-larga-34","2-protuberancias-dorsales","2-botones-cresta","panza-completa"]),
+  Object.freeze(["4-placas-dorsales","cresta-3-puas","cola-40"]),
+  Object.freeze(["golilla","2-cuernos","2-placas-residuales","cola-46"]),
+  Object.freeze(["corona-5-cristales","placas-cristal","cola-50"]),
+]);
+export const DINO_POSE_TIMING = Object.freeze({
+  idleNeed:60, flourishDur:66, idleCycle:192,
+  rest:Object.freeze([0,26,66]), provocacion:Object.freeze([0,18,27,44,66]),
+});
 
 const F = [
   { hw: 31, hh: 26, bw: 17, bh: 24, legL: 6,  legW: 12, armL: 9,  tail: 12, tw: 8 },
@@ -394,6 +424,18 @@ function tinyArm(ctx, R, x, y, len, ang, w, col, claw) {
   }
 }
 
+// Doble contorno: rim interior crema en el arco superior-izquierdo (separa
+// en fondos oscuros) + under-rim tinta en el inferior (manda en claros).
+// Nunca rim verde sobre verde.
+function dinoRim(ctx, x, y, rx, ry) {
+  ctx.save(); ctx.lineCap = "round";
+  ctx.strokeStyle = DINO_VALUE.rim; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, PI * 1.02, PI * 1.62); ctx.stroke();
+  ctx.strokeStyle = DINO_VALUE.underRim;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, PI * 0.12, PI * 0.72); ctx.stroke();
+  ctx.restore();
+}
+
 function eggShell(ctx, R, cx, cy, rx, ry, top, t) {
   ctx.beginPath();
   if (top) ctx.ellipse(cx, cy, rx, ry, 0, PI, PI * 2);
@@ -587,7 +629,7 @@ function draw(ctx, pose, R) {
   let jaw = 0.018 * T.jaw[f], eyeMood = "normal", hurtEyes = false, deadEyes = false;
   let tailA = Math.sin(t * 0.05) * 0.12 + pose.sway * 0.3, tailWag = 0;
   let roarK = 0, chomp = 0, speedLines = 0, shock = 0, stomp = 0, apple = 0, lookUp = 0, rawr = 0;
-  let shellRot = 0;
+  let shellRot = 0, crestPose = 0;
 
   // Dino & Dragón · Dino is grounded and stompy: a forward-leaning, horizontal
   // T-rex stance (Dragón stands upright and hovers). Every ~4 s the idle Dino
@@ -595,7 +637,10 @@ function draw(ctx, pose, R) {
   let idleStomp = 0;
   if (!baby) lean += 0.08 + f * 0.012;
   if (st === "idle" && !fl && !pose.dinoWelcome && !pose.reduceMotion && !pound && !charging && !rolling) {
-    const u = ((t + f * 37) % 240) / 240;
+    const u = ((t + f * 37) % DINO_POSE_TIMING.idleCycle) / DINO_POSE_TIMING.idleCycle;
+    // Olisqueo x2 antes del pisotón mini de cierre (ciclo 192f, ohana-839).
+    const sniff = baby ? (ease(seg(u,.16,.24))*(1-ease(seg(u,.24,.32))) + ease(seg(u,.48,.56))*(1-ease(seg(u,.56,.64)))) : 0;
+    hdx += 3 * sniff; headRot += 0.06 * sniff;
     const lift = ease(seg(u, .78, .9)) * (1 - ease(seg(u, .9, .94)));
     idleStomp = ease(seg(u, .92, .95)) * (1 - ease(seg(u, .95, 1)));
     legF += -0.42 * lift; lenF -= 0.1 * lift;
@@ -750,7 +795,12 @@ function draw(ctx, pose, R) {
 
   // GESTOS DE ESPERA
   if (fl > 0 && st === "idle" && !pound && !charging) {
-    if (flN === 0) {
+    if (flN === 0 && baby) {
+      // Rest bebé: se sienta sobre la cáscara, brotes caídos (≤66f).
+      bob += 3 * flE; lean = lerp(lean, -0.06, flE); headRot += 0.22 * flE;
+      crestPose = -0.35 * flE; eyeMood = flE > 0.4 ? "happy" : "normal";
+      armF = lerp(armF, 0.3, flE); armB = lerp(armB, 0.2, flE); jaw = 0.05 * flE;
+    } else if (flN === 0) {
       apple = flE; lookUp = -flE;
       lean = lerp(lean, 0.3, flE); headRot = -0.1 * flE; hdx += 2 * flE;
       armF = lerp(armF, 2.05 + Math.sin(t * 0.9) * 0.2, flE); armB = lerp(armB, 1.9 - Math.sin(t * 0.9) * 0.2, flE);
@@ -758,7 +808,8 @@ function draw(ctx, pose, R) {
       jaw = 0.12 * flE; eyeMood = "normal";
     } else if (flN === 1) {
       const r2 = seg(fl, 0.3, 0.8);
-      jaw = 0.6 * Math.sin(r2 * PI); rawr = Math.sin(r2 * PI);
+      jaw = (baby ? 0.75 : 0.6) * Math.sin(r2 * PI); rawr = Math.sin(r2 * PI);
+      if (baby) crestPose = 0.5 * flE; // provocación: brotes erizados
       headRot = -0.2 * flE; armF = lerp(armF, 1.9, flE); armB = lerp(armB, 1.7, flE);
       eyeMood = rawr > 0.3 ? "closed" : "normal";
     } else if (flN === 2) {
@@ -952,12 +1003,24 @@ function draw(ctx, pose, R) {
     ctx.save(); upper();
     ctx.rotate(shellRot);
     const tw = Math.sin(t * (tailWag > 0 ? 0.8 : 0.08)) * (tailWag > 0 ? 0.6 : 0.15) * T.tailLag[f] + motion.tailTip*.52;
+    // Banda dorsal oscura: polo de valor tras la cola corta.
+    R.blob(ctx, [[-bw * 0.55, -bh * 1.55], [-bw * 1.05, -bh * 1.15], [-bw * 0.95, -bh * 0.6], [-bw * 0.45, -bh * 0.95]], DINO_VALUE.dorsalBand, { lw: 2 });
     R.blob(ctx, [[-bw * 0.8, -bh * 0.8], [-bw * (1.42 + .08 * T.tailLength[f]) + tw * 4, -bh * 1.3 - tw * 3 * T.tailWave[f]], [-bw * 1.2 + tw * 3, -bh * (.9 + .04 * T.tailWidth[f])], [-bw * 0.9, -bh * 0.5]], c.body, { lw: 2.4 });
     tinyArm(ctx, R, bw * 0.3, -bh * 1.0, P.armL, armB, 5, dark, c.claw);
     ctx.restore();
   } else {
     // PLACAS DORSALES
     ctx.save(); upper();
+    if (f === 1) {
+      // Hueco f1 cerrado: 2 protuberancias dorsales hueso (semilla placas f2).
+      plateAt(ctx, R, -bw * 0.28, -bh * 0.98, -PI / 2 - 0.5, 9, 4.5, c.plate2);
+      plateAt(ctx, R, -bw * 0.72, -bh * 0.78, -PI / 2 - 0.85, 7, 4.5, c.plate);
+    }
+    if (f === 3) {
+      // 2 placas residuales: la golilla no borra la línea dorsal.
+      plateAt(ctx, R, -bw * 0.3, -bh * 1.0, -PI / 2 - 0.45, 10, 5, c.plate2);
+      plateAt(ctx, R, -bw * 0.75, -bh * 0.8, -PI / 2 - 0.8, 8, 5, c.plate);
+    }
     if (f === 2 || final) {
       for (let i = 0; i < 4; i++) {
         const a = -PI * 0.5 - 0.25 - i * 0.32 + motion.dorsalFlex*(1-i*.16);
@@ -1030,15 +1093,27 @@ function draw(ctx, pose, R) {
   if (baby) ctx.rotate(shellRot * 0.6);
   ctx.translate(headX, headY + pose.bounce * 1.5 - breath.throat);
   ctx.rotate(headRot);
-  drawHead(ctx, R, pose, { f, c, P, t, final, baby, jaw, eyeMood, hurtEyes, deadEyes, roarK, chomp, rawr, lookUp, eyeLook:motion.eyeLook });
+  drawHead(ctx, R, pose, { f, c, P, t, final, baby, jaw, eyeMood, hurtEyes, deadEyes, roarK, chomp, rawr, lookUp, eyeLook:motion.eyeLook, crestPose });
   ctx.restore();
 
   // BRAZO DELANTERO
   ctx.save(); upper();
   if (baby) {
     ctx.rotate(shellRot);
-    ctx.save();ctx.globalAlpha *= T.belly[f];
-    eggShell(ctx, R, 0, -bh * 0.9, bw * 1.5, bh * 0.85, false, t);ctx.restore();
+    eggShell(ctx, R, 0, -bh * 0.9, bw * 1.5, bh * 0.85, false, t);
+    // Sombra de valor de la cáscara + panza media luna SOBRE ella (alpha 1):
+    // segunda mancha clara legible, abajo-derecha, con segmentación.
+    ctx.save(); ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.ellipse(-bw * 0.62, -bh * 0.42, bw * 0.72, bh * 0.4, 0.35, 0, PI * 2);
+    ctx.fillStyle = DINO_VALUE.shellShadow; ctx.fill(); ctx.restore();
+    const belPts = [[bw * 0.18, -bh * 1.28], [bw * 0.98, -bh * 1.05], [bw * 1.18, -bh * 0.55], [bw * 0.8, -bh * 0.18], [bw * 0.3, -bh * 0.32], [bw * 0.05, -bh * 0.8]];
+    R.blob(ctx, belPts, DINO_VALUE.belly, { lw: 2 });
+    ctx.strokeStyle = "rgba(122,109,90,.6)"; ctx.lineWidth = 1.2; ctx.lineCap = "round";
+    for (let i = 0; i < 3; i++) {
+      const y = -bh * (0.48 + i * 0.26);
+      ctx.beginPath(); ctx.moveTo(bw * 0.28, y); ctx.quadraticCurveTo(bw * 0.72, y + 3, bw * 1.08, y - 2); ctx.stroke();
+    }
+    dinoRim(ctx, 0, -bh * 0.9, bw * 1.42, bh * 0.78);
     tinyArm(ctx, R, bw * 0.95, -bh * 1.0, P.armL, armF, 5.5, c.body, c.claw);
   } else {
     const armX=bw*.7,armY=-bh*.64,armW=5+f*.4;
@@ -1228,6 +1303,18 @@ function drawHead(ctx, R, pose, o) {
   }
 
   if (baby) {
+    // Cresta crema 3 brotes tras el caparazón, punta hoja, balanceo con
+    // retardo tras la cabeza; central +8px pantalla (bbox 70-74).
+    const sway = pose.reduceMotion ? 0 : Math.sin(t * 0.06 - DINO_BABY_CREST.swayLag) * DINO_BABY_CREST.swayAmp * 0.12;
+    for (let i = 0; i < DINO_BABY_CREST.brotes; i++) {
+      const bx = DINO_BABY_CREST.baseX[i] * hw, by = -hh * 0.98;
+      const len = DINO_BABY_CREST.centralAnatomy * DINO_BABY_CREST.lenRatio[i];
+      const a = -PI / 2 + DINO_BABY_CREST.ang[i] + sway + (o.crestPose || 0) * (i === 1 ? 0.4 : 0.7);
+      const tx = bx + Math.cos(a) * len, ty = by + Math.sin(a) * len;
+      const wd = DINO_BABY_CREST.widthRatio[i] * 64 / 0.514 * 0.5;
+      R.blob(ctx, [[bx - wd, by], [tx, ty], [bx + wd, by]], DINO_VALUE.cream, { lw: 2.2 });
+      R.ellipse(ctx, tx, ty, 2.4, 1.6, "#7bd86a", { lw: 1.2, rot: a });
+    }
     ctx.save();
     ctx.translate(-hw * 0.3, -hh * 0.92);
     ctx.rotate(-0.3 + Math.sin(t * 0.06) * 0.04 - pose.bounce * 0.08);
@@ -1235,6 +1322,12 @@ function drawHead(ctx, R, pose, o) {
     ctx.restore();
   }
 
+  if (f === 1) {
+    // Brotes -> 2 botones de cresta: continuidad de silueta f0->f1.
+    R.ellipse(ctx, -hw * 0.34, -hh * 1.0, 4.2, 3.4, DINO_VALUE.cream, { lw: 2 });
+    R.ellipse(ctx, hw * 0.02, -hh * 1.04, 3.6, 3, DINO_VALUE.cream, { lw: 2 });
+  }
+  if (baby) dinoRim(ctx, -hw * 0.05, -hh * 0.38, hw * 0.88, hh * 0.58);
   if (f === 3) {
     R.blob(ctx, [[hw * 0.45, -hh * 0.82], [hw * 0.72, -hh * 1.45], [hw * 0.82, -hh * 0.62]], c.plate, { lw: 2.2 });
     R.blob(ctx, [[-hw * 0.2, -hh * 0.95], [-hw * 0.25, -hh * 1.4], [hw * 0.05, -hh * 0.98]], c.plate, { lw: 2 });

@@ -423,3 +423,13 @@ body.compact-play.playing .ability-slot.dragon-slot .name{display:block;position
 body.compact-play.playing .ability-slot.dragon-slot .dragon-label{display:none}
 body.compact-play.playing .ability-slot.dragon-slot .dragon-pip{font-size:11px}
 body.compact-play.playing .ability-slot.dragon-slot .skill-icon{width:22px;height:22px}
+/* ohana-839 · Eco de Huella (Dino): mismo patrón permanente que la Costura */
+.ability-slot.dino-echo-slot{min-width:118px}
+.ability-slot .dino-echo-pips{color:#c8f04a;letter-spacing:.18em;font-size:15px}
+.ability-slot.dino-echo-ready{border-color:#c8f04a;box-shadow:0 0 0 1px #c8f04a88,0 12px 28px rgba(0,0,0,.28)}
+.ability-slot.dino-echo-ready .dino-echo-pips{text-shadow:0 0 8px #c8f04a}
+.ability-slot .dino-titan-fill{display:block;height:100%;background:#c8f04a;transition:width .1s linear}
+body.compact-play.playing .ability-slot.dino-echo-slot .name{display:block;position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:none;border:0;padding:0;white-space:nowrap}
+body.compact-play.playing .ability-slot.dino-echo-slot .dino-echo-label{display:none}
+body.compact-play.playing .ability-slot.dino-echo-slot .dino-echo-pips{font-size:11px}
+body.compact-play.playing .ability-slot.dino-echo-slot .skill-icon{width:22px;height:22px}

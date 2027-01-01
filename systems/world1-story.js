@@ -42,7 +42,7 @@ export const CHAPTER_ARRIVALS = Object.freeze({
   },
   dino: {
     title:'Algo late bajo la piedra', line:'Dino apoya la pata sobre el fósil. Aún se siente el paso de quien dejó esa huella.',
-    task:'Despierta las cuatro placas', guide:'Aterriza desde la altura indicada. Salta desde las cornisas o usa K en el aire para acelerar la caída.',
+    task:'Despierta las cuatro placas', guide:'Aterriza desde la altura indicada. Salta desde las cornisas y pulsa ↓ en el aire para el pisotón; J mantiene lejos a la fauna.',
     pan:210, pose:'crouch'
   },
   frita: {

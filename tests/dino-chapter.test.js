@@ -20,7 +20,7 @@ test('Dino rejects shallow landings and an earned impact opens nearby shields on
 test('Dino K dives only when airborne in its chapter; peak tracks the complete jump',()=>{
  const g=game();dinoChapterAbility(g,g.player,1);assert.equal(g.world1.dinoDives,undefined);
  Object.assign(g.player,{grounded:false,y:900,vy:-2,vx:8});trackDinoAir(g);g.player.y=1000;trackDinoAir(g);assert.equal(g.world1.dinoPeak,940);
- dinoChapterAbility(g,g.player,1);assert.equal(g.player.vy,13);assert.equal(g.world1.dinoDives,1);
+ dinoChapterAbility(g,g.player,1);assert.equal(g.player.vy,16);assert.equal(g.world1.dinoDives,1);
  g.roomDef={};g.player.vy=-2;dinoChapterAbility(g,g.player,1);assert.equal(g.player.vy,-2);
 });
 test('Dino four saved plates guarantee all forms, but only the real Colossus defeat earns a new seal',()=>{

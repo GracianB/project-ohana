@@ -11,7 +11,7 @@
 // ============================================================================
 import { sfx } from "../engine/audio.js";
 import { setPlayerHealth } from "./mutations.js";
-import { abilityPreMove, updateAbilityFx, drawAbilityFx, clearAbilityFx, hitEnemy } from "./abilities.js";
+import { abilityPreMove, updateAbilityFx, drawAbilityFx, clearAbilityFx, hitEnemy, registerDinoEcho } from "./abilities.js";
 import { updateHeroMastery, afterMoveHeroMastery, onDinoPoundImpact, masteryHurt, onMasteryRoom, drawHeroMastery } from "./hero-mastery.js";
 
 const TAU = Math.PI * 2;
@@ -237,14 +237,15 @@ export const Passives = {
     if (id === "pound" && p._pound && p.grounded) {
       p._pound = false;
       sfx("pound");
-      const R = 110 + evo * 20;
+      const echoReady = !!p._dinoEchoReady; p._dinoEchoReady = false;
+      const R = (110 + evo * 20) * (echoReady ? 1.3 : 1);
       const fx = cx(p), fy = p.y + p.h;
       for (const e of game.enemies) {
         if (!canHit(e)) continue;
         const d = Math.hypot(cx(e) - fx, (e.y + e.h) - fy);
         if (d < R + e.w / 2) {
           const dir = Math.sign(cx(e) - fx) || 1;
-          hitEnemy(game, e, (22 + evo * 4) * pw(p) * (d < 40 ? 1.3 : 1), { kx: dir * 9, ky: -9, stun: 36, color: "#c8f04a", shake: 4 });
+          hitEnemy(game, e, (22 + evo * 4) * pw(p) * (d < 40 ? 1.3 : 1) * (echoReady ? 1.25 : 1), { kx: dir * 9, ky: -9, stun: 36, color: "#c8f04a", shake: 4 });
         }
       }
       rings.push({ x: fx, y: fy, R, life: 20, max: 20, color: "#c8f04a" });
@@ -253,6 +254,7 @@ export const Passives = {
       game.fx.emit(fx, fy, { color: "#c8f04a", count: 10, size: 3, up: 1.4, speed: 5, star: true });
       armor(p, 10);
       onDinoPoundImpact(game);
+      registerDinoEcho(game, p, 'fall');
     }
     if (id !== "pound" && p._pound) p._pound = false;
 

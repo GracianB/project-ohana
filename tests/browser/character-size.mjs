@@ -32,7 +32,9 @@ try {
  for(const row of audit){assert.deepEqual(row.before,row.after,'hitbox changed');const target=heroHeightTarget(row.id,row.evo);
   // V463 «quita límites»: only a floor (forms never shrink below the curve) and a
   // generous sanity ceiling, so big chunky forms like Trueno Gordo may grow.
-  assert.ok(row.height>target-15&&row.height<target*1.45+15,`${row.id} F${row.evo} ${row.look}: ${row.height}px`)}
+  // ohana-839: excepción declarada Dino f0, bbox con cresta crema 70-74.
+  if(row.id==='dino'&&row.evo===0&&row.look==='vector')assert.ok(row.height>=70&&row.height<=74,`dino F0 cresta: ${row.height}px`);
+  else assert.ok(row.height>target-15&&row.height<target*1.45+15,`${row.id} F${row.evo} ${row.look}: ${row.height}px`)}
  for(const id of new Set(audit.map(r=>r.id)))for(let evo=1;evo<5;evo++){
   const before=audit.find(r=>r.look==='vector'&&r.id===id&&r.evo===evo-1);
   const after=audit.find(r=>r.look==='vector'&&r.id===id&&r.evo===evo);

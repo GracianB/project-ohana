@@ -62,6 +62,14 @@ export function isDuetProtected(p,t){
  if(!p||p.dead||(p.hurtFlash||0)>0||!Number.isFinite(t)||!Number.isFinite(p._duetProtectionUntil)||p._duetProtectionUntil<=t)return false;
  return ['_kiloDuetT','_stitchoDuetT','_chispinDuetT','_michiDuetT','_familyDuetT'].some(k=>Number.isFinite(p[k])&&p[k]>0&&p[k]<=120);
 }
+// Primer flourish y duración por héroe (frames @60fps). Dino ohana-839:
+// gesto al 1,0 s y ≤1,2 s; Nácar alterna provocación/descanso (ohana-834);
+// el resto sigue en 200/80.
+export const FLOURISH_TIMING = Object.freeze({
+  stitcho: Object.freeze({ need: 70, dur: 110 }),
+  dino: Object.freeze({ need: 60, dur: 66 }),
+  nacar: Object.freeze({ need: n => (n === 0 ? 54 : 210), dur: n => (n % 2 === 0 ? 66 : 144) }),
+});
 export function computePose(p, t, opts = {}) {
 const prof = profileOf(p);
 const rng = typeof opts.rng === "function" ? opts.rng : (typeof p.rng === "function" ? p.rng : Math.random);
@@ -133,15 +141,15 @@ if (state === "idle") {
   // Nácar (ohana-834): primer flourish a 54 frames (0,9 s ≤ 1,2 s, provocación),
   // después cada 210 (3,5 s) alternando con descanso. Espeja NACAR_*_FRAMES
   // de characters/nacar-revolution.js.
-  const idleNeed = p.id === "stitcho" ? 70
-    : p.id === "nacar" ? (r.flourishN === 0 ? 54 : 210) : 200;
+  const ft = FLOURISH_TIMING[p.id];
+  const idleNeed = ft ? (typeof ft.need === "function" ? ft.need(r.flourishN) : ft.need) : 200;
   if (r.flourishT < 0 && r.idleT > idleNeed) { r.flourishT = 0; r.idleT = 0; }
 } else { r.idleT = 0; r.flourishT = -1; }
 let flourish = 0;
 if (r.flourishT >= 0) {
   // Nácar: provocación 66 frames (1,1 s), descanso 144 (burbuja-z 2,4 s).
-  const flourishLen = p.id === "stitcho" ? 110
-    : p.id === "nacar" ? (r.flourishN % 2 === 0 ? 66 : 144) : 80;
+  const ft2 = FLOURISH_TIMING[p.id];
+  const flourishLen = ft2 ? (typeof ft2.dur === "function" ? ft2.dur(r.flourishN) : ft2.dur) : 80;
   r.flourishT += dt / flourishLen;
   if (r.flourishT >= 1) { r.flourishT = -1; r.flourishN++; }
   else flourish = r.flourishT;

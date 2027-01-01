@@ -2,6 +2,7 @@
 // V613 — Valle Fósil de Dino: pisotones colosales, placas fósiles y resonancia sísmica.
 import {XP_NEED,applyChapterXpFloor} from './xp.js';
 import {drawDinoPlateV613, drawDinoAtmosphere} from './dino-chapter-art-v613.js';
+import {fallKey} from './evolution-attacks.js';
 
 export const DINO_CHAPTER_BOSS_ID = 'w1-dino-colossus-v1';
 export const DINO_CHAPTER_ARENA = Object.freeze({ left: 8260, right: 9320, floor: 1134, hp: 640 });
@@ -60,7 +61,7 @@ export function trackDinoAir(g) {
 
 export function dinoChapterAbility(g, p, index) {
  if (!g.roomDef?.dinoChapter || p?.id !== 'dino' || index !== 1 || p.grounded) return;
- p.vy = Math.max(13, p.vy || 0);
+ p.vy = Math.max(16, p.vy || 0);
  p.vx *= 0.45;
  p.buffer = 0;
  g.world1.dinoDives = (g.world1.dinoDives || 0) + 1;
@@ -135,7 +136,7 @@ export function dinoObjective(g) {
   return {
    x: unlit.x, y: unlit.y,
    label: unlit.name || 'Fósil dormido',
-   action: `Cae desde ${req}px o más. Sube a la cornisa y, una vez arriba, usa K si quieres acelerar la caída.`
+   action: `Cae desde ${req}px o más. Sube a la cornisa, salta y pulsa ${fallKey(g.player?.evo)} en el aire para caer en picado.`
   };
  }
  if (stations.every(s => s.done)) {

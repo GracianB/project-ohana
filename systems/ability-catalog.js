@@ -1,4 +1,5 @@
 // OHANA V86. Power metadata shared by HUD and combat. No graphics or physics.
+import {renderKeyTokens} from './evolution-attacks.js';
 export const ABILITY_DEFS = {
 ukulele: { name: "Nota saltarina", key: "J", cd: 520, color: "#ffb347", desc: "En el suelo, notas que rebotan tres veces; durante la levitación o el vuelo solar, ráfaga en la última dirección de movimiento. Cada lanzamiento que acierta carga un pétalo (máximo 3; duran 4 s)." },
 hula: { name: "Hula libre", key: "K", cd: 7000, color: "#ff5ad5", desc: "Levita en ocho direcciones durante 4,5–5,5 s. En Flor Solar, K activa vuelo sostenido y otra K permite descender; recibir daño lo corta. J apunta hacia la última dirección de vuelo. El baile ofensivo y el reflejo duran como máximo 6 s; la protección inicial solo 0,2 s. Reflejar un disparo durante esa apertura recupera 0,9 s de recarga, una vez por baile." },
@@ -19,7 +20,7 @@ breath: { name: "Llamarada", key: "J", cd: 750, color: "#ff6a2a", desc: "Cono de
 gust: { name: "Aletazo", key: "K", cd: 1800, color: "#bfefff", desc: "Ráfaga que empuja enemigos y te impulsa arriba." },
 meteor: { name: "Lluvia de meteoros", key: "L", cd: 6500, color: "#ff4a20", desc: "Meteoritos de fuego caen del cielo." },
 bite: { name: "Mocosaurio", key: "J", cd: 700, color: "#bafa69", desc: "Escupe babitas con ojos que buscan enemigos; conserva un mordisco cercano." },
-charge: { name: "Dino Rodillo", key: "K", cd: 2200, color: "#7de66e", desc: "En suelo rueda protegido. En el capítulo de Dino, K en el aire acelera la caída: aterrizar crea una onda que abre escudos cercanos." },
+charge: { name: "Dino Rodillo", key: "K", cd: 2200, color: "#7de66e", desc: "Desde la segunda forma rueda protegido en suelo. En el aire, {fall} acelera la caída en su capítulo: aterrizar crea una onda que abre escudos cercanos. De bebé, ↓ ya es tu pisotón y J tu mordisco a distancia." },
 quake: { name: "Extinción", key: "L", cd: 6000, color: "#ffc36c", desc: "Terremoto y fósiles que anuncian dónde caerán sus impactos." },
 salt: { name: "Escopetazo de sal", key: "J", cd: 600, color: "#fff3c0", desc: "Abanico de sal. En el capítulo de Frita, J durante el vuelo del géiser permite una corrección de trayectoria." },
 ketchup: { name: "Charco kétchup", key: "K", cd: 2000, color: "#e23b3b", desc: "Charco que ralentiza y daña con el tiempo." },
@@ -41,9 +42,10 @@ const YOMI_LANTERN_DEFS = Object.freeze({
   maw: Object.freeze({ name: "Juicio del farol", color: "#ffb35c", desc: "Tras una carga visible, el farol dispara un haz. Los enemigos marcados reciben más daño y la marca se consume." }),
 });
 
-export function abilityDef(id, heroId) {
+export function abilityDef(id, heroId, form = 0) {
   const base = ABILITY_DEFS[id];
   if (!base) return null;
-  if (heroId === "yomi" && YOMI_LANTERN_DEFS[id]) return { ...base, ...YOMI_LANTERN_DEFS[id] };
-  return base;
+  const def = heroId === "yomi" && YOMI_LANTERN_DEFS[id] ? { ...base, ...YOMI_LANTERN_DEFS[id] } : base;
+  // Sin forma conocida se asume bebé: el texto nunca promete una tecla bloqueada.
+  return def.desc?.includes('{fall}') ? { ...def, desc: renderKeyTokens(def.desc, form) } : def;
 }

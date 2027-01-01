@@ -31,6 +31,21 @@ const DESCRIPTIONS={
  constellation:'Seis estrellas señalan el terreno antes de descargar aurora.'
 };
 export const POWER_LEVELS=Object.freeze([0,1,2,0,3,4]);
+// Kit por forma (evo 0..4): H y ↓ son base, siempre disponibles.
+// J/U forma 0 · K forma 1 · L forma 2 · I forma 3 · P forma 4.
+export const KEY_SLOT=Object.freeze({J:0,K:1,L:2,U:3,I:4,P:5});
+export function keyUnlocked(form,key){
+ const k=String(key||'').toUpperCase();
+ if(k==='H'||k==='↓')return true;
+ const slot=KEY_SLOT[k];
+ if(slot===undefined)return false;
+ return Math.max(0,Math.min(4,Number(form)||0))>=POWER_LEVELS[slot];
+}
+// Token {fall}: la caída que el jugador SÍ puede hacer en su forma.
+export function fallKey(form){return keyUnlocked(form,'K')?'↓ o K':'↓';}
+export function renderKeyTokens(text,form){
+ return String(text??'').replaceAll('{fall}',fallKey(form));
+}
 export function extraAbility(id,index){
  const d=THEMES[id];if(!d||![4,5].includes(index))return null;
  return {id:`${id}_${index===4?'ascend':'finale'}`,key:index===4?'I':'P',name:HERO_POWERS[id][index===4?0:1],color:d[0],cd:index===4?3600:7200,
