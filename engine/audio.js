@@ -108,6 +108,23 @@ function chord(notes, dur, vol, wave = "triangle", at = 0) {
   notes.forEach((n) => { tone(n, 0, dur, vol, wave, at, { attack: 0.02 }); tone(n * 2, 0, dur * 0.7, vol * 0.25, "sine", at, { attack: 0.02 }); });
 }
 const N = (semi) => 440 * Math.pow(2, semi / 12); // semitonos desde La4
+/** Llamada suprema (U): firma corta por héroe; la cinemática añade `supreme`. */
+function heroCall(root, wave = "triangle", steps = [0, 4, 7]) {
+  return () => {
+    arp(steps.map((s) => N(root + s)), 0.06, 0.3, 0.055, wave);
+    tone(N(root + 12), 0, 0.55, 0.045, "sine", 0.2);
+    noise(0.45, 0.028, 0, { f0: 600, f1: 3200, q: 1 });
+  };
+}
+/** Poderes I/P (`<héroe>_ascend` / `<héroe>_finale`): subida y remate. */
+function heroPower(root, finale = false, wave = "triangle") {
+  return () => {
+    arp([0, 4, 7, ...(finale ? [12] : [])].map((s) => N(root + s)), 0.055, 0.26, 0.05, wave);
+    noise(finale ? 0.7 : 0.4, 0.035, 0.05, { f0: 500, f1: finale ? 4200 : 2600, q: 0.9 });
+    if (finale) chord([N(root + 12), N(root + 16), N(root + 19)], 1.1, 0.05, "triangle", 0.24);
+    else tone(N(root + 12), N(root + 19), 0.22, 0.035, "sine", 0.17);
+  };
+}
 
 // --- banco de efectos ---------------------------------------------------------
 const BANK = {
@@ -136,6 +153,7 @@ const BANK = {
   locked: () => { tone(110, 90, 0.12, 0.08, "square"); tone(110, 80, 0.14, 0.08, "square", 0.14); },
   pause: () => tone(400, 300, 0.1, 0.04, "sine"),
   ui: () => tone(N(19), 0, 0.05, 0.04, "sine"),
+  tick: () => tone(N(24), 0, 0.05, 0.03, "square"), // cuenta atrás (estrella de magic.js)
   select: () => { tone(N(12), 0, 0.07, 0.05, "triangle"); tone(N(19), 0, 0.1, 0.05, "triangle", 0.05); },
   start: () => { arp([N(0), N(4), N(7), N(12)], 0.07, 0.25, 0.06, "triangle"); noise(0.6, 0.03, 0.1, { f0: 800, f1: 5000 }); },
   // objetivo cumplido / sala nueva / aviso
@@ -144,6 +162,10 @@ const BANK = {
   alert: () => { tone(N(-5), 0, 0.14, 0.07, "square"); tone(N(-5), 0, 0.14, 0.07, "square", 0.2); tone(N(-8), 0, 0.3, 0.07, "square", 0.4); },
   boss: () => { tone(90, 45, 1.2, 0.12, "sawtooth"); noise(1.2, 0.08, 0, { type: "lowpass", f0: 400, f1: 120 }); tone(135, 60, 1.0, 0.06, "square", 0.1); },
   win: () => { arp([N(0), N(4), N(7), N(12), N(16)], 0.1, 0.35, 0.07, "triangle"); chord([N(12), N(16), N(19), N(24)], 1.4, 0.05, "triangle", 0.55); },
+  // cinemática suprema (U): oleaje que resuelve en acorde, bajo la música atenuada
+  supreme: () => { tone(110, 220, 1.1, 0.07, "sawtooth", 0, { attack: 0.35 }); tone(165, 330, 1.1, 0.04, "triangle", 0, { attack: 0.35 }); noise(1.2, 0.04, 0, { f0: 300, f1: 4000, q: 1.5, attack: 0.4 }); chord([N(0), N(4), N(7), N(12)], 1.4, 0.055, "triangle", 0.95); arp([N(24), N(28), N(31)], 0.06, 0.3, 0.03, "sine", 1.0); },
+  // final de campaña: fanfarria larga, distinta del `win` de sala/sello
+  victory: () => { arp([N(0), N(4), N(7), N(12)], 0.11, 0.4, 0.07, "square"); arp([N(12), N(16), N(19), N(24)], 0.11, 0.45, 0.06, "triangle", 0.5); chord([N(12), N(16), N(19), N(24)], 2.2, 0.06, "triangle", 1.0); tone(N(-12), 0, 2.2, 0.06, "triangle", 1.0, { attack: 0.02 }); chord([N(24), N(28), N(31)], 1.8, 0.03, "sine", 1.15); noise(1.8, 0.025, 1.0, { type: "highpass", f0: 6000 }); },
   // evolución (la cinemática llama a cada fase en su momento)
   evo: () => BANK.evoCharge(),
   evoCharge: () => { tone(120, 900, 1.3, 0.05, "sawtooth", 0, { attack: 0.3 }); tone(180, 1350, 1.3, 0.03, "square", 0, { attack: 0.3 }); noise(1.3, 0.05, 0, { f0: 300, f1: 6000, q: 2, attack: 0.4 }); },
@@ -189,6 +211,40 @@ const BANK = {
   ofuda: () => tone(880, 440, 0.08, 0.05, "square"),
   sleeve: () => tone(220, 90, 0.16, 0.06, "sawtooth"),
   maw: () => noise(0.18, 0.08, 0, { type: "lowpass", f0: 400 }),
+  // Nácar (marea): senos que suben como burbujas y ruido de agua filtrado
+  bubble: () => { for (let i = 0; i < 3; i++) tone(520 + i * 180, 880 + i * 260, 0.14, 0.045, "sine", i * 0.055); noise(0.16, 0.025, 0, { f0: 900, f1: 2400, q: 0.8 }); },
+  tideguard: () => { noise(0.7, 0.05, 0, { type: "lowpass", f0: 500, f1: 1400, attack: 0.25 }); arp([N(-2), N(5), N(10), N(14)], 0.09, 0.5, 0.05, "sine"); tone(N(19), 0, 0.6, 0.03, "sine", 0.36); },
+  tidestars: () => { arp([N(24), N(19), N(22), N(17), N(24), N(28)], 0.07, 0.35, 0.045, "sine"); noise(0.5, 0.02, 0.1, { type: "highpass", f0: 5000 }); },
+  // Cuerno (arcoíris): el aviso suena antes del golpe; K desemboca en rainbowPuff
+  gleam: () => { arp([N(12), N(16), N(19), N(24)], 0.035, 0.18, 0.04, "sine"); tone(1560, 2340, 0.16, 0.03, "triangle"); },
+  gallop: () => { for (let i = 0; i < 4; i++) noise(0.05, 0.05, i * 0.09, { type: "lowpass", f0: 700 }); tone(392, 587, 0.4, 0.04, "triangle", 0, { vibrato: 14 }); },
+  rainbow: () => { arp([N(0), N(2), N(4), N(5), N(7), N(9), N(11)], 0.07, 0.3, 0.05, "triangle"); noise(0.6, 0.04, 0.45, { f0: 600, f1: 3000, q: 0.8 }); chord([N(12), N(16), N(19)], 1.0, 0.05, "triangle", 0.5); },
+  // ids supremos que useAbility toca con sfx(id) al pulsar U (raíz = relicMemoryPhrase)
+  tide_guest: heroCall(-5, "sine", [0, 5, 7]),
+  solar: heroCall(-9),
+  bang: heroCall(-7, "square", [0, 6, 12]),
+  boltgod: heroCall(2, "square", [0, 7, 12]),
+  eclipse: heroCall(0, "sine", [0, 3, 7]),
+  nova: heroCall(-17, "sawtooth", [0, 7, 12]),
+  impact: heroCall(-21, "sawtooth"),
+  frygod: heroCall(-4, "square"),
+  ovenking: heroCall(-12, "triangle", [0, 4, 9]),
+  devour: heroCall(5, "sine", [0, 3, 6]),
+  signal_guest: heroCall(7, "square", [0, 7, 14]),
+  aurora: heroCall(-2, "sine", [0, 4, 7, 11]),
+  // poderes I/P que useAbility toca con sfx(id): `<héroe>_ascend` / `<héroe>_finale`
+  nacar_ascend: heroPower(-5, false, "sine"), nacar_finale: heroPower(-5, true, "sine"),
+  kilo_ascend: heroPower(-9), kilo_finale: heroPower(-9, true),
+  stitcho_ascend: heroPower(-7), stitcho_finale: heroPower(-7, true),
+  chispin_ascend: heroPower(2, false, "square"), chispin_finale: heroPower(2, true, "square"),
+  cat_ascend: heroPower(0, false, "sine"), cat_finale: heroPower(0, true, "sine"),
+  dragon_ascend: heroPower(-17, false, "sawtooth"), dragon_finale: heroPower(-17, true, "sawtooth"),
+  dino_ascend: heroPower(-21, false, "sawtooth"), dino_finale: heroPower(-21, true, "sawtooth"),
+  frita_ascend: heroPower(-4), frita_finale: heroPower(-4, true),
+  pizza_ascend: heroPower(-12), pizza_finale: heroPower(-12, true),
+  yomi_ascend: heroPower(5, false, "sine"), yomi_finale: heroPower(5, true, "sine"),
+  ia_ascend: heroPower(7, false, "square"), ia_finale: heroPower(7, true, "square"),
+  cuerno_ascend: heroPower(-2, false, "sine"), cuerno_finale: heroPower(-2, true, "sine"),
 };
 
 // Short contact layers tuned to each material. They signal confirmed hits.

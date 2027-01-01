@@ -1,4 +1,4 @@
-const VERSION = "ohana-830";
+const VERSION = "ohana-831";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -569,6 +569,8 @@ const PRECACHE = [
 // instalación solo descarga el grafo de arranque. Capítulos, sprites y
 // módulos opcionales se cachean bajo demanda en el fetch handler.
 const CORE_JS_EXCLUDED = new Set([
+  "characters/art/redraw.js", // redraw 807 retirado en 823: sin importadores, fuera del núcleo (ohana-831)
+  "characters/art/studio.js", // solo lo importa redraw.js: bajo demanda (ohana-831)
   "worlds/hero-worlds.js", // catálogo #388: bajo demanda
   "systems/cat-chapter-art-v609.js", // arte de capítulo: bajo demanda, compensa modulepreload
   "systems/kilo-chapter-art-v606.js", // arte de capítulo: bajo demanda (ohana-827)
@@ -956,7 +958,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "ca56fb8427c946c3d714cbc007de86ba2e236e3c",
-  "index.html": "6f71b96b745f2c498f832e300a91dfd8b08cc6f8",
+  "index.html": "748b948a9bed6fb001e3c294310a4af0926e816b",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -1014,7 +1016,7 @@ const PRECACHE_REVISIONS = {
   "characters/roster.js": "0ed99579919c7df6cbb668e932981b56c30a3029",
   "characters/signature.js": "b7d830ace9aa71aebcbfdcf851bcdfd73d465c34",
   "characters/sprites.js": "3c1785be5f0da46f16d277ca56091fa35f6f764a",
-  "engine/audio.js": "32e921c422398fa62276ba4a5120a51b30a1a198",
+  "engine/audio.js": "eabaabbef09c841f3afbcbf4728c009fd08ccc28",
   "engine/boss-art.js": "c3e1c244e70cd95197aaffc173683961b373b899",
   "engine/clock.js": "106823291b4a2ee05eaab098704322207ef26e2e",
   "engine/collide.js": "297d1ffc91157d6126fc6f95624b909010f2e3d9",
