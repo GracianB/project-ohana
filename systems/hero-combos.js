@@ -1,8 +1,9 @@
+import {planEleventhLight} from '../characters/nacar-revolution.js';
 const mid=e=>({x:e.x+e.w/2,y:e.y+e.h/2});
 const living=e=>e&&e.hp>0&&!e.dying&&!e.fell;
 const close=(g,x,y,r)=>g.enemies.filter(living).filter(e=>Math.hypot(mid(e).x-x,mid(e).y-y)<r);
 export const HERO_POWERS=Object.freeze({
- nacar:['Salto de espuma','Marea de estrellas','Impulso ascendente que deja una burbuja en el punto de partida.','Una marea protege el entorno con impactos repetidos.'],
+ nacar:['Salto de espuma','LA UNDÉCIMA LUZ','Impulso ascendente que deja una burbuja en el punto de partida.','Oscurece el fondo y enciende cinco perlas gigantes: escudo y cura para la familia, marca de luz para los enemigos; tus perlas ancladas explotan como menores extra.'],
  kilo:['Remate aloha','A compás del sol','Acierta tres ataques H o J en cualquier orden; cuando ponga I LISTO, pulsa I: paso evasivo y golpe ascendente.','Carga 100 causando daño real; pulsa P para lanzar y al ritmo de sus tres señales para ampliar ondas y daño.'],
  stitcho:['Rebote 626','Flota cruzada','Rebota hacia el siguiente enemigo al acertar con paso acrobático de plasma.','La flota 626 bombardea la zona señalada con rayos orbitales de plasma.'],
  chispin:['Carrera relámpago','Tormenta enlazada','Cruza enemigos y conecta las marcas de J.','Detona las marcas y encadena descargas.'],
@@ -93,7 +94,33 @@ export function updateHeroPowers(g,s,hit,color){
    p.vy=-2+Math.sin(a*.12)*2;p.grounded=false;p.vx=(p.facing||m.face)*8;
    if(a%10===0)field(m,c.x,p.y+p.h,70,25,'eruption',8);
   }else if(m.id==='nacar'){
-   p.vx*=.92;if([12,40,68,96].includes(a)){m.hit.clear();field(m,c.x,c.y,220,36,'constellation',14);}
+   // ohana-834 · LA UNDÉCIMA LUZ: oscurece (coop ≤200 ms al 40 %), perlas
+   // gigantes aliadas/enemigas y menores ancladas extra. Carga/cd intactos.
+   p.vx*=.92;
+   if(a===12&&!m._nacarLight){
+    m._nacarLight=true;
+    const coop=!!(g.onlineAdventure||g.onlineVersus);
+    const plan=planEleventhLight(p._pearlField||{},[p],close(g,c.x,c.y,900),Number(p.evo)||0,(Number(g.t)||0)*16.7,coop);
+    p._pearlField={pearls:plan.field.pearls,nextId:plan.field.nextId,lastCollectAt:plan.field.lastCollectAt};
+    p._pearlCount=plan.field.count;
+    g._nacarDarken={until:(Number(g.t)||0)+Math.round(plan.darkenMs/16.7),alpha:plan.darkenAlpha,total:Math.max(1,Math.round(plan.darkenMs/16.7))};
+    for(const ally of plan.allyPearls){
+      if(ally.target===p){
+        p._nacarShieldHits=Math.max(Number(p._nacarShieldHits)||0,ally.shieldHits);
+        p.health=Math.min(p.maxHealth||p.health,(Number(p.health)||0)+(p.maxHealth||0)*ally.healPct);
+      }
+    }
+    for(const ep of plan.enemyPearls){
+      if(hit(g,ep.target,ep.dmg,{color:'#3ae6ff',kx:m.face*5,ky:-4,hitstop:0}))
+        ep.target._nacarLightUntil=(Number(g.t)||0)+Math.round(ep.markMs/16.7);
+    }
+    for(const minor of plan.minorPearls)
+      for(const e of close(g,minor.x,minor.y,minor.radius))
+        hit(g,e,minor.dmg,{color:'#9de8e2',kx:Math.sign(mid(e).x-minor.x)*5,ky:-3,hitstop:0});
+    g.nums?.add?.(c.x,p.y-70,'LA UNDÉCIMA LUZ','#3ae6ff',true);
+    g.nums?.add?.(c.x,p.y-46,plan.line,'#b8f0dc',true);
+    g.fx?.emit?.(c.x,c.y,{color:'#3ae6ff',count:26,size:4,star:true,speed:3.6,life:20});
+   }
   }else if(m.id==='dino'){
    p.vx=(p.facing||m.face)*8;if([1,40,80].includes(a)){p.vy=-10;p.grounded=false;m.phase++;}
    if(a%40===32){m.hit.clear();pulse(m,c.x,p.y+p.h,180,56);field(m,c.x,p.y+p.h,180,18,'quake',1);}

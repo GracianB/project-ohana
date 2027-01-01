@@ -24,6 +24,7 @@ import {updateMichiYomiPlay,drawMichiYomiPlay,michiYomiImpact} from './michi-yom
 import {startStitchoDuet,updateStitchoDuet,drawStitchoDuet} from './stitcho-duet.js';
 import {momentCast,updateMoments,drawMoments} from './stitcho-cuerno-play.js';
 import {nextStitch} from '../characters/stitcho-revolution.js';
+import {nextPearlField,planBubble,planSharedTide,nacarKitNumbers,PEARL_LIGHT_R,PEARL_WARN_MS,PEARL_LIFE_MS} from '../characters/nacar-revolution.js';
 import { castCuerno, updateCuerno, drawCuerno } from './cuerno-kit.js';
 import { startCuernoDuo } from './cuerno-play-v373.js';
 import {drawCuernoDream} from "../characters/cuerno-stagecraft.js";
@@ -379,6 +380,16 @@ if(startBattleCompanion(game,chosen,personalPower)){
  game._supremeFlow=flow;game._specialName=SUPREME[p.id]?.name;
  game.ult={t:0,name:SUPREME[p.id]?.name,color:SUPREME[p.id]?.color,flow:flow.label||'',assist:chosen};
  game.nums?.add(cx(p),p.y-36,'¡'+(ROSTER.find(r=>r.id===chosen)?.name||chosen)+' AL RESCATE!',SUPREME[p.id]?.color,true);
+ if(p.id==='nacar'&&chosen==='cat'){
+  // ohana-834 · U Marea compartida: Michi en burbuja-perla toca las perlas
+  // en dorado (350 ms/toque) y las detona sin consumir L; cura 6 PV/s × 3 s.
+  const plan=planSharedTide(p._pearlField||{},(Number(game.t)||0)*16.7);
+  registerPearls(game,p,{type:'field',field:plan.field,mareaAlta:plan.mareaAlta,line:plan.line});
+  const pearlDmg=nacarKitNumbers(clamp(Number(p.evo)||0,0,4)).j.pearlDmg*pw(p);
+  p._pearlGolden=plan.goldenTouch.map((t,i)=>({at:(Number(game.t)||0)+Math.round(t.delayMs/16.7),x:t.x,y:t.y,step:i,dmg:pearlDmg}));
+  p._pearlTide={until:(Number(game.t)||0)+Math.round(plan.durMs/16.7),healPerSec:plan.healPerSec,acc:0};
+  game.nums?.add(cx(p),p.y-62,plan.line,'#9de8e2',true);
+ }
 }
 // Original four cinematic duets remain untouched when their canonical
 // companion is selected. A different choice runs the same playable L-loan
@@ -1148,6 +1159,7 @@ if (!canHit(e)) return false;
 let d = Number(dmg);
 if (!Number.isFinite(d)) return false;
 if(shieldBlocksHit(e,g.player))d*=.3;
+if((Number(e._nacarLightUntil)||0)>(Number(g.t)||0))d*=1.15; // marca LA UNDÉCIMA LUZ
 if (e.boss) d *= 0.55;
 d = Math.max(1, Math.round(d));
 const before=e.hp;
@@ -1283,25 +1295,131 @@ function registerStitch(g,p,slot){
   return r.empowered;
 }
 
+// ohana-834 · Marea de perlas: espejo de registerStitch. El campo vive en
+// p._pearlField (sesión, no se persiste; campo ausente = campo vacío).
+export function registerPearls(g,p,event={}){
+  const now=(Number(g.t)||0)*16.7;
+  const r=event.type==='field'
+    ? {...event.field,mareaAlta:!!event.mareaAlta,line:event.line||null,detonated:0,expired:0,collected:null,heal:0,cdRefundMs:0,evicted:null}
+    : nextPearlField(p._pearlField||{},event,now);
+  p._pearlField={pearls:r.pearls,nextId:r.nextId,lastCollectAt:r.lastCollectAt};
+  p._pearlCount=r.count;
+  if(r.mareaAlta){
+    g.nums?.add?.(cx(p),p.y-70,'¡MAREA ALTA!','#3ae6ff',true);
+    if(r.line)g.nums?.add?.(cx(p),p.y-46,r.line,'#b8f0dc',true);
+    g.flash=Math.max(g.flash||0,g.reduceMotion?2:5);g.flashColor='#3ae6ff';
+    g.shake=Math.min(14,(g.shake||0)+(g.reduceMotion?1:4));
+    g._mareaGlowUntil=(Number(g.t)||0)+120; // el agua brilla 2 s
+    sfx('mareaAlta');
+  }else if(event.type==='anchor'){
+    sfx('bubbleAnchor');
+    if(r.line){g.nums?.add?.(cx(p),p.y-56,r.line,'#9de8e2',true);sfx('synergyReady');}
+    if(r.evicted)sfx('pearlFade');
+  }
+  return r;
+}
+function detonatePearl(g,p,x,y,dmg,radius,heal,step){
+  for(const e of g.enemies||[]){
+    if(!canHit(e)||Math.hypot(cx(e)-x,cy(e)-y)>radius)continue;
+    hitEnemy(g,e,dmg,{kx:Math.sign(cx(e)-x)*5,ky:-3,stun:14,color:'#3ae6ff',hitstop:0});
+  }
+  boom(g,x,y,'#3ae6ff',12,{star:true,up:1.6});
+  sfx('pearlBoom'+Math.min(5,(step||0)+1));
+  // Cura MAREA ALTA: aliados dentro del radio de marea de la perla.
+  if(heal>0&&p&&!p.dead&&Math.hypot(cx(p)-x,cy(p)-y)<=260)healPlayer(p,heal);
+}
+// Tick de sesión (game.js, 1×/frame): expiración, recogida <28 px con gate,
+// toques dorados de U y cura de la marea compartida.
+export function tickPearls(g){
+  const p=g?.player;
+  if(!p||p.id!=='nacar'||p.dead)return;
+  const expired=registerPearls(g,p,{type:'expire'});
+  if(expired.expired>0)sfx('pearlFade');
+  const near=(p._pearlField?.pearls||[]).find(pl=>Math.hypot(pl.x-cx(p),pl.y-cy(p))<28);
+  if(near){
+    const r=registerPearls(g,p,{type:'collect',id:near.id});
+    if(r.collected){
+      sfx('pearlCollect');
+      if(r.heal>0){healPlayer(p,r.heal);g.nums?.add?.(cx(p),p.y-40,'● +'+r.heal,'#b8f0dc',true);}
+      if(r.cdRefundMs>0&&p.cds)p.cds.tideguard=Math.max(abilityNow(g),(Number(p.cds.tideguard)||0)-r.cdRefundMs);
+    }
+  }
+  if(p._pearlGolden?.length){
+    const t=Number(g.t)||0,due=p._pearlGolden.filter(x=>t>=x.at);
+    p._pearlGolden=p._pearlGolden.filter(x=>t<x.at);
+    for(const d of due)detonatePearl(g,p,d.x,d.y,d.dmg,84,0,d.step);
+  }
+  if(p._pearlTide){
+    if((Number(g.t)||0)>=p._pearlTide.until)p._pearlTide=null;
+    else{
+      p._pearlTide.acc+=p._pearlTide.healPerSec/60;
+      if(p._pearlTide.acc>=1){const h=Math.floor(p._pearlTide.acc);p._pearlTide.acc-=h;healPlayer(p,h);}
+    }
+  }
+}
+// Dibujo de perlas ancladas: pulso 1 Hz, parpadeo 4 Hz si expira, halo r90
+// en la gruta; farolillo sobre enemigos marcados por LA UNDÉCIMA LUZ y
+// burbuja-perla sobre Michi durante U.
+export function drawPearls(ctx,g,cam,t){
+  const p=g?.player;
+  if(!p||p.id!=='nacar')return;
+  const now=(Number(g.t)||0)*16.7;
+  const marea=(Number(g._mareaGlowUntil)||0)>(Number(g.t)||0);
+  ctx.save();
+  for(const pl of p._pearlField?.pearls||[]){
+    const x=pl.x-cam.x,y=pl.y-cam.y;
+    const expiring=PEARL_LIFE_MS-(now-pl.bornAt)<=PEARL_WARN_MS;
+    if(expiring&&!g.reduceMotion&&(t%15)>=8)continue;
+    const pulse=g.reduceMotion?1:1+Math.sin(t*0.105+pl.x*0.01)*0.18;
+    if(g.roomDef?.nacarChapter||marea){
+      ctx.globalAlpha=marea?0.22:0.14;ctx.fillStyle='#3ae6ff';
+      ctx.beginPath();ctx.arc(x,y,PEARL_LIGHT_R,0,TAU);ctx.fill();
+    }
+    ctx.globalAlpha=0.35;ctx.fillStyle=pl.golden?'#ffd93b':'#3ae6ff';
+    ctx.beginPath();ctx.arc(x,y,16*pulse,0,TAU);ctx.fill();
+    ctx.globalAlpha=1;ctx.fillStyle='#efffff';
+    ctx.beginPath();ctx.arc(x,y,7*pulse,0,TAU);ctx.fill();
+    ctx.strokeStyle=pl.golden?'#ffd93b':'#3ae6ff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x,y,10*pulse,0,TAU);ctx.stroke();
+  }
+  for(const e of g.enemies||[]){
+    if((Number(e._nacarLightUntil)||0)<=(Number(g.t)||0)||e.dying)continue;
+    const x=cx(e)-cam.x,y=e.y-cam.y-14;
+    ctx.globalAlpha=0.85;ctx.fillStyle='#fff3c4';
+    ctx.beginPath();ctx.arc(x,y,5,0,TAU);ctx.fill();
+    ctx.strokeStyle='#3ae6ff';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke();
+  }
+  const guest=g._evolutionAttacks?.guest;
+  if(p._pearlTide&&guest){
+    ctx.globalAlpha=0.5;ctx.strokeStyle='#9de8e2';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(guest.x-cam.x,guest.y-30-cam.y,42,0,TAU);ctx.stroke();
+    ctx.globalAlpha=0.12;ctx.fillStyle='#9de8e2';
+    ctx.beginPath();ctx.arc(guest.x-cam.x,guest.y-30-cam.y,42,0,TAU);ctx.fill();
+  }
+  ctx.restore();
+}
+
 const CASTERS = {
 bubble(g,p,evo){
-const h=hand(p),face=p.facing||1,n=1+(evo>=2?1:0)+(evo>=4?1:0);
-for(let i=0;i<n;i++){
-  const k=i-(n-1)/2;
+const h=hand(p),plan=planBubble(evo,p.facing||1);
+plan.projectiles.forEach((pr,i)=>{
+  const k=i-(plan.count-1)/2;
   pushRuntime(g.projectiles,{
-    x:h.x,y:h.y+k*6,vx:face*(8.2+evo*0.4),vy:-1.8+k*0.7,
-    w:16+evo,h:16+evo,life:46+evo*4,dmg:(14+evo*3)*pw(p),
-    color:i%2?"#d6c2ee":"#b8f0dc",shape:"foam",owner:"player",trail:true,pierce:evo>=3?1:0
+    x:h.x,y:h.y+k*6,vx:pr.vx,vy:pr.vy,
+    w:16+evo,h:16+evo,life:pr.lifeFrames,dmg:pr.dmg,
+    color:i%2?"#d6c2ee":"#b8f0dc",shape:pr.shape,owner:"player",trail:true,
+    pierce:pr.pierce,anchorOnExpire:pr.anchorOnExpire,pearlSeed:true
   },MAX_RUNTIME_PROJECTILES);
-}
+});
 boom(g,h.x,h.y,"#9de8e2",10,{star:true,up:1.6});
 g.shake=Math.min(18,(g.shake||0)+3);
 },
 tideguard(g,p,evo){
-nacarTideCast(g,p,evo,{add,boom,hitEnemy,canHit,healPlayer,pw});
+nacarTideCast(g,p,evo,{add,boom,hitEnemy,canHit,healPlayer,pw,registerPearls});
 },
 tidestars(g,p,evo){
-nacarStarsCast(g,p,evo,{add,boom,canHit,pw});
+nacarStarsCast(g,p,evo,{add,boom,canHit,pw,registerPearls});
 },
 ukulele(g, p, evo) {
 const h = hand(p);
@@ -2594,20 +2712,41 @@ if(p?.id==='nacar'&&g.roomDef?.nacarChapter&&!g.onlineAdventure&&!g.onlineVersus
   g.fx?.emit?.(x,y,{color:'#b8f6e0',count:4,size:2,up:.4,life:14});
  }
 }
-if (f.life % 12 === 0) {
-  for (const e of g.enemies || []) {
-    if (!canHit(e) || f.hit.has(e)) continue;
-    if (Math.hypot(cx(e) - f.x, cy(e) - f.y) > rad) continue;
-    f.hit.add(e);
-    hitEnemy(g, e, f.dmg * 0.45, { kx: 0, ky: -1, stun: 16, color: "#b8f0dc", hitstop: 0 });
-    if (!e.boss) e.vx *= 0.4;
+// ohana-834 · Corriente amable: tras la telegrafía (120 ms) el cono empuja
+// una vez; aturde solo si el empuje estrella contra una pared.
+if(f.warn>0){
+  f.warn--;
+  if(f.warn===0&&p){
+    const face=f.face||p.facing||1;
+    for(const e of g.enemies||[]){
+      if(!canHit(e)||f.hit.has(e))continue;
+      const dx=(cx(e)-cx(p))*face,dy=Math.abs(cy(e)-cy(p));
+      if(dx<-24||dx>f.coneLen||dy>f.coneHalfH+(Math.max(0,dx)/Math.max(1,f.coneLen))*f.coneHalfH*0.5)continue;
+      f.hit.add(e);
+      const wall=g.platforms?solidAt(g,cx(e)+face*(e.w/2+18),cy(e)):null;
+      hitEnemy(g,e,f.dmg,{kx:face*f.pushVx,ky:-2,stun:wall?f.wallStunFrames:0,color:"#b8f0dc",hitstop:0});
+      if(wall)g.nums?.add?.(cx(e),e.y-18,"¡CONTRA LA PARED!","#b8f0dc",true);
+    }
+    boom(g,cx(p)+face*60,cy(p),"#9de8e2",12,{star:true,up:1.6});
   }
 }
 return f.life > 0;
 },
-tidestar(g, f) {
+tidestar(g, f, p) {
 if (f.delay > 0) { f.delay--; return true; }
 f.life--;
+if (f.pearl) {
+  // Estrella de cadena: vuela a su perla anclada y la detona al llegar.
+  const dx=f.pearl.x-f.x,dy=f.pearl.y-f.y,d=Math.hypot(dx,dy)||1;
+  if(d<18||f.life<=1){
+    detonatePearl(g,p||g.player,f.pearl.x,f.pearl.y,f.dmg,f.radius||84,f.heal||0,f.pearl.step);
+    return false;
+  }
+  const sp=Math.min(13,d);
+  f.vx=dx/d*sp;f.vy=dy/d*sp;
+  f.x+=f.vx;f.y+=f.vy;
+  return f.life>0;
+}
 if (f.target && canHit(f.target)) {
   const dx = cx(f.target) - f.x, dy = cy(f.target) - f.y, d = Math.hypot(dx, dy) || 1;
   f.vx += (dx / d) * 0.38;
@@ -2616,7 +2755,7 @@ if (f.target && canHit(f.target)) {
   if (sp > max) { f.vx *= max / sp; f.vy *= max / sp; }
 }
 f.x += f.vx; f.y += f.vy;
-for (const e of g.enemies || []) {
+if (!f.decorative) for (const e of g.enemies || []) {
   if (!canHit(e) || !circleHit(f.x, f.y, 11, e)) continue;
   hitEnemy(g, e, f.dmg, { kx: Math.sign(f.vx) * 5, ky: -3, stun: 14, color: f.color });
   boom(g, f.x, f.y, f.color, 7, { star: true });
@@ -4336,10 +4475,37 @@ if (!g?.reduceMotion) {
     ctx.beginPath(); ctx.arc(x + Math.cos(a) * rad, y + Math.sin(a) * rad * 0.7, 2.4, 0, TAU); ctx.fill();
   }
 }
+// ohana-834 · cono de la Corriente amable con flechas durante la telegrafía.
+if (f.coneLen) {
+  const face = f.face || 1;
+  ctx.globalAlpha = f.warn > 0 ? 0.28 : 0.16;
+  ctx.fillStyle = "#3ae6ff";
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + face * f.coneLen, y - f.coneHalfH * 1.5);
+  ctx.lineTo(x + face * f.coneLen, y + f.coneHalfH * 1.5);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.9; ctx.strokeStyle = "#b8f0dc"; ctx.lineWidth = 2.5;
+  for (let i = 1; i <= 3; i++) {
+    const ax = x + face * (f.coneLen * i / 4);
+    ctx.beginPath();
+    ctx.moveTo(ax - face * 10, y - 12); ctx.lineTo(ax + face * 8, y); ctx.lineTo(ax - face * 10, y + 12);
+    ctx.stroke();
+  }
+}
 ctx.restore();
 },
 tidestar(ctx, f, cam, t) {
-if (f.delay > 0) return;
+if (f.delay > 0) {
+  if (f.pearl) { // anillo de mira punteado sobre la perla blanco (250 ms)
+    ctx.save();
+    ctx.strokeStyle = "#f6cfaa"; ctx.lineWidth = 2;
+    ctx.setLineDash?.([5, 5]);
+    ctx.beginPath(); ctx.arc(f.pearl.x - cam.x, f.pearl.y - cam.y, 20, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  return;
+}
 const x = f.x - cam.x, y = f.y - cam.y;
 ctx.save();
 ctx.translate(x, y);

@@ -2,6 +2,7 @@
 // adds evolution mechanics and per-hero special flashes without rewriting saves.
 import { specialKit, specialSlot } from "../characters/specials.js";
 import { MAX_RUNTIME_PROJECTILES, pushRuntime } from "./runtime.js";
+import { planCurrent, planStars } from "../characters/nacar-revolution.js";
 
 const cx = (p) => p.x + p.w / 2;
 const cy = (p) => p.y + p.h / 2;
@@ -108,39 +109,61 @@ export function yomiLanternCast(kind, g, p, evo, helpers) {
   g.shake = Math.min(18, (g.shake || 0) + (g.reduceMotion ? 2 : 5));
 }
 
+// ohana-834 · K «Corriente amable»: plan puro (cono, arrastre de perlas,
+// cura atada al recurso); el empuje llega tras 120 ms de telegrafía en el
+// updater tideguard de abilities.js, que también intercepta disparos.
 export function nacarTideCast(g, p, evo, helpers) {
-  const { add, boom, hitEnemy, canHit, healPlayer, pw } = helpers;
-  const R = 170 + evo * 34;
-  healPlayer(p, 8 + evo * 3);
-  add({ kind: "tideguard", life: 54, max: 54, R, hit: new Set(), dmg: (8 + evo * 2) * pw(p), evo });
-  for (const e of g.enemies || []) {
-    if (!canHit(e)) continue;
-    if (Math.hypot((e.x + e.w / 2) - cx(p), (e.y + e.h / 2) - cy(p)) > R) continue;
-    hitEnemy(g, e, (8 + evo * 2) * pw(p), { kx: 0, ky: -2, stun: 28 + evo * 6, color: "#b8f0dc", shake: 0 });
-    if (!e.boss) e.vx *= 0.25;
-  }
-  boom(g, cx(p), cy(p), "#9de8e2", 14, { star: true, up: 2 });
-  g.nums?.add?.(cx(p), p.y - 36, "MAREA", "#b8f0dc", true);
+  const { add, boom, healPlayer, pw, registerPearls } = helpers;
+  const now = (Number(g.t) || 0) * 16.7;
+  const plan = planCurrent(p._pearlField || {}, { x: cx(p), y: cy(p) }, p.facing || 1, evo, now);
+  if (registerPearls) registerPearls(g, p, { type: "field", field: plan.field });
+  else { p._pearlField = plan.field; p._pearlCount = plan.field.count; }
+  healPlayer(p, plan.heal);
+  add({ kind: "tideguard", life: 54, max: 54, R: plan.coneLen, hit: new Set(),
+    dmg: plan.dmg * pw(p), evo, face: plan.facing, coneLen: plan.coneLen,
+    coneHalfH: plan.coneHalfH, warn: Math.round(plan.warnMs / 16.7),
+    pushVx: plan.pushVx, wallStunFrames: plan.wallStunFrames, x: cx(p), y: cy(p) });
+  boom(g, cx(p) + plan.facing * 40, cy(p), "#9de8e2", 14, { star: true, up: 2 });
+  g.nums?.add?.(cx(p), p.y - 36, plan.draggedIds.length ? "CORRIENTE · " + plan.draggedIds.length + " ●" : "CORRIENTE", "#b8f0dc", true);
 }
 
+// ohana-834 · L «Estrellas de marea»: con perlas ancladas, cada estrella
+// viaja a su perla y la detona en cadena (120 ms/paso, updater tidestar);
+// sin perlas, fallback homing con daño menor (sembrar siempre gana).
 export function nacarStarsCast(g, p, evo, helpers) {
-  const { add, boom, canHit, pw } = helpers;
-  const targets = (g.enemies || []).filter(canHit)
-    .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
-  const n = 3 + evo;
-  for (let i = 0; i < n; i++) {
-    const ang = -Math.PI / 2 + (i / n) * Math.PI * 2;
-    add({
-      kind: "tidestar",
-      x: cx(p) + Math.cos(ang) * 18,
-      y: cy(p) + Math.sin(ang) * 12,
-      vx: Math.cos(ang) * (4.5 + evo * 0.3),
-      vy: Math.sin(ang) * (4.5 + evo * 0.3),
-      life: 150, dmg: (12 + evo * 2) * pw(p),
-      target: targets.length ? targets[i % targets.length] : null,
-      color: i % 2 ? "#d6c2ee" : "#f6cfaa",
-      delay: i * 4,
+  const { add, boom, canHit, pw, registerPearls } = helpers;
+  const now = (Number(g.t) || 0) * 16.7;
+  const foes = (g.enemies || []).filter(canHit);
+  const plan = planStars(p._pearlField || {}, foes, { x: cx(p), y: cy(p) }, evo, now);
+  if (plan.mode === "detonate") {
+    if (registerPearls) registerPearls(g, p, { type: "field", field: plan.field, mareaAlta: plan.mareaAlta, line: plan.line });
+    else { p._pearlField = plan.field; p._pearlCount = plan.field.count; }
+    plan.chain.forEach((step, i) => {
+      const ang = Math.atan2(step.y - cy(p), step.x - cx(p));
+      add({ kind: "tidestar", x: cx(p) + Math.cos(ang) * 18, y: cy(p) + Math.sin(ang) * 12,
+        vx: Math.cos(ang) * 6, vy: Math.sin(ang) * 6, life: 150,
+        dmg: step.dmg * pw(p), heal: step.heal, radius: step.radius,
+        pearl: { id: step.pearlId, x: step.x, y: step.y, step: i },
+        target: null, color: i % 2 ? "#d6c2ee" : "#f6cfaa",
+        delay: Math.round((plan.telegraphMs + step.delayMs) / 16.7) });
     });
+    // Estrellas sobrantes orbitan como adorno sobre la cadena.
+    for (let i = plan.chain.length; i < plan.stars.length; i++) {
+      const ang = -Math.PI / 2 + (i / plan.stars.length) * Math.PI * 2;
+      add({ kind: "tidestar", x: cx(p) + Math.cos(ang) * 18, y: cy(p) + Math.sin(ang) * 12,
+        vx: Math.cos(ang) * 4.5, vy: Math.sin(ang) * 4.5, life: 90,
+        dmg: 0, decorative: true, target: null,
+        color: "#d6c2ee", delay: Math.round(plan.telegraphMs / 16.7) + i * 4 });
+    }
+  } else {
+    plan.stars.forEach((star, i) => {
+      const ang = -Math.PI / 2 + (i / plan.stars.length) * Math.PI * 2;
+      add({ kind: "tidestar", x: cx(p) + Math.cos(ang) * 18, y: cy(p) + Math.sin(ang) * 12,
+        vx: Math.cos(ang) * (4.5 + evo * 0.3), vy: Math.sin(ang) * (4.5 + evo * 0.3),
+        life: 150, dmg: star.dmg * pw(p), target: star.target,
+        color: i % 2 ? "#d6c2ee" : "#f6cfaa", delay: i * 4 });
+    });
+    g.nums?.add?.(cx(p), p.y - 36, "SIEMBRA CON J ●", "#d6c2ee", true);
   }
   g.shake = Math.min(18, (g.shake || 0) + (g.reduceMotion ? 2 : 4));
   boom(g, cx(p), cy(p), "#d6c2ee", 10, { star: true, up: 2 });

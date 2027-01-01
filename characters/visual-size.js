@@ -14,8 +14,8 @@ export const DRAGON_WING_ALLOWANCE = 1.30;
 export const HERO_HEIGHT_TARGET = Object.freeze({
   // The final cat intentionally condenses into a small floating ghost.
   cat: Object.freeze([55,70,42,120,80]),
-  // V826 rig has a taller first silhouette; the candidate restores an increasing optical curve.
-  nacar: Object.freeze([48,64,80,96,112]),
+  // Nácar medusa viva (ohana-834): ×1,15 óptico (55/74/92/110/128), techo estándar 140.
+  nacar: Object.freeze([55,74,92,110,128]),
   dino: DINO_DRAGON_HEIGHT,
   dragon: Object.freeze(DINO_DRAGON_HEIGHT.map(h => Math.round(h * DRAGON_WING_ALLOWANCE))),
   // Pizza & Frita follow the same standard curve: same size per form, told
