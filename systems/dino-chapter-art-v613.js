@@ -339,6 +339,7 @@ export function drawDinoGeyser(ctx, vent, cam, t, reduced = false) {
 }
 
 export function drawDinoAtmosphere(ctx, g, cam, t, reduced = false) {
+ if (!g || g.roomDef?.hero !== 'dino') return;
  const W = g.viewW || 1280, H = g.viewH || 720;
  ctx.save();
 

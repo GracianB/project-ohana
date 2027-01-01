@@ -2658,9 +2658,12 @@ function yomiScanStep(g, f, p) {
 }
 function drawYomiMarks(ctx, cam, t, g) {
   // Analyzed enemies wear corner brackets (and a tiny "!") while marked.
+  // ohana-829: cull before the cap so off-screen marks cannot starve visible ones.
   let visible = 0;
+  const vw = g?.viewW || 1600, vh = g?.viewH || 1000;
   for (const e of (g?.enemies || [])) {
     if (visible >= 18 || !canHit(e) || (Number(e._yomiMarkUntil) || 0) <= (Number(g?.t) || 0)) continue;
+    if (e.x + e.w < cam.x - 40 || e.x > cam.x + vw + 40 || e.y + e.h < cam.y - 60 || e.y > cam.y + vh + 40) continue;
     const x = e.x - cam.x - 4, y = e.y - cam.y - 4, w = e.w + 8, h = e.h + 8, c = Math.min(9, w * .3);
     ctx.save(); ctx.globalAlpha = .7 + .2 * Math.sin((t || 0) * .14);
     ctx.strokeStyle = "#4ff0c8"; ctx.lineWidth = 2; ctx.beginPath();

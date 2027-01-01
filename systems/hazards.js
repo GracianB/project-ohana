@@ -50,10 +50,11 @@ export function hazardTrigger(roomId, player, roomDef=null) {
   return Object.freeze({...h,depth});
 }
 
-export function drawHazards(ctx, roomId, cam, t=0, reduceMotion=false) {
+export function drawHazards(ctx, roomId, cam, t=0, reduceMotion=false, viewW=1600) {
   if (!ctx || !cam) return;
   for (const h of hazardsForRoom(roomId)) {
     const x=h.x-cam.x,y=h.y-cam.y,w=h.w;
+    if (x + w < -80 || x > viewW + 80) continue;
     const cx=x+w/2;
     const pulse=reduceMotion?0.5:(0.5+Math.sin(t*0.075+h.x*0.01)*0.5);
     ctx.save();

@@ -40,6 +40,7 @@ export function drawIslandSprings(ctx,g,cam,t){
  const s=g.islandSprings;if(!s||s.room!==g.roomId)return;
  ctx.save();try{for(const pad of s.pads){
   const x=pad.x-cam.x,y=pad.y-cam.y,color=COLORS[g.roomId],pulse=g.reduceMotion?0:Math.sin(t*.06)*1.5;
+  if(x<-70||x>(g.viewW||1600)+70||y<-90||y>(g.viewH||1000)+70)continue;
   ctx.globalAlpha=pad.cd ? .65 : 1;ctx.strokeStyle='#39584d';ctx.lineWidth=2;
   for(let i=0;i<5;i++){
    const a=-Math.PI+i*Math.PI/4;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x+Math.cos(a)*16,y-7+Math.sin(a)*8,14,6,a,0,TAU);ctx.fill();ctx.stroke();

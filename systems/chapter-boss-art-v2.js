@@ -6,8 +6,23 @@ const tone=(hex,k,target=[255,255,255])=>'#'+[1,3,5].map((i,n)=>Math.round(parse
 const tint=(hex,k)=>tone(hex,k);
 const shadow=(hex,k)=>tone(hex,k,[25,24,41]);
 const PALETTES={kilo:['#987059','#f0d3a0','#4a7766'],stitcho:['#356db0','#8ee9f2','#ae7ef5'],chispin:['#6465b9','#ffe57b','#8bcfe8'],cat:['#9b65b9','#f9c8ef','#b6c2ff'],cuerno:['#399b88','#e7f5ac','#d3a1ef'],dragon:['#b9504e','#ffd38a','#f27e4b'],dino:['#4b9272','#f0dcb0','#a9d879'],frita:['#dc9540','#fff0ad','#df6859'],pizza:['#d48247','#ffe0a4','#d34848'],yomi:['#477e9c','#ccf3e9','#75e6d8']};
-function shape(c,col,fn,lw=2.6){if(typeof col==='string'&&/^#[0-9a-f]{6}$/i.test(col)&&col!==INK){const g=c.createLinearGradient(-60,-210,70,5);g.addColorStop(0,tint(col,.45));g.addColorStop(.20,col);g.addColorStop(1,shadow(col,.67));c.fillStyle=g;}else c.fillStyle=col;c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();fn();c.closePath();c.fill();c.stroke();}
-function oval(c,x,y,rx,ry,col,rot=0){const g=c.createLinearGradient(x-rx,y-ry,x+rx,y+ry);g.addColorStop(0,tint(col,.45));g.addColorStop(.22,col);g.addColorStop(1,col===INK?INK:shadow(col,.65));shape(c,g,()=>c.ellipse(x,y,rx,ry,rot,0,TAU));}
+// ohana-829: gradient cache per context. shape() coords are fixed in boss-local
+// space and CanvasGradient resolves against the transform at fill time, so
+// caching by colour is exact. oval() caches centred on origin + translate.
+// Own bounded map: the shared cachedGradient caps at 32 and would thrash.
+const _bossGrads=new WeakMap();
+function _bossGrad(c,key,build){let m=_bossGrads.get(c);if(!m){m=new Map();_bossGrads.set(c,m);}
+ if(m.has(key))return m.get(key);const g=build();if(m.size>=96)m.delete(m.keys().next().value);m.set(key,g);return g;}
+function shape(c,col,fn,lw=2.6){
+ if(typeof col==='string'&&/^#[0-9a-f]{6}$/i.test(col)&&col!==INK){
+  c.fillStyle=_bossGrad(c,'s:'+col,()=>{const g=c.createLinearGradient(-60,-210,70,5);
+   g.addColorStop(0,tint(col,.45));g.addColorStop(.20,col);g.addColorStop(1,shadow(col,.67));return g;});
+ }else c.fillStyle=col;
+ c.strokeStyle=INK;c.lineWidth=lw;c.beginPath();fn();c.closePath();c.fill();c.stroke();}
+function oval(c,x,y,rx,ry,col,rot=0){
+ const g=_bossGrad(c,'o:'+col+':'+rx+':'+ry,()=>{const gr=c.createLinearGradient(-rx,-ry,rx,ry);
+  gr.addColorStop(0,tint(col,.45));gr.addColorStop(.22,col);gr.addColorStop(1,col===INK?INK:shadow(col,.65));return gr;});
+ c.save();c.translate(x,y);shape(c,g,()=>c.ellipse(0,0,rx,ry,rot,0,TAU));c.restore();}
 function line(c,col,w,fn){c.strokeStyle=col;c.lineWidth=w;c.beginPath();fn();c.stroke();}
 function limb(c,x,y,ex,ey,hx,hy,col,w){line(c,INK,w+5,()=>{c.moveTo(x,y);c.quadraticCurveTo(ex,ey,hx,hy);});line(c,col,w,()=>{c.moveTo(x,y);c.quadraticCurveTo(ex,ey,hx,hy);});oval(c,ex,ey,w*.56,w*.52,col);}
 function eye(c,x,y,r,aim,phase,side=1){

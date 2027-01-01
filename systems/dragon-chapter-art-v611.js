@@ -538,6 +538,7 @@ export function drawDragonThermal(ctx,vent,cam,t,reduced=false){
 }
 
 export function drawDragonAtmosphere(ctx,g,cam,t,reduced=false){
+ if(!g||g.roomDef?.hero!=='dragon')return;
  const W=g.viewW||1280,H=g.viewH||720;
  ctx.save();
 

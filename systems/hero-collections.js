@@ -98,13 +98,15 @@ export function drawHeroCollection(ctx,g,cam,t){
  const s=g.heroCollection;if(!s)return;
  ctx.save();const w=g.viewW||1600,h=g.viewH||1000;
  ctx.fillStyle=s.def.color;ctx.strokeStyle='#fff3e6';ctx.lineWidth=1.2;
+ const diamonds=[],challenges=[];
  for(const i of s.items){
   if(s.collected.has(i.id))continue;
   const x=i.x-cam.x,y=i.y-cam.y;if(x<-18||y<-18||x>w+18||y>h+18)continue;
   const bob=g.reduceMotion?0:Math.sin(t*.09+i.id*.63)*3;
-  ctx.beginPath();ctx.moveTo(x,y-7+bob);ctx.lineTo(x+6,y+bob);ctx.lineTo(x,y+7+bob);ctx.lineTo(x-6,y+bob);ctx.closePath();ctx.fill();
-  if(i.challenge)ctx.stroke();
+  diamonds.push([x,y+bob]);if(i.challenge)challenges.push([x,y+bob]);
  }
+ ctx.beginPath();for(const [x,y] of diamonds){ctx.moveTo(x,y-7);ctx.lineTo(x+6,y);ctx.lineTo(x,y+7);ctx.lineTo(x-6,y);ctx.closePath();}ctx.fill();
+ if(challenges.length){ctx.beginPath();for(const [x,y] of challenges){ctx.moveTo(x,y-7);ctx.lineTo(x+6,y);ctx.lineTo(x,y+7);ctx.lineTo(x-6,y);ctx.closePath();}ctx.stroke();}
  // Per-character status: one modest line, never a modal on each pickup.
  ctx.fillStyle='rgba(9,21,35,.72)';ctx.fillRect(18,210,250,39);
  ctx.fillStyle=s.def.color;ctx.font='bold 12px sans-serif';ctx.textAlign='left';

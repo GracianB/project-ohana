@@ -340,7 +340,7 @@ export function drawCuernoDawnMirror(ctx,mirror,cam,t=0,reduced=false,restored=f
 // ATMÓSFERA DEL BOSQUE PRISMA: HACES DE LUZ Y AURORAS
 // ─────────────────────────────────────────────────────────────────────────────
 export function drawCuernoAtmosphere(ctx,g,cam,t=0,reduced=false){
- if(!ctx)return;
+ if(!ctx||g?.roomDef?.hero!=='cuerno')return;
  ctx.save();
 
  const vw=g.viewW||1280;
