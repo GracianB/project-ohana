@@ -53,7 +53,7 @@ export const ALL_ROSTER = [
     ],
   },
   {
-    id: "chispin", name: "Chispín", role: "asalto", tag: "Cadena y chispa",
+    id: "chispin", name: "Chispín", role: "asalto", tag: "⚡ Sobrecarga: alterna J·K·L y detona",
     color: "#ffd83a",
     speed: 4.8, jumpPower: 12.2, maxJumps: 2, health: 78, w: 22, h: 22,
     abilities: ["chain", "blink", "storm"],
@@ -64,7 +64,7 @@ export const ALL_ROSTER = [
       { name: "Chispín", color: "#ffd83a", speed: 5.3, jump: 12.9, jumps: 2, hp: 95, w: 26, h: 28 },
       { name: "Voltín", color: "#ffa024", speed: 5.9, jump: 13.6, jumps: 3, hp: 115, w: 28, h: 36 },
       { name: "Trueno Gordo", color: "#ffe45a", speed: 6.5, jump: 14.4, jumps: 3, hp: 140, w: 40, h: 38 },
-      { name: "Chispín Tormenta", color: "#5fd8ff", speed: 7.6, jump: 15.8, jumps: 4, hp: 190, w: 40, h: 48, aura: true },
+      { name: "Chispín Tormenta", color: "#ffe17b", speed: 7.6, jump: 15.8, jumps: 4, hp: 190, w: 40, h: 48, aura: true },
     ],
   },
   {

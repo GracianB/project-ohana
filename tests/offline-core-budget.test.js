@@ -65,7 +65,12 @@ test("dead and lazy modules are not in the offline core", () => {
     "characters/yomi-revolution.js",
     "systems/yomi-chapter-art-v616.js",
     // ohana-836: arte de capítulo Michi fuera; el cuerno sí es núcleo.
-    "worlds/michi-adventure-art.js"
+    "worlds/michi-adventure-art.js",
+    // ohana-837: Sobrecarga/marca/voz y arte de capítulo Chispín, fuera del núcleo.
+    "characters/chispin-revolution.js",
+    "engine/chispa-mark-overlay.js",
+    "systems/chispin-voice.js",
+    "systems/chispin-chapter-art-v608.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }

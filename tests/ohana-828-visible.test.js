@@ -23,7 +23,7 @@ test("828 regresión 826: las claves de la ability-bar coinciden sin _stitchCoun
   const next = game.match(/const nextAbilityBarKey = [^;]+;/)[0];
   assert.doesNotMatch(saved, /_stitchCount/);
   assert.doesNotMatch(next, /_stitchCount/);
-  assert.match(game, /else \{ syncStitchHud\(\); syncMareaHud\(\); syncVigiliaHud\(\); \}/); // ohana-835: Marea+Vigilia espejo, sin rebuild
+  assert.match(game, /else \{ syncStitchHud\(\); syncMareaHud\(\); syncVigiliaHud\(\); syncOverloadHud\(\); \}/); // ohana-837: Marea+Vigilia+Sobrecarga espejo, sin rebuild
 });
 
 // b) Reloj vivo: cineClock = baseT + c.total, 0 con reduce-motion, y llega al actor.
@@ -90,10 +90,10 @@ test("828 g: index habla de doce héroes y la cine de diez sellos", () => {
   assert.equal(buildWorld1Scene("bossDefeat")[1].title, "Diez luces, diez sellos");
 });
 
-// Bump: una sola versión en index y sw (ohana-836 desde la oleada S de Michicornio).
+// Bump: una sola versión en index y sw (ohana-837 desde la oleada S de Chispín).
 test("828 bump: index.html y sw.js comparten versión", () => {
   const html = read("../index.html"), sw = read("../sw.js");
-  assert.match(sw, /const VERSION = "ohana-836"/);
+  assert.match(sw, /const VERSION = "ohana-837"/);
   assert.doesNotMatch(html, /ohana-830/);
-  assert.ok((html.match(/ohana-836/g) || []).length >= 37);
+  assert.ok((html.match(/ohana-837/g) || []).length >= 37);
 });

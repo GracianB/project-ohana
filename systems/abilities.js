@@ -24,6 +24,7 @@ import {updateMichiYomiPlay,drawMichiYomiPlay,michiYomiImpact} from './michi-yom
 import {startStitchoDuet,updateStitchoDuet,drawStitchoDuet} from './stitcho-duet.js';
 import {momentCast,updateMoments,drawMoments} from './stitcho-cuerno-play.js';
 import {nextStitch} from '../characters/stitcho-revolution.js';
+import {nextOverload,applyChispaMark,consumeChispaMark,markStacksAt,overloadDetonationPlan} from '../characters/chispin-revolution.js';
 import {nextVigilia,createVigilia} from '../characters/yomi-revolution.js';
 import {nextPearlField,planBubble,planSharedTide,nacarKitNumbers,PEARL_LIGHT_R,PEARL_WARN_MS,PEARL_LIFE_MS} from '../characters/nacar-revolution.js';
 import { castCuerno, updateCuerno, drawCuerno } from './cuerno-kit.js';
@@ -1300,6 +1301,40 @@ function registerStitch(g,p,slot){
   return r.empowered;
 }
 
+// ohana-837 · Sobrecarga de Chispín: espejo de la Costura. Alternar J/K/L
+// sin repetir carga; a la tercera, potenciada + detonación de los marcados
+// previos (snapshot: conservan 1 stack). Sin save ni coop, como la Costura.
+function readChispaMark(e,t){
+  const until=Number(e._chispaMarkUntil)||0;
+  return {stacks:until>t?(e._chispaMarkStacks==null?1:e._chispaMarkStacks):0,until};
+}
+function writeChispaMark(e,mark,t){
+  if(mark.stacks>(e._chispaMarkStacks|0))e._chispaMarkPulseAt=t;
+  e._chispaMarkStacks=mark.stacks;e._chispaMarkUntil=mark.until;
+  e._chispaMarkMax=Math.max(1,mark.until-t);
+}
+function registerOverload(g,p,slot,evo){
+  const now=(Number(g.t)||0)*(1000/60);
+  const r=nextOverload(p._overload||{},slot,now,evo);
+  p._overload=r;p._overloadCount=r.count;
+  if(r.empowered){
+    const t=Number(g.t)||0;
+    for(const hit of overloadDetonationPlan(g.enemies,t,evo)){
+      hit.enemy._chispaMarkStacks=hit.stacksAfter;hit.enemy._chispaMarkPulseAt=t;
+      hitEnemy(g,hit.enemy,hit.damage,{ky:-3,stun:18,color:"#fff3a0",hitstop:0});
+      g.fx?.emit?.(cx(hit.enemy),cy(hit.enemy),{color:"#ffe14a",count:10,size:3,up:1.4,star:true});
+    }
+    g.fx?.emit?.(cx(p),cy(p),{color:"#ffe14a",count:22,size:4,up:1.6,star:true});
+    g.nums?.add?.(cx(p)-30,p.y-70,r.line,"#ffe14a",true);
+    g.nums?.add?.(cx(p)-30,p.y-44,"⚡⚡⚡ SOBRECARGA ⚡⚡⚡","#ff5ad8",true);
+    if(!g.reduceMotion){g.flash=Math.max(g.flash||0,6);g.flashColor="#fff3a0";}
+    g.hitstop=Math.max(g.hitstop||0,4);g.shake=Math.min(12,(g.shake||0)+5);
+  }else if(r.count>0){
+    g.nums?.add?.(cx(p)-24,p.y-56,"SOBRECARGA "+"⚡".repeat(r.count)+"○".repeat(3-r.count)+(r.count===2?" ¡ALTERNÁ!":""),"#ffe9a0",true);
+  }
+  return r;
+}
+
 // ohana-835 · Vigilia de Yomi: espejo de registerStitch. Solo la rama Yomi
 // de ofuda/sleeve/maw llama aquí (IA comparte ids y nunca registra); el cast
 // ya pasó el gate de forma/cooldown de useAbility. H/U/I/P neutros. El tick
@@ -1550,11 +1585,12 @@ boom(g, cx(p), cy(p), "#8f7bff", 12, { star: true, up: 1.4 });
 },
 
 chain(g, p, evo) {
+const ov=registerOverload(g,p,0,evo);
 const h = hand(p);
 const pts = [{ x: h.x, y: h.y }];
 const hit = new Set();
 const tuning=chispaKit(evo);
-const maxN = tuning.targets;
+const maxN = tuning.targets + (ov.empowered?1:0);
 let from = { x: h.x, y: h.y };
 let dmg = tuning.chain * pw(p);
 for (let i = 0; i < maxN; i++) {
@@ -1562,7 +1598,7 @@ for (let i = 0; i < maxN; i++) {
   if (!e) break;
   hit.add(e);
   pts.push({ x: cx(e), y: cy(e) });
-  if(hitEnemy(g, e, dmg, { kx: Math.sign(cx(e) - from.x) * 4, ky: -2, stun: 22, color: "#d6f5ff" }))e._chispaMarkUntil=(Number(g.t)||0)+150;
+  if(hitEnemy(g, e, dmg, { kx: Math.sign(cx(e) - from.x) * 4, ky: -2, stun: 22, color: "#ffe17b" }))writeChispaMark(e,applyChispaMark(readChispaMark(e,Number(g.t)||0),ov.empowered?"chain-empowered":"chain",Number(g.t)||0),Number(g.t)||0);
   from = { x: cx(e), y: cy(e) };
   dmg *= 0.85;
 }
@@ -1571,9 +1607,10 @@ add({ kind: "chain", pts, life: 30, max: 30 });
 boom(g, h.x, h.y, "#ffe14a", 8, { star: true });
 },
 blink(g, p, evo) {
+const ov=registerOverload(g,p,1,evo);
 const W = g.worldW || 1600;
 const x0 = p.x, y0 = p.y;
-const dist = chispaKit(evo).dash;
+const dist = chispaKit(evo).dash * (ov.empowered?1.35:1);
 let nx = clamp(p.x + p.facing * dist, 30, W - p.w - 30);
 const direction = Math.sign(nx - x0);
 const steps = Math.ceil(Math.abs(nx - x0) / 8);
@@ -1589,16 +1626,18 @@ for (let i = 0; i < 4; i++) {
   const u = i / 4;
   pushRuntime(g.ghosts, { x: x0 + (p.x - x0) * u, y: y0 + (p.y - y0) * u, w: p.w, h: p.h, life: 10 + i * 2, color: "#ffe14a" }, MAX_RUNTIME_GHOSTS);
 }
-add({ kind: "trail", x1: x0 + p.w / 2, y1: y0 + p.h / 2, x2: cx(p), y2: cy(p), life: 42, hit: new Set(), dmg: (22 + evo * 2) * pw(p) });
+if(ov.empowered&&p.cds?.chain!=null)p.cds.chain=Math.max(abilityNow(g),p.cds.chain-0.4*(p.cdDur?.chain||0));
+add({ kind: "trail", x1: x0 + p.w / 2, y1: y0 + p.h / 2, x2: cx(p), y2: cy(p), life: 42, hit: new Set(), dmg: (22 + evo * 2) * pw(p) * (ov.empowered?1.5:1) });
 boom(g, x0 + p.w / 2, y0 + p.h / 2, "#fff3a0", 10, { star: true });
 boom(g, cx(p), cy(p), "#ffe14a", 10, { star: true });
 },
 storm(g, p, evo) {
+const ov=registerOverload(g,p,2,evo);
 // One sanctuary at a time: recasting replaces the previous field.
 for(let i=FX.length-1;i>=0;i--)if(FX[i].kind==='storm')FX.splice(i,1);
 const tuning=chispaKit(evo);
-add({ kind: "storm", x: cx(p), y: p.y - 140, life: 180 + evo * 20, maxLife:180 + evo * 20, next: 12, interval:tuning.interval, count:1+evo, bolts: [], dmg: tuning.storm * pw(p), vx: 0 });
-boom(g, cx(p), p.y - 60, "#9cf", 10);
+add({ kind: "storm", x: cx(p), y: p.y - 140, life: 180 + evo * 20, maxLife:180 + evo * 20, next: 12, interval:Math.max(15,Math.round(tuning.interval*(ov.empowered?0.75:1))), count:1+evo+(ov.empowered?1:0), bolts: [], dmg: tuning.storm * pw(p), vx: 0, keepFirstMark:ov.empowered });
+boom(g, cx(p), p.y - 60, "#ff5ad8", 10);
 },
 
 yarn(g, p, evo) {
@@ -2303,7 +2342,8 @@ for (const e of g.enemies) {
   const ly = f.y1 + (f.y2 - f.y1) * u;
   if (Math.abs(cy(e) - ly) < 30 + e.h / 2) {
     f.hit.add(e);
-    hitEnemy(g, e, f.dmg, { ky: -4, stun: 40, color: "#ffe14a" });
+    if(hitEnemy(g, e, f.dmg, { ky: -4, stun: 40, color: "#ffe14a" }))
+      writeChispaMark(e,applyChispaMark(readChispaMark(e,Number(g.t)||0),"blink-cross",Number(g.t)||0),Number(g.t)||0);
   }
 }
 if (f.age % 3 === 0) {
@@ -2338,8 +2378,13 @@ if (f.next <= 0 && f.life > 8) {
  for(const b of forecasts){
   for(const en of g.enemies||[]){
    if(!canHit(en)||hit.has(en)||Math.abs(cx(en)-b.x)>28+en.w/2||en.y+en.h<b.y1||en.y>b.y2)continue;
-   hit.add(en);const marked=chispaMarked(en,Number(g.t)||0);
-   hitEnemy(g,en,f.dmg*(marked?1.2:1),{ky:-3,color:'#fff18b',hitstop:0});if(marked)en._chispaMarkUntil=0;
+   hit.add(en);
+   const tNow=Number(g.t)||0,mark=readChispaMark(en,tNow);
+   const keep=!!f.keepFirstMark&&!f._markKept&&markStacksAt(mark,tNow)>0;
+   const hitMark=consumeChispaMark(mark,tNow,{keep});
+   if(keep)f._markKept=true;
+   hitEnemy(g,en,f.dmg*hitMark.multiplier,{ky:-3,color:'#fff18b',hitstop:0});
+   writeChispaMark(en,hitMark.mark,tNow);
   }
   f.bolts.push({...b,life:10});
   g.fx?.emit?.(b.x,b.y2,{color:'#fff6a0',count:5,size:3,up:1.6,speed:3,star:true});

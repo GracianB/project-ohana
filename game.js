@@ -134,6 +134,8 @@ import {POWER_LEVELS,extraAbility,powerAbility} from "./systems/evolution-attack
 import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy, registerPearls, tickPearls, drawPearls, hurtVigilia } from "./systems/abilities.js";
 import { nacarHudSlotHtml, pearlHud } from "./characters/nacar-revolution.js";
 import { vigiliaHud } from "./characters/yomi-revolution.js";
+import { overloadHud } from "./characters/chispin-revolution.js";
+import { drawChispaMarkOverlay } from "./engine/chispa-mark-overlay.js";
 import { showSystemMessage, showRoomMessage, showErrorMessage, showObjectiveMessage, showCombatMessage, showBossMessage, showEvolutionMessage, dismissNotifications, setPersistentObjective, clearPersistentObjective, messageManager } from "./systems/notify.js";
 import { ParticleSystem } from "./engine/particles.js";
 import { sfx, heroContactSound, guardianCombatSound, relicMemoryPhrase, relicUkulele, setMuted as setAudioMuted } from "./engine/audio.js";
@@ -3577,6 +3579,8 @@ for (const e of game.enemies) {
   else if(e._drummer)drawGroveGuardianSignals(ctx,e,game.cam);else drawCampaignEnemy(ctx,e,game.cam);
   ctx.restore();
 }
+// ohana-837 · Marca ⚡ en overlay: cubre bespoke/jefes/campaña/gauntlet.
+if(!game.finale)drawChispaMarkOverlay(ctx,game.enemies.filter(e=>visibleForRender(e,game.cam,viewportW,viewportH)),game.cam,t,{reduceMotion:game.reduceMotion||reduceMotion,viewW:viewportW});
 // Lighting belongs to Michi’s chapter only; real enemies and terrain remain unchanged.
 drawMichiReactiveNight(ctx,game,t,viewportW,viewportH,game.reduceMotion||reduceMotion);
 if (!game.finale) {
@@ -3793,7 +3797,7 @@ function renderAbilityBar() {
 const bar = DOM.abilityBar;
 if (!bar || !game.player) return;
 const evo = Number(game.player.evo) || 0;
-const kiloHelp=document.getElementById("kilo-kit-help");if(kiloHelp)kiloHelp.hidden=game.player.id!=="kilo";const stHelp=document.getElementById("stitcho-kit-help");if(stHelp)stHelp.hidden=game.player.id!=="stitcho";
+const kiloHelp=document.getElementById("kilo-kit-help");if(kiloHelp)kiloHelp.hidden=game.player.id!=="kilo";const stHelp=document.getElementById("stitcho-kit-help");if(stHelp)stHelp.hidden=game.player.id!=="stitcho";const chHelp=document.getElementById("chispin-kit-help");if(chHelp)chHelp.hidden=game.player.id!=="chispin";
 const yomiHelp=document.getElementById("yomi-kit-help");if(yomiHelp){yomiHelp.hidden=game.player.id!=="yomi";
 if(game.player.id==="yomi")yomiHelp.innerHTML="<strong>Yomi · VIGILIA:</strong> "+(evo<1?"tu farol alumbra: quien quede ILUMINADO recibe +15 % de tu daño. La Vigilia despierta en la Forma 2.":evo===1?"alterna J y K sin repetir para encender las 3 mechas. Con la Vigilia lista, tu siguiente J o K sale POTENCIADA y el farol se apaga 1,2 s.":"alterna J, K y L sin repetir. Con la Vigilia lista elige: tu siguiente habilidad sale POTENCIADA y el farol se apaga 1,2 s. Lo ILUMINADO recibe +15 % de tu daño; L consume lo iluminado."+(evo>=3?" I no gasta la Vigilia: la luz espera a J, K o L.":"")+(evo>=4?" P tampoco la gasta: tiene su propia carga.":""));}
 const slots = (game.player.abilities || []).map((id, i) => ({ id, need: [0, 1, 2][i] || 0 }));
@@ -3802,7 +3806,8 @@ slots.push({ id: "supreme", need: 0, supreme: true, index:3 });
 const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot stitch-slot" data-stitch="1" role="status" aria-live="polite" style="--abil:#62f3ff" title="Costura de caos: alterna J K L"><span class="skill-icon">✂</span><span class="key">J→K→L</span><span class="name"><span class="stitch-label">COSTURA</span> <b class="stitch-pips">○○○</b></span></div>' : "";
 const mareaHud = game.player.id==="nacar" ? nacarHudSlotHtml(game.player.evo) : "";
 const vigiliaHudSlot = game.player.id==="yomi" ? '<div class="ability-slot vigilia-slot" data-vigilia="1" role="status" aria-live="polite" style="--abil:#ffb84d" title="Vigilia: alterna habilidades sin repetir para encender las 3 mechas"><span class="skill-icon vigilia-glyph">◐</span><span class="key">'+(evo<1?"FORMA 2":evo===1?"J→K":"J→K→L")+'</span><span class="name"><span class="vigilia-label">VIGILIA</span> <b class="vigilia-pips">○○○</b></span><span class="vigilia-hint"></span><span class="vigilia-bar"><i></i></span></div>' : "";
-bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + slots.map((slot) => {
+const overloadHudSlot = game.player.id==="chispin" ? '<div class="ability-slot overload-slot" data-overload="1" role="status" aria-live="polite" style="--abil:#ffe14a" title="Sobrecarga: alterna J K L sin repetir; a la tercera, potenciada y detonan los marcados"><span class="skill-icon">⚡</span><span class="key">J·K·L</span><span class="name"><span class="overload-label">SOBRECARGA</span> <b class="overload-pips">○○○</b> <b class="overload-marked"></b></span><span class="overload-window" aria-hidden="true"><i></i></span></div>' : "";
+bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
   : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id);
@@ -3820,7 +3825,7 @@ slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
 abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
-syncStitchHud();syncMareaHud();syncVigiliaHud();
+syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();
 }
 // La Vigilia se actualiza en su sitio, espejo de Costura/Marea (ohana-835):
 // nunca reconstruye la barra ni entra en abilityBarKey. aria-live solo anuncia
@@ -3874,6 +3879,25 @@ const pips=slot.querySelector(".stitch-pips");
 if(pips)pips.textContent="●".repeat(count)+"○".repeat(3-count);
 slot.classList.toggle("stitch-ready",count>=2);
 slot.setAttribute("aria-label","Costura de caos: "+count+" de 3 puntadas"+(count>=2?". La siguiente habilidad sale potenciada":""));
+}
+// La Sobrecarga se actualiza en su sitio, espejo de Costura/Marea/Vigilia
+// (ohana-837): nunca reconstruye la barra ni entra en abilityBarKey.
+function syncOverloadHud(){
+const slot=DOM.abilityBar?.querySelector(".overload-slot");
+if(!slot||!game.player)return;
+const t=Number(game.t)||0;
+const marked=(game.enemies||[]).filter(e=>e&&e.hp>0&&!e.dying&&Number(e._chispaMarkUntil)>t).length;
+const hud=overloadHud(game.player._overload||{},t*(1000/60),Number(game.player.evo)||0,marked);
+const key=hud.count+"|"+hud.markedCount+"|"+Math.ceil(hud.windowPct*20);
+if(slot.dataset.key===key)return;
+slot.dataset.key=key;
+const pips=slot.querySelector(".overload-pips");if(pips)pips.textContent=hud.pips;
+const mk=slot.querySelector(".overload-marked");
+if(mk)mk.textContent=hud.markedCount?"×"+hud.markedCount+" ⚡":"";
+const bar=slot.querySelector(".overload-window i");
+if(bar)bar.style.width=Math.round(hud.windowPct*100)+"%";
+slot.classList.toggle("overload-ready",hud.ready);
+slot.setAttribute("aria-label",hud.ariaLabel);
 }
 function drawHudAvatar(p) {
 const av = DOM.hudAvatar;
@@ -3976,7 +4000,7 @@ if (game.world1CollectHero) {
   album?.setAttribute("aria-expanded",String(!!game.world1CollectUI?.open));
 }
 const nextAbilityBarKey = p.id + ":" + (Number(p.evo) || 0) + ":" + (p.abilities || []).join(",") + ":" + p.uPartner;
-if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); }
+if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); }
 setText(DOM.hudName, p.name);
 const mk = markAt(p.id, p.evo);
 const mastery = masteryOf(p.id);

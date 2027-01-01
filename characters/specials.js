@@ -28,7 +28,7 @@ export const SPECIAL_KITS = Object.freeze({
     role: "rushdown",
     J: slot("Rayo en cadena", "chain", 3, "#ffe14a", "chain"),
     K: slot("Chispazo", "blink", 3, "#fff3a0", "dash-trail"),
-    L: slot("Tormenta dirigida", "storm", 5, "#9cf", "storm"),
+    L: slot("Tormenta dirigida", "storm", 5, "#ff5ad8", "storm"),
     evo: Object.freeze(["2 blancos", "dash largo", "2 rayos", "4 blancos", "5 rayos"]),
   }),
   cat: Object.freeze({
