@@ -8,6 +8,7 @@ import {gardenInteractionPrompt} from './systems/michi-garden-life.js';
 import {interactMichiSanctuary,sanctuaryInteractionPrompt} from './systems/michi-sanctuary.js';
 import {drawMichiSanctuary,drawMichiSanctuaryBackdrop} from './worlds/michi-sanctuary-art.js';
 import {drawKiloLivingGrove} from './worlds/kilo-living-grove.js';
+import {drawSalaViva,drawSalaVivaForeground,salaHeroFor,salaView} from './worlds/sala-viva.js';
 import {drawKiloA1,drawKiloA1Crystal,interactKiloA1,kiloA1Prompt,updateKiloA1} from './worlds/kilo-a1-garden.js';
 import {skillIcon,mountCompactHud} from './systems/compact-hud.js';
 import {updateMichiPresence} from './systems/michi-presence.js';
@@ -3415,10 +3416,14 @@ ctx.restore();
 }
 // V468: cada sala del Mundo 1 usa el decorado de su héroe y su silueta gigante.
 function drawWorld1Backdrop(world,W,H){
- if(drawNacarSeabed(ctx,game,game.cam,t,W,H))return;
- if(game.roomDef.fusionBoss){drawWorld1BossBackdrop(ctx,game,game.cam,t,W,H);return;}
- if(drawMichiSanctuaryBackdrop(ctx,game,game.cam,t,W,H))return;
  const rd=game.reduceMotion||reduceMotion,h=game.roomDef.hero;
+ // ohana-845 Sala Viva: fondo continuo interactivo por sala (carga bajo
+ // demanda; mientras llega se pinta el fondo anterior de abajo).
+ const salaHero=salaHeroFor(h,game.player?.id),salaV=salaView(game,t,W,H,rd);
+ if(drawNacarSeabed(ctx,game,game.cam,t,W,H)){drawSalaViva(ctx,'nacar',salaV);return;}
+ if(game.roomDef.fusionBoss){drawWorld1BossBackdrop(ctx,game,game.cam,t,W,H);return;}
+ if(drawMichiSanctuaryBackdrop(ctx,game,game.cam,t,W,H)){drawSalaViva(ctx,'cat',salaV);return;}
+ if(salaHero&&drawSalaViva(ctx,salaHero,salaV))return;
  if(h!=="kilo"&&h!=="dragon"&&drawLivingRealm(ctx,game.roomDef.fusionBoss?"final":h,game.cam,W,H,t,{reduceMotion:rd})){drawChapterLandmarks(ctx,game,game.cam,t,W,H);drawRealmSignatures(ctx,h,game.cam,W,H,t,rd);return;}
  if(h==="kilo"&&game.roomDef.kiloExperienceVersion){drawKiloLivingGrove(ctx,game,game.cam,t,W,H);return;}
  if(h==="kilo")drawKiloBayBackdrop(ctx,game.cam,t,W,H,rd);
@@ -3680,6 +3685,7 @@ if (game.won && game.player.id === "cuerno" && !game.player.dead && game._cuerno
   try { drawCuernoVictory(ctx, cp.x + cp.w / 2 - game.cam.x, cp.y + cp.h - game.cam.y, (t - game._cuernoWonT) / 60, (Number(cp.evo) || 0) + 1); } catch (_) {}
 }
 drawGauntletWorld(ctx,game,game.cam,t);
+if(game.roomDef?.world1&&!game.roomDef.fusionBoss){const sh=salaHeroFor(game.roomDef.hero,game.player?.id);if(sh)drawSalaVivaForeground(ctx,sh,salaView(game,t,viewportW,viewportH,game.reduceMotion||reduceMotion));}
 ctx.restore();
 if (game.storyLine && game.bossIntro && !game.finale && !document.querySelector("#notification-container .game-notification")) {
 ctx.save();

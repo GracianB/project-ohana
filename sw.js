@@ -1,4 +1,4 @@
-const VERSION = "ohana-844";
+const VERSION = "ohana-845";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -153,6 +153,19 @@ const PRECACHE = [
   "./caprichos.css",
   "./systems/field-guide.js?v=" + VERSION,
   "./worlds/living-realms.js?v=" + VERSION,
+  "./worlds/sala-viva.js?v=" + VERSION,
+  "./worlds/salas/kilo.js?v=" + VERSION,
+  "./worlds/salas/stitcho.js?v=" + VERSION,
+  "./worlds/salas/chispin.js?v=" + VERSION,
+  "./worlds/salas/cat.js?v=" + VERSION,
+  "./worlds/salas/cuerno.js?v=" + VERSION,
+  "./worlds/salas/dragon.js?v=" + VERSION,
+  "./worlds/salas/dino.js?v=" + VERSION,
+  "./worlds/salas/frita.js?v=" + VERSION,
+  "./worlds/salas/pizza.js?v=" + VERSION,
+  "./worlds/salas/yomi.js?v=" + VERSION,
+  "./worlds/salas/nacar.js?v=" + VERSION,
+  "./worlds/salas/ia.js?v=" + VERSION,
   "./versus.html",
   "./versus.css",
   "./multiplayer/versus-client.js",
@@ -586,6 +599,7 @@ const PRECACHE = [
 // instalación solo descarga el grafo de arranque. Capítulos, sprites y
 // módulos opcionales se cachean bajo demanda en el fetch handler.
 const CORE_JS_EXCLUDED = new Set([
+  "worlds/salas/kilo.js", "worlds/salas/stitcho.js", "worlds/salas/chispin.js", "worlds/salas/cat.js", "worlds/salas/cuerno.js", "worlds/salas/dragon.js", "worlds/salas/dino.js", "worlds/salas/frita.js", "worlds/salas/pizza.js", "worlds/salas/yomi.js", "worlds/salas/nacar.js", "worlds/salas/ia.js", // Salas vivas 845: bajo demanda por capitulo
   "characters/ia-revolution.js", "characters/ia-voice.js", "engine/ia-audio.js", "systems/ia-kit.js", // IA revolucion: bajo demanda (ohana-833)
   "characters/nacar-revolution.js", // Nácar revolución: bajo demanda (ohana-834)
   "characters/yomi-revolution.js", // Yomi Vigilia: bajo demanda (ohana-835)
@@ -838,7 +852,20 @@ const PRECACHE_REVISIONS = {
   "caprichos.css": "7d395b7b53c6b2ca31f553eb5c65d33a4126c916",
   "systems/field-guide.js": "8dffecaa3623f436ebe9a65bca6e325c53677ffe",
   "worlds/living-realms.js": "eea31bae5af939c2e6b87eb1e3eb2c981d238bbe",
-  "versus.html": "9cd56098efe6f9eda1fa40f293799b7c40d145b2",
+  "worlds/sala-viva.js": "8c4eb24b36cecfabca447054ff143fe954842e54",
+  "worlds/salas/kilo.js": "84990f6b79d701ebcef162bd1948fc594ed1a223",
+  "worlds/salas/stitcho.js": "4ece360bd740a96eef5ec09f0a343ccbeaaf4428",
+  "worlds/salas/chispin.js": "0fd69d9bb13eed062a1d0c67f30825f524824e0e",
+  "worlds/salas/cat.js": "efa3888712e5c8b98c0004e8475cf35c8f8e20f5",
+  "worlds/salas/cuerno.js": "bf5a8aa0733f0e8be3f1fed94011d729139805ba",
+  "worlds/salas/dragon.js": "b42786efb193da52d6e216fb7fe309865d3d1573",
+  "worlds/salas/dino.js": "0c8471ae538caecbd62a02ac524fa701f90659df",
+  "worlds/salas/frita.js": "30753254c52c543bbf9c63e19df3f03008869078",
+  "worlds/salas/pizza.js": "d427156ba719e42430ec7c55bc70f0e44256cfdb",
+  "worlds/salas/yomi.js": "fca067f9e3f852041e9905b869d62a4ccd5c6b4d",
+  "worlds/salas/nacar.js": "a7e8b03e14847d44c3c671fecadb8b75a082cce0",
+  "worlds/salas/ia.js": "e4f80d8a04f39e0e8dd9eb671002e8fae876c709",
+  "versus.html": "c34701db85eb19964a744b5b425e37a80480a5dc",
   "versus.css": "1342f8b77b943437a13eba326cb3d0f0dd948991",
   "multiplayer/versus-client.js": "1bc9f1f41d54ed74ca137e0e15f44b2cd41e1509",
   "multiplayer/match-rules-v604.js": "22e0ec2591bf777b323edbd5b854aae0fa10f6e1",
@@ -1003,7 +1030,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "7e7d4b08d6007740a90d2d10223588134439d141",
-  "index.html": "84df5bb7d4fcf9aa0f1c91ccc2388041dc5306c1",
+  "index.html": "e69df4aca57bced855a07484577a9edd840159f6",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -1029,7 +1056,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "5b26182884f81d470e049643f37005ce4ef421b6",
+  "game.js": "574a8a23f9256349ae1b93065212d1cfa239f97d",
   "systems/hero-melee.js": "28c2895c9c6c06fc3d0a7e9145e09f2e9c06329d",
   "systems/hero-specials.js": "4b3b818341b5d70414ff4bebe635b7da46dbfa29",
   "characters/art/redraw.js": "f214564245554d5cc02f06ce8032aaac527aed03",
