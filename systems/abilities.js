@@ -23,7 +23,8 @@ import {updateDinoDragonPlay,drawDinoDragonPlay,dinoDragonCast} from './dino-dra
 import {updateMichiYomiPlay,drawMichiYomiPlay,michiYomiImpact} from './michi-yomi-play.js';
 import {startStitchoDuet,updateStitchoDuet,drawStitchoDuet} from './stitcho-duet.js';
 import {momentCast,updateMoments,drawMoments} from './stitcho-cuerno-play.js';
-import {nextStitch} from '../characters/stitcho-revolution.js';
+import {stitchoLine} from '../characters/stitcho-revolution.js';
+import {STITCH_TUNING,nextStitchV2,makeAnchor,anchorPos,threadSegments,tetherImpulses,echoDamage,sharedKnockback,segmentCrossed,pointInTriangle,yankImpulses,stitchHudModel} from './stitcho-costura.js'; // ohana-843 Costura v2
 import {nextDinoEcho} from '../characters/dino-revolution.js';
 import {nextSal,salEmpowers} from '../characters/frita-revolution.js';
 import {createTempState,nextTemp,tickTemp,kitSnapshot} from '../characters/pizza-oven.js'; // ohana-841
@@ -723,6 +724,7 @@ S.p._kiloRhythm = null;
 S.p._abilMove = null;
 S.p._armorT = 0;
 S.p._stitchoDanceT = 0; S.p._stitchoDanceAge = 0; S.p._stitchoRollBounces = 0;
+S.p._stitchAnchors = []; S.p._stitchPending = null; S.p._stitchCutAt = 0; // ohana-843
 }
 S.p = p;
 S.hover = 0; S.roll = 0; S.rollBounces = 0; S.rollLock = 0; S.stitchoDance = 0; S.stitchoDanceAge = 0; S.cvx = 0; S.charge = 0; S.pull = null; S.gallop = 0; S.gallopFace = 1;
@@ -793,6 +795,7 @@ export function clearAbilityFx() {
 FX.length = 0;
 S.hover = 0; S.roll = 0; S.rollBounces = 0; S.rollLock = 0; S.stitchoDance = 0; S.stitchoDanceAge = 0; S.cvx = 0; S.charge = 0; S.pull = null; S.gallop = 0; S.gallopFace = 1;
 if (S.p) S.p._stitchoRollBounces = 0;
+if (S.p) { S.p._stitchAnchors = []; S.p._stitchPending = null; S.p._stitchCutAt = 0; S.p._stitchPatch = null; } // ohana-843 cambio de sala/muerte
 if (S.p) {
 stopKiloFlight(S.p);S.p._kiloOhanaT=0;
 S.p._stitchoDanceT = 0; S.p._stitchoDanceAge = 0;
@@ -995,16 +998,17 @@ updateMichiYomiPlay(game);
 updateMichiDuet(game,hitEnemy);
 updateFamilyDuet(game,hitEnemy,healPlayer);
 syncState(p);
-if (S.roll > 0) { armor(p, 3); bodyHits(game, p, 48 + (p.evo || 0) * 12, { kx: 12, ky: -6, stun: 28, color: "#5ad1ff", cd: 16 }); }
+if (S.roll > 0) { armor(p, 3); bodyHits(game, p, 48 + (p.evo || 0) * 12, { kx: 12, ky: -6, stun: 28, color: "#5ad1ff", cd: 16, stitchSlot: p.id === "stitcho" ? 1 : undefined }); } // ohana-843 botón K migra al acertar
 updateEvolutionAttacks(game,hitEnemy,healPlayer);
 if (S.stitchoDance > 0 && S.stitchoDanceAge > 0 && S.stitchoDanceAge % 24 === 0) {
 const evo = Math.max(0, Math.min(4, Number(p.evo) || 0));
-const heal = 3 + evo * 2, radius = 82 + evo * 12;
+const heal = 3 + evo * 2, radius = 82 + evo * 12 + (p._stitchPatch ? 24 : 0); // ohana-843 L parche +24 radio
 let danceHits=0;
 for (const e of game.enemies || []) {
   if (!canHit(e) || Math.hypot(cx(e) - cx(p), cy(e) - cy(p)) > radius + Math.max(e.w, e.h) * .35) continue;
   const face = Math.sign(cx(e) - cx(p)) || p.facing || 1;
-  if(hitEnemy(game, e, (8 + evo * 2) * pw(p), { kx: face * 3.5, ky: -2.5, color: "#b7a1ff", parts: 5, shake: 1, hitstop: 0 }))danceHits++;
+  const inPatch = p._stitchPatch && pointInTriangle({x:cx(e),y:cy(e)}, p._stitchPatch); // ohana-843 +4 dentro del parche
+  if(hitEnemy(game, e, ((8 + evo * 2) + (inPatch ? 4 : 0)) * pw(p), { kx: face * 3.5, ky: -2.5, color: "#b7a1ff", parts: 5, shake: 1, hitstop: 0, stitchSlot: 2 }))danceHits++;
 }
 if(danceHits)healPlayer(p,heal);
 game.fx?.emit?.(cx(p), cy(p), { color: S.stitchoDanceAge % 48 ? "#8eeeff" : "#d6a8ff",
@@ -1034,6 +1038,7 @@ for (const e of game.enemies) {
 if ((game.t % 4) === 0) pushRuntime(game.ghosts, { x: p.x, y: p.y, w: p.w, h: p.h, life: 8, color: "#b6ebee" }, MAX_RUNTIME_GHOSTS);
 }
 p._abilMove = S.stitchoDance > 0 ? "stitcho-dance" : S.gallop > 0 ? "gallop" : S.roll > 0 ? "roll" : S.charge > 0 ? (p.id === "dino" ? "dino-roll" : "charge") : S.hover > 0 ? "float" : S.pull ? "swing" : null;
+if (p.id === "stitcho") updateStitchThread(game, p); // ohana-843 hilo jugable tras la IA
 const updateCount = FX.length;
 for (let i = 0; i < updateCount; i++) {
 const f = FX[i];
@@ -1086,6 +1091,7 @@ if (p.id === "cuerno" && game._cuernoEclipsePhase) { // ohana-842 velo Eclipse, 
   const moonK={anticipation:.35,contact:.75,totality:1,exit:.45,afterglow:.1}[game._cuernoEclipsePhase]||0;
   ctx.arc((ctx.canvas?.width||1280)-90+26*(1-moonK),74,24,0,Math.PI*2);ctx.fill();ctx.restore();
 }
+if (p.id === "stitcho") drawStitchThread(ctx, game, cam, t); // ohana-843 hilo bajo efectos, sobre terreno
 for (const f of FX) {
 const d = DRW[f.kind];
 if (!d) continue;
@@ -1299,6 +1305,7 @@ if(!d){showBlockedHit(g,e);return false;}
 if(!o.noCharge)chargeFinisher(g,Math.max(0,before-e.hp));
 g.onAbilityHit?.(e,d,o);
 e.flash = Math.max(e.flash || 0, 14);
+stitchOnHit(g,e,d,o); // ohana-843 migración de botón + eco (no recursivo)
 
 if (e.boss) {
 if (o.kx) e.vx = (e.vx || 0) + clamp(o.kx, -8, 8) * 0.08;
@@ -1341,7 +1348,7 @@ if (!canHit(e) || !aabb(box, e)) continue;
 if ((e._abHitT || 0) > g.t) continue;
 e._abHitT = g.t + (o.cd || 20);
 const dir = Math.sign(cx(e) - cx(p)) || p.facing;
-hitEnemy(g, e, base * pw(p), { kx: dir * o.kx, ky: o.ky, stun: o.stun, color: o.color, shake: o.shake ?? 4 });
+hitEnemy(g, e, base * pw(p), { kx: dir * o.kx, ky: o.ky, stun: o.stun, color: o.color, shake: o.shake ?? 4, stitchSlot: o.stitchSlot }); // ohana-843
 }
 }
 
@@ -1405,24 +1412,173 @@ ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1, width * 0.4); ctx.stroke()
 }
 
 
-// ohana-824 REVOLUTION · Costura de caos: alternar J/K/L cose puntadas;
-// a la tercera la habilidad sale potenciada. Sinergia legible, balance suave.
+// ohana-843 · Costura de caos v2 (Stitcho oleada S): potenciar exige los 3
+// slots DISTINTOS en cualquier orden (J-K-J ya no potencia: es nudo, no suma,
+// no deshace y no refresca la ventana de 5 s); tras potenciar, aguja caliente
+// 3 s sin coser. Cada puntada deja un botón ✂ en el mundo que migra al primer
+// enemigo acertado en ≤90 ticks y el hilo entre botones se juega: tirantez,
+// eco de daño, trampa por cruce, trampolín y tirón con choque al potenciar.
+// Estado transitorio en p (_stitch/_stitchAnchors/_stitchPending): sin save,
+// sin hitboxes; el hilo solo afecta a enemigos IA, nunca al otro jugador.
+function stitchAnchors(p){ p._stitchAnchors ??= []; return p._stitchAnchors; }
+function stitchTutorialFlag(p,key){ p._stitchTutorial ??= {}; p._stitchTutorial[key]=true; }
 function registerStitch(g,p,slot){
-  const now=(Number(g.t)||0)*16.7; // reloj de simulación determinista
-  const r=nextStitch(p._stitch||{},slot,now);
-  p._stitch=r; p._stitchCount=r.count;
-  if(r.empowered){
+  const now=(Number(g.t)||0)*16.7, tick=Number(g.t)||0;
+  const evo=clamp(Number(p.evo)||0,0,4);
+  const unlocked=[0,1,2].filter(x=>evo>=x); // POWER_LEVELS J0 K1 L2
+  const r=nextStitchV2(p._stitch||{},slot,now,unlocked);
+  p._stitch=r; p._stitchCount=r.empowered?3:r.count;
+  const anchors=stitchAnchors(p);
+  const falta=stitchHudModel(r,evo,now).missing.join(" o ");
+  if(r.event==="sew"||r.event==="expired-sew"||r.empowered){
+    if(r.event==="expired-sew"){ anchors.length=0; p._stitchPatch=null; }
+    if(!anchors.some(a=>a.slot===slot)&&anchors.length<3)
+      anchors.push(makeAnchor(slot,cx(p),cy(p),null,tick));
+    p._stitchPending={slot,until:tick+STITCH_TUNING.anchorMigrateTicks};
+    stitchTutorialFlag(p,"anchored");
+  }
+  if(r.event==="undo"){
+    const i=anchors.findIndex(a=>a.slot===slot); if(i>=0)anchors.splice(i,1);
+    if(p._stitchPending?.slot===slot)p._stitchPending=null;
+    g.nums?.add?.(cx(p)-24,p.y-56,"PUNTADA DESHECHA"+(falta?" · falta "+falta:""),"#9ee6ff",true);
+  }else if(r.event==="knot"){
+    p._stitchKnotAt=tick;
+    try{globalThis.navigator?.vibrate?.(30);}catch(_){}
+    g.nums?.add?.(cx(p)-24,p.y-56,"¡NUDO! falta "+falta,"#ffb0a0",true); // sin banner
+  }else if(r.event==="lockout"){
+    g.nums?.add?.(cx(p)-24,p.y-56,"AGUJA CALIENTE…","#ff8ce8",true);
+  }else if(r.event==="locked"){
+    g.nums?.add?.(cx(p)-24,p.y-56,"ESA PUNTADA LLEGA CON LA FORMA "+(slot+1),"#9ee6ff",true);
+  }else if(r.empowered){
+    stitchTutorialFlag(p,"empowered");
+    // Tirón: los cosidos vuelan al centroide; choque 14 + stun 24 (una vez).
+    const {impulses,collisions,centroid}=yankImpulses(anchors);
+    for(const im of impulses){ im.enemy.vx=im.vx; im.enemy.vy=Math.min(Number(im.enemy.vy)||0,im.vy); }
+    const crashed=new Set();
+    for(const pair of collisions)for(const e of pair){
+      if(crashed.has(e)||e.boss)continue; crashed.add(e);
+      hitEnemy(g,e,STITCH_TUNING.collideDmg,{kx:Math.sign((centroid?.x??cx(p))-cx(e)||1)*4,ky:-3,
+        stun:STITCH_TUNING.collideStun,color:"#ff8ce8",hitstop:0,echo:true});
+    }
+    if(anchors.length===3)p._stitchPatch=anchors.map(a=>anchorPos(a));
+    p._stitchCutAt=tick+12; // botones cortados tras 12 ticks
     armor(p,18);
     g.fx?.emit?.(cx(p),cy(p),{color:"#62f3ff",count:22,size:4,up:1.6,star:true});
     g.fx?.emit?.(cx(p),cy(p),{color:"#ff8ce8",count:14,size:3,up:1.2,star:true});
-    g.nums?.add?.(cx(p)-30,p.y-70,r.line,"#62f3ff",true);
+    g.nums?.add?.(cx(p)-30,p.y-70,stitchoLine("stitch",now),"#62f3ff",true);
     g.nums?.add?.(cx(p)-30,p.y-44,"✂✂✂ POTENCIADA ✂✂✂","#ff8ce8",true);
     g.flash=Math.max(g.flash||0,6); g.flashColor="#62f3ff"; g.hitstop=Math.max(g.hitstop||0,5);
     g.shake=Math.min(14,(g.shake||0)+7);
-  } else if(r.count>0){
-    g.nums?.add?.(cx(p)-24,p.y-56,"COSTURA "+"✂".repeat(r.count)+"○".repeat(3-r.count)+(r.count===2?" ¡ALTERNÁ!":""),"#9ee6ff",true);
+  }else if(r.count>0){
+    g.nums?.add?.(cx(p)-24,p.y-56,"COSTURA "+r.sequence.map(x=>STITCH_TUNING.shapes[x]+STITCH_TUNING.letters[x]).join(" ")+" · falta "+falta,"#9ee6ff",true);
   }
   return r.empowered;
+}
+// Migración + eco tras daño confirmado. o.stitchSlot etiqueta el golpe que
+// puede mover el botón (bolts J vía game.js, bodyHits K, pulso L).
+export function stitchHit(g,e,dmg,o={}){
+  const p=g?.player; if(!p||p.id!=="stitcho"||!e)return;
+  const tick=Number(g.t)||0, anchors=stitchAnchors(p);
+  const wasSewn=anchors.some(a=>a.enemy===e);
+  const pend=p._stitchPending;
+  if(o.stitchSlot!=null&&pend&&pend.slot===o.stitchSlot&&tick<=pend.until&&!wasSewn){
+    const a=anchors.find(x=>x.slot===o.stitchSlot);
+    if(a&&!a.enemy){ a.enemy=e; a.migrated=true; p._stitchPending=null;
+      stitchTutorialFlag(p,"tethered");
+      g.nums?.add?.(cx(e),e.y-24,"✂ ¡COSIDO! "+STITCH_TUNING.letters[a.slot],STITCH_TUNING.colors[a.slot],true);
+      g.fx?.emit?.(cx(e),cy(e),{color:STITCH_TUNING.colors[a.slot],count:8,size:3,up:1.2,star:true});
+    }
+  }
+  if(o.echo||!wasSewn)return; // eco nunca recursivo ni en el golpe que cose
+  if(tick-(Number(e._stitchEchoAt)||-999)<STITCH_TUNING.echoCdTicks)return;
+  const echo=echoDamage(dmg,false); if(!echo)return;
+  const others=anchors.filter(a=>a.enemy&&a.enemy!==e&&canHit(a.enemy));
+  if(!others.length)return;
+  e._stitchEchoAt=tick;
+  for(const a of others)hitEnemy(g,a.enemy,echo,{kx:sharedKnockback(o.kx),ky:-1.5,
+    color:"#ff8ce8",parts:4,hitstop:0,echo:true,noCharge:true});
+}
+function stitchOnHit(g,e,d,o){ stitchHit(g,e,d,o); }
+function updateStitchThread(g,p){
+  const tick=Number(g.t)||0, now=tick*16.7, anchors=stitchAnchors(p);
+  if(g._stitchoDuet)return; // dúo activo: ventana e hilo congelados
+  if(p._stitchCutAt&&tick>=p._stitchCutAt){ anchors.length=0; p._stitchPending=null; p._stitchCutAt=0; p._stitchCount=0; }
+  if(p._stitchPending&&tick>p._stitchPending.until)p._stitchPending=null;
+  const seq=p._stitch?.sequence||[];
+  if(seq.length&&now-(Number(p._stitch.at)||0)>STITCH_TUNING.windowMs){
+    anchors.length=0; p._stitchPending=null; p._stitch={...p._stitch,sequence:[],count:0};
+    p._stitchCount=0; g.nums?.add?.(cx(p),p.y-48,"la costura se deshila…","#8fb8c8",false);
+  }
+  if(!anchors.length)return;
+  for(const a of anchors)if(a.enemy&&(a.enemy.hp<=0||a.enemy.dying)){
+    a.x=cx(a.enemy); a.y=cy(a.enemy); a.enemy=null; a.fallen=true; // botón cae donde estaba
+  }
+  // Tirantez: desplazamiento acotado tras la IA (no reescribe vx: la IA que
+  // lo haga no lo anula). Boss = masa infinita, tira del otro.
+  for(const im of tetherImpulses(anchors)){
+    im.enemy.x+=clamp(im.vx,-STITCH_TUNING.tetherCap,STITCH_TUNING.tetherCap);
+    im.enemy.y+=clamp(im.vy,-STITCH_TUNING.tetherCap,STITCH_TUNING.tetherCap);
+  }
+  const segs=threadSegments(anchors).filter(sg=>
+    tick-Math.min(...anchors.filter(a=>a.slot===sg.a.slot||a.slot===sg.b.slot).map(a=>a.bornTick))>=STITCH_TUNING.tripwireArmTicks);
+  const sewn=new Set(anchors.map(a=>a.enemy).filter(Boolean));
+  for(const e of g.enemies||[]){
+    const prev={x:Number(e._stitchPrevX),y:Number(e._stitchPrevY)};
+    const pos={x:cx(e),y:cy(e)};
+    if(Number(e._stitchSnareUntil)>tick&&!e.boss)e.vx=(Number(e.vx)||0)*STITCH_TUNING.snareSlow;
+    if(canHit(e)&&!sewn.has(e)&&Number.isFinite(prev.x)){
+      for(const sg of segs){
+        const key=sg.a.slot+"-"+sg.b.slot+"-"+anchors.map(a=>a.bornTick).join(".");
+        e._stitchTrip??={};
+        if(e._stitchTrip[key]||!segmentCrossed(prev,pos,sg))continue;
+        e._stitchTrip[key]=1; stitchTutorialFlag(p,"tripwire");
+        e._stitchSnareUntil=tick+STITCH_TUNING.snareTicks;
+        hitEnemy(g,e,STITCH_TUNING.tripwireDmg,{kx:Math.sign(pos.x-prev.x||1)*3,ky:-2,
+          stun:18,color:"#ff8ce8",hitstop:0,echo:true});
+        g.nums?.add?.(pos.x,e.y-24,"✂ ¡TRAMPA DE HILO!","#ff8ce8",true);
+        break;
+      }
+    }
+    e._stitchPrevX=pos.x; e._stitchPrevY=pos.y;
+  }
+  // Trampolín: cruzar el hilo cayendo rebota (cd 60 ticks).
+  const pPrev={x:Number(p._stitchPrevX),y:Number(p._stitchPrevY)}, pPos={x:cx(p),y:cy(p)};
+  if(Number.isFinite(pPrev.x)&&(Number(p.vy)||0)>0&&tick-(Number(p._stitchBounceAt)||-999)>=STITCH_TUNING.bounceCdTicks
+     &&segs.some(sg=>segmentCrossed(pPrev,pPos,sg))){
+    p.vy=STITCH_TUNING.bounceVy; p.grounded=false; p._stitchBounceAt=tick;
+    g.nums?.add?.(pPos.x,p.y-30,"✂ ¡TRAMPOLÍN!","#62f3ff",true);
+    g.fx?.emit?.(pPos.x,pPos.y,{color:"#62f3ff",count:10,size:3,up:1.4,star:true});
+  }
+  p._stitchPrevX=pPos.x; p._stitchPrevY=pPos.y;
+}
+function drawStitchThread(ctx,g,cam,t){
+  const p=g.player, anchors=stitchAnchors(p); if(!anchors.length)return;
+  const reduced=!!g.reduceMotion, tick=Number(g.t)||0;
+  const knotAge=tick-(Number(p._stitchKnotAt)||-999);
+  const shake=!reduced&&knotAge<18?Math.sin(tick*1.7)*(3-knotAge/6):0;
+  const pts=anchors.map(a=>{const q=anchorPos(a);return{x:q.x-cam.x+shake,y:q.y-cam.y,slot:a.slot,enemy:a.enemy};});
+  ctx.save(); ctx.lineCap="round";
+  if(pts.length===3){ ctx.globalAlpha=.10; ctx.fillStyle="#ff8ce8"; ctx.beginPath();
+    pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; }
+  for(const sg of threadSegments(anchors)){
+    const a={x:sg.a.x-cam.x+shake,y:sg.a.y-cam.y}, b={x:sg.b.x-cam.x+shake,y:sg.b.y-cam.y};
+    ctx.strokeStyle=sg.closing?"#ff8ce8":"#e8fbff"; ctx.lineWidth=sg.closing?2:2.6;
+    ctx.setLineDash(sg.closing?[7,6]:[]); ctx.beginPath(); ctx.moveTo(a.x,a.y);
+    if(reduced)ctx.lineTo(b.x,b.y); // reduceMotion: hilo recto, sin comba
+    else ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+Math.min(36,Math.hypot(b.x-a.x,b.y-a.y)*.12),b.x,b.y);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for(const q of pts){
+    const color=STITCH_TUNING.colors[q.slot];
+    ctx.fillStyle="#14202e"; ctx.strokeStyle=color; ctx.lineWidth=2.4;
+    ctx.beginPath(); ctx.arc(q.x,q.y,q.enemy?13:11,0,TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=color; ctx.font="bold 11px system-ui,sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(STITCH_TUNING.shapes[q.slot]+STITCH_TUNING.letters[q.slot],q.x,q.y+0.5);
+    ctx.font="10px system-ui,sans-serif"; ctx.fillText("✂",q.x+11,q.y-11);
+  }
+  ctx.restore();
 }
 
 // ohana-839 · Eco de Huella (Dino): alternar ↓ pisotón / J / H — las tres
@@ -1779,7 +1935,7 @@ boom(g, cx(p), cy(p), "#ffd36a", god ? 14 : 10, { star: true, up: 2 });
 
 plasma(g, p, evo) {
 const stitch=registerStitch(g,p,0);
-add({ kind: "burst", n: (evo >= 3 ? 4 : 3) + (stitch ? 3 : 0), i: 0, gap: stitch ? 3 : 5, next: 0, stitch });
+add({ kind: "burst", n: STITCH_TUNING.plasmaBolts(evo, stitch), i: 0, gap: stitch ? 3 : 5, next: 0, stitch }); // ohana-843 J+ 5-6x16, no 6-7
 momentCast(g, p, 0, evo); g.shake = Math.min(18, (g.shake || 0) + 2);
 },
 rollo(g, p, evo) {
@@ -2572,7 +2728,7 @@ const h = hand(p);
 const k = f.i - (f.n - 1) / 2;
 pushRuntime(g.projectiles, {
   x: h.x - 9, y: h.y - 5 + k * 3, vx: 14 * p.facing, vy: k * 0.35,
-  w: f.stitch ? 34 : 20, h: f.stitch ? 18 : 10, life: 42, dmg: f.stitch ? 16 : 9, color: f.stitch ? "#ff8ce8" : f.i % 2 ? "#9ef0ff" : "#5ad1ff", shape: "bolt", owner: "player", trail: true,
+  w: f.stitch ? 34 : 20, h: f.stitch ? 18 : 10, life: 42, dmg: STITCH_TUNING.plasmaDmg(f.stitch), color: f.stitch ? "#ff8ce8" : f.i % 2 ? "#9ef0ff" : "#5ad1ff", shape: "bolt", owner: "player", trail: true, stitchSlot: 0, // ohana-843
 }, MAX_RUNTIME_PROJECTILES);
 g.fx.emit(h.x, h.y, { color: "#9ef0ff", count: 4, size: 2.5, angle: p.facing > 0 ? 0 : Math.PI, spread: 0.8, speed: 3, star: true });
 p.vx -= p.facing * 0.8;

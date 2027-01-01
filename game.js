@@ -142,6 +142,8 @@ import { showSystemMessage, showRoomMessage, showErrorMessage, showObjectiveMess
 import { ParticleSystem } from "./engine/particles.js";
 import { sfx, heroContactSound, guardianCombatSound, relicMemoryPhrase, relicUkulele, setMuted as setAudioMuted, cuernoMotif } from "./engine/audio.js";
 import { cuernoMoment } from "./engine/cuerno-audio.js"; // ohana-842 voz
+import { stitchHit } from "./systems/abilities.js"; // ohana-843 migración botón J
+import { stitchHudModel } from "./systems/stitcho-costura.js"; // ohana-843 pips falta X
 import { setMusicOverride, playMusic, themeForRoom, duckMusic, currentMusic, musicVolume, setMusicVolume } from "./engine/music.js";
 import { ROOMS as WORLD2_ROOMS, ROOM_W, ROOM_H, drawSigns, MAP_LAYOUT } from "./systems/map.js";
 import { WORLD1_ROOMS, WORLD1_ORDER, world1SealsComplete, isWorld1Room, world2Locked, WORLD2_LOCK_TEXT } from "./systems/world1-rooms.js";
@@ -3279,6 +3281,7 @@ if (pr.owner === "player") {
       dmg = Math.round(dmg);
       const before=e.hp;damageEnemy(e,dmg);dmg=Math.max(0,before-e.hp);
       if(!dmg){showBlockedHit(game,e);pr.life=0;continue;}
+      if(pr.stitchSlot!=null)stitchHit(game,e,dmg,{stitchSlot:pr.stitchSlot,kx:Math.sign(pr.vx)*5.5}); // ohana-843 botón J migra / eco
       registerBossPunish(e);
       void onlineCoop.signal(game,"hit",{targetSyncId:e._coopSyncId,targetVisit:e._coopVisit,targetId:e.id,
         kind:e.kind,x:e.x,y:e.y,damage:dmg,characterId:game.player.id});
@@ -3833,7 +3836,7 @@ if(game.player.id==="yomi")yomiHelp.innerHTML="<strong>Yomi · VIGILIA:</strong>
 const slots = (game.player.abilities || []).map((id, i) => ({ id, need: [0, 1, 2][i] || 0 }));
 slots.push(...[4,5].map(index=>({id:extraAbility(game.player.id,index).id,need:POWER_LEVELS[index],index})));
 slots.push({ id: "supreme", need: 0, supreme: true, index:3 });
-const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot stitch-slot" data-stitch="1" role="status" aria-live="polite" style="--abil:#62f3ff" title="Costura de caos: alterna J K L"><span class="skill-icon">✂</span><span class="key">J→K→L</span><span class="name"><span class="stitch-label">COSTURA</span> <b class="stitch-pips">○○○</b></span></div>' : "";
+const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot stitch-slot" data-stitch="1" role="status" aria-live="polite" style="--abil:#62f3ff" title="Costura de caos: cose J, K y L distintos en 5 s; el botón ✂ se pega al enemigo que aciertes y el hilo los ata"><span class="skill-icon">✂</span><span class="key">J·K·L</span><span class="name"><span class="stitch-label">COSTURA</span> <b class="stitch-pips"><i data-slot="0">●J</i><i data-slot="1">▲K</i><i data-slot="2">■L</i></b> <b class="stitch-missing"></b></span><span class="stitch-window" aria-hidden="true"><i></i></span></div>' : ""; // ohana-843 pips forma+letra
 const mareaHud = game.player.id==="nacar" ? nacarHudSlotHtml(game.player.evo) : "";
 const vigiliaHudSlot = game.player.id==="yomi" ? '<div class="ability-slot vigilia-slot" data-vigilia="1" role="status" aria-live="polite" style="--abil:#ffb84d" title="Vigilia: alterna habilidades sin repetir para encender las 3 mechas"><span class="skill-icon vigilia-glyph">◐</span><span class="key">'+(evo<1?"FORMA 2":evo===1?"J→K":"J→K→L")+'</span><span class="name"><span class="vigilia-label">VIGILIA</span> <b class="vigilia-pips">○○○</b></span><span class="vigilia-hint"></span><span class="vigilia-bar"><i></i></span></div>' : "";
 const dragonHudSlot = game.player.id==="dragon" ? '<div class="ability-slot dragon-slot" data-dragon-link="1" role="status" aria-live="polite" style="--abil:#ff8a3a" title="Enlace: J y después '+(evo<1?"H":"K")+' en 3 s"><span class="skill-icon">♨</span><span class="key dragon-key">J→'+(evo<1?"H":"K")+'</span><span class="name"><span class="dragon-label">'+(evo<1?"CHISPA":"ALIENTO")+'</span> <b class="dragon-pip">○</b></span><span class="dragon-window" aria-hidden="true"><i></i></span></div>' : "";
@@ -3904,16 +3907,27 @@ slot.setAttribute("aria-label",hud.ariaLabel);
 // La Costura se actualiza en su sitio: nunca reconstruye la barra (ohana-826).
 // Antes la clave de render llevaba _stitchCount y la de updateHUD no, así que
 // nunca coincidían y bar.innerHTML se reescribía en cada updateHUD.
-function syncStitchHud(){
+function syncStitchHud(){ // ohana-843 pips ●J/▲K/■L + «falta X», en sitio, sin rebuild
 const slot=DOM.abilityBar?.querySelector(".stitch-slot");
 if(!slot||!game.player)return;
-const count=Math.max(0,Math.min(3,Number(game.player._stitchCount)||0));
-if(slot.dataset.count===String(count))return;
-slot.dataset.count=String(count);
-const pips=slot.querySelector(".stitch-pips");
-if(pips)pips.textContent="●".repeat(count)+"○".repeat(3-count);
-slot.classList.toggle("stitch-ready",count>=2);
-slot.setAttribute("aria-label","Costura de caos: "+count+" de 3 puntadas"+(count>=2?". La siguiente habilidad sale potenciada":""));
+const now=(Number(game.t)||0)*16.7,evo=Number(game.player.evo)||0;
+const hud=stitchHudModel(game.player._stitch||{},evo,now);
+const key=(game.player._stitch?.sequence||[]).join("")+"|"+Math.ceil(hud.remaining*10)+"|"+Math.ceil(hud.lockout/500)+"|"+evo;
+if(slot.dataset.key===key)return;
+slot.dataset.key=key;
+for(const pip of hud.pips){
+  const el=slot.querySelector('.stitch-pips [data-slot="'+pip.slot+'"]');
+  if(el){el.className="stitch-pip-"+pip.state;el.textContent=(pip.state==="locked"?"🔒":pip.shape)+pip.letter;}
+}
+const miss=slot.querySelector(".stitch-missing");
+if(miss)miss.textContent=hud.lockout>0?"aguja caliente":hud.ready?"falta "+hud.missing[0]+" ✂":hud.missing.length&&hud.pips.some(x=>x.state==="sewn")?"falta "+hud.missing.join(" o "):"";
+const fill=slot.querySelector(".stitch-window i");
+if(fill)fill.style.width=Math.round((hud.lockout>0?hud.lockout/3000:hud.remaining)*100)+"%";
+slot.classList.toggle("stitch-ready",hud.ready);
+slot.classList.toggle("stitch-lockout",hud.lockout>0);
+const phase=hud.lockout>0?"lockout":hud.ready?"ready":"sew";
+if(slot.dataset.phase!==phase){slot.dataset.phase=phase; // aria-live solo ready/empower
+  slot.setAttribute("aria-label",hud.lockout>0?"Costura potenciada. Aguja caliente: espera para volver a coser":hud.label);}
 }
 // La Sobrecarga se actualiza en su sitio, espejo de Costura/Marea/Vigilia
 // (ohana-837): nunca reconstruye la barra ni entra en abilityBarKey.

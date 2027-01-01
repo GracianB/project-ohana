@@ -88,7 +88,11 @@ test("dead and lazy modules are not in the offline core", () => {
     "engine/cuerno-audio.js",
     "systems/cuerno-compas.js",
     "characters/cuerno-gallop.js",
-    "systems/cuerno-chapter-art-v610.js"
+    "systems/cuerno-chapter-art-v610.js",
+    // ohana-843: Costura v2 de Stitcho y arte de su capítulo fuera del
+    // núcleo (margen inicial 4.680 B), precache completo en ambos.
+    "systems/stitcho-costura.js",
+    "systems/stitcho-chapter-art-v607.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }
