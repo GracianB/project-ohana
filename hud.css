@@ -383,3 +383,18 @@ body.compact-play.playing .ability-slot.marea-slot .name{display:block;position:
 body.compact-play.playing .ability-slot.marea-slot .marea-label{display:none}
 body.compact-play.playing .ability-slot.marea-slot .marea-pips{font-size:11px}
 body.compact-play.playing .ability-slot.marea-slot .skill-icon{width:22px;height:22px}
+
+/* ohana-835 · Vigilia permanente, espejo de Costura/Marea */
+.ability-slot.vigilia-slot{min-width:118px}
+.ability-slot .vigilia-pips{color:#ffb84d;letter-spacing:.18em;font-size:15px}
+.ability-slot.vigilia-ready{border-color:#ffb84d;box-shadow:0 0 0 1px #ffb84d88,0 12px 28px rgba(0,0,0,.28)}
+.ability-slot.vigilia-ready .vigilia-pips{text-shadow:0 0 8px #ffb84d}
+.ability-slot.vigilia-off{opacity:.55}
+.ability-slot .vigilia-hint{display:block;font-size:9px;letter-spacing:.08em;color:#ffe6b5;white-space:nowrap}
+.ability-slot .vigilia-bar{display:block;height:3px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
+.ability-slot .vigilia-bar i{display:block;height:100%;width:0;background:#ffb84d}
+body.compact-play.playing .ability-slot.vigilia-slot .name{display:block;position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:none;border:0;padding:0;white-space:nowrap}
+body.compact-play.playing .ability-slot.vigilia-slot .vigilia-label{display:none}
+body.compact-play.playing .ability-slot.vigilia-slot .vigilia-pips{font-size:11px}
+body.compact-play.playing .ability-slot.vigilia-slot .vigilia-hint{display:none}
+body.compact-play.playing .ability-slot.vigilia-slot .skill-icon{width:22px;height:22px}

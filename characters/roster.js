@@ -144,7 +144,7 @@ export const ALL_ROSTER = [
   },
   {
     id: "yomi", name: "Yomi", role: "guardiana", tag: "Faroles · ofudas · guardiana de la familia",
-    color: "#4ff0c8",
+    color: "#ffb84d",
     speed: 4.4, jumpPower: 12.0, maxJumps: 2, health: 84, w: 26, h: 36,
     // Internal ids kept for saves, net and duets. Yomi casts lantern ofuda/bell/judgement; IA keeps ping/scan/synthesis.
     abilities: ["ofuda", "sleeve", "maw"],
@@ -152,7 +152,7 @@ export const ALL_ROSTER = [
     evoNames: ["Yomi · Lumbre", "Yomi", "Yomi · Guardiana", "Yomi · Custodia Lunar", "Yomi · Farol del Hogar"],
     forms: [
       { name: "Yomi · Lumbre", color: "#9ff7e0", speed: 4.4, jump: 12.0, jumps: 2, hp: 84, w: 26, h: 36 },
-      { name: "Yomi", color: "#4ff0c8", speed: 4.8, jump: 12.6, jumps: 2, hp: 104, w: 28, h: 40 },
+      { name: "Yomi", color: "#ffb84d", speed: 4.8, jump: 12.6, jumps: 2, hp: 104, w: 28, h: 40 },
       { name: "Yomi · Guardiana", color: "#35d9c0", speed: 5.3, jump: 13.2, jumps: 2, hp: 126, w: 30, h: 42 },
       { name: "Yomi · Custodia Lunar", color: "#8f9bff", speed: 5.8, jump: 13.8, jumps: 3, hp: 150, w: 32, h: 44 },
       { name: "Yomi · Farol del Hogar", color: "#ffd56b", speed: 6.6, jump: 14.8, jumps: 3, hp: 196, w: 36, h: 48, aura: true },

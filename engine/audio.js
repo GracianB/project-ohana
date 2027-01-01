@@ -211,6 +211,14 @@ const BANK = {
   ofuda: () => tone(880, 440, 0.08, 0.05, "square"),
   sleeve: () => tone(220, 90, 0.16, 0.06, "sawtooth"),
   maw: () => noise(0.18, 0.08, 0, { type: "lowpass", f0: 400 }),
+  // Yomi Vigilia (ohana-835): campana con parciales ×2,76/×5,4, vol ≤0,09.
+  // Motivo Do5–Mi5–Sol5 = N(16)/N(19)/N(24); escalera audible por mecha.
+  lanternMecha1: () => { tone(N(16), 0, .35, .05, "sine"); tone(N(16) * 2.76, 0, .18, .015, "sine"); tone(N(16) * 5.4, 0, .08, .006, "sine"); },
+  lanternMecha2: () => { tone(N(19), 0, .35, .05, "sine"); tone(N(19) * 2.76, 0, .18, .015, "sine"); tone(N(19) * 5.4, 0, .08, .006, "sine"); },
+  vigiliaReady: () => { arp([N(16), N(19), N(24)], .07, .5, .06, "sine"); tone(N(24) * 2.76, 0, .3, .02, "sine", .14); tone(N(24) * 5.4, 0, .12, .008, "sine", .14); noise(.4, .02, .1, { type: "highpass", f0: 6000 }); },
+  vigiliaSpend: () => { tone(180, 60, .25, .09, "triangle"); tone(N(24), 0, .6, .055, "sine"); tone(N(24) * 2.76, 0, .3, .018, "sine"); tone(N(12), 0, .7, .04, "sine", .03); noise(.15, .04, 0, { f0: 3000, f1: 1200 }); },
+  lanternOut: () => { noise(.25, .04, 0, { f0: 2400, f1: 500, q: 1.4 }); tone(N(19), N(12), .3, .04, "sine"); },
+  lanternLight: () => { noise(.18, .05, 0, { f0: 900, f1: 2600, q: .8 }); tone(N(12), N(19), .22, .05, "triangle"); tone(N(24), 0, .5, .03, "sine", .12); tone(N(24) * 2.76, 0, .2, .01, "sine", .12); },
   // Nácar (ohana-834): motivo Mi–Sol–Si en todo el kit (Mi4=N(-5), Sol4=N(-2),
   // Si4=N(2)); el mismo del tema w1-nacar. tide_guest/nacar_ascend/nacar_finale
   // ya existen abajo (831): no duplicar claves.

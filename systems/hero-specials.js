@@ -69,40 +69,53 @@ export function applySpecialEvolution(game, p, index, evo) {
   void kit;
 }
 
-export function yomiLanternCast(kind, g, p, evo, helpers) {
+// ohana-835 · Vigilia: `vig` = resultado de registerVigilia (empowered +
+// multiplier del reducer: J ×1,6 · K ×1,5 · L ×1,7) o null en cast normal.
+// IA nunca pasa por aquí. Cooldowns intactos: los pone useAbility.
+export function yomiLanternCast(kind, g, p, evo, helpers, vig = null) {
   const { add, boom, hand, hitEnemy, canHit, nearestEnemy, healPlayer } = helpers;
   const face = p.facing || 1;
+  const emp = !!vig?.empowered, mul = emp ? (Number(vig.multiplier) || 1) : 1;
   if (kind === "ofuda") {
     const h = hand(p);
-    const n = 1 + (evo >= 2 ? 1 : 0) + (evo >= 4 ? 1 : 0);
+    const n = 1 + (evo >= 2 ? 1 : 0) + (evo >= 4 ? 1 : 0) + (emp ? 2 : 0);
     for (let i = 0; i < n; i++) {
       const k = i - (n - 1) / 2;
       add({
-        kind: "ofuda", lantern: true, x: h.x, y: h.y + k * 8,
+        kind: "ofuda", lantern: true, empowered: emp, x: h.x, y: h.y + k * 8,
         vx: (8.4 + evo * 0.5) * face, vy: k * 0.8,
         life: 64, max: 64, hops: evo >= 3 ? 2 : 1, hit: new Set(), trail: [],
-        target: null, dmg: (17 + evo * 3) * (helpers.pw ? helpers.pw(p) : 1),
+        target: null, dmg: (17 + evo * 3) * mul * (helpers.pw ? helpers.pw(p) : 1),
       });
     }
-    boom(g, h.x, h.y, "#ffcb91", 8, { star: true });
+    boom(g, h.x, h.y, "#ffcb91", emp ? 16 : 8, { star: true });
     return;
   }
   if (kind === "sleeve") {
     const R = 280 + evo * 40;
     add({
-      kind: "sleeve", lantern: true, life: 28, max: 28, evo, face,
+      kind: "sleeve", lantern: true, empowered: emp, life: 28, max: 28, evo, face,
       x: cx(p), y: cy(p), R, r: 0, hit: new Set(), erased: 0, targets: 0,
-      dmg: (14 + evo * 3) * (helpers.pw ? helpers.pw(p) : 1),
+      dmg: (14 + evo * 3) * mul * (helpers.pw ? helpers.pw(p) : 1),
     });
-    healPlayer(p, 4 + evo * 2);
-    boom(g, cx(p), cy(p), "#ffd279", 12, { star: true, up: 1.6 });
-    g.nums?.add(cx(p), p.y - 46, "CAMPANADA", "#ffe6b5", true);
+    healPlayer(p, (4 + evo * 2) * (emp ? 2 : 1));
+    if (emp) {
+      // Escudo de papel 3 s: pool absorbido en hurtPlayer antes del daño.
+      const shield = { amount: 12 + evo * 3, until: (Number(g.t) || 0) + 180 };
+      p._lanternShield = shield;
+      const guest = g._evolutionAttacks?.guest;
+      if (guest && Math.hypot(guest.x - cx(p), guest.y - cy(p)) <= Math.min(560, (300 + evo * 45) * 1.35))
+        guest._lanternShield = { ...shield };
+      g.nums?.add(cx(p), p.y - 62, "ESCUDO DE PAPEL +" + shield.amount, "#ffe6b5", true);
+    }
+    boom(g, cx(p), cy(p), "#ffd279", emp ? 20 : 12, { star: true, up: 1.6 });
+    g.nums?.add(cx(p), p.y - 46, emp ? "CAMPANADA · VIGILIA" : "CAMPANADA", "#ffe6b5", true);
     return;
   }
   add({
-    kind: "maw", lantern: true, life: 22, max: 22, evo, face,
-    hit: new Set(), len: 280 + evo * 32, half: 22 + evo * 3,
-    dmg: (28 + evo * 6) * (helpers.pw ? helpers.pw(p) : 1), learned: 0,
+    kind: "maw", lantern: true, empowered: emp, life: 22, max: 22, evo, face,
+    hit: new Set(), len: 280 + evo * 32, half: (22 + evo * 3) * (emp ? 1.6 : 1),
+    dmg: (28 + evo * 6) * mul * (helpers.pw ? helpers.pw(p) : 1), learned: 0,
   });
   g.flash = Math.max(g.flash || 0, g.reduceMotion ? 3 : 7);
   g.flashColor = "#ffb35c";

@@ -131,8 +131,9 @@ import { getLook, paintFit, PAINT_WORLD } from "./characters/look.js";
 import { clearRank, formatClear, rememberBest } from "./systems/save.js";
 import { earnKiloPetal } from "./systems/kilo-rhythm.js";
 import {POWER_LEVELS,extraAbility,powerAbility} from "./systems/evolution-attacks.js";
-import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy, registerPearls, tickPearls, drawPearls } from "./systems/abilities.js";
+import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy, registerPearls, tickPearls, drawPearls, hurtVigilia } from "./systems/abilities.js";
 import { nacarHudSlotHtml, pearlHud } from "./characters/nacar-revolution.js";
+import { vigiliaHud } from "./characters/yomi-revolution.js";
 import { showSystemMessage, showRoomMessage, showErrorMessage, showObjectiveMessage, showCombatMessage, showBossMessage, showEvolutionMessage, dismissNotifications, setPersistentObjective, clearPersistentObjective, messageManager } from "./systems/notify.js";
 import { ParticleSystem } from "./engine/particles.js";
 import { sfx, heroContactSound, guardianCombatSound, relicMemoryPhrase, relicUkulele, setMuted as setAudioMuted } from "./engine/audio.js";
@@ -1431,6 +1432,8 @@ return true;
 function markHit(p, e, dmg, kb) {
 const evo = Number(p.evo) || 0;
 let d = dmg;
+// ohana-835 · Iluminado: H de Yomi también pega +15 % a lo marcado.
+if(p.id==="yomi"&&(Number(e._yomiMarkUntil)||0)>(Number(game.t)||0))d*=1.15;
 const push = kb == null ? 1 : kb;
 const shieldBlock=shieldBlocksHit(e,p);
 const crit = !shieldBlock && (d >= 32 || push >= 1.5);
@@ -1660,7 +1663,16 @@ if((Number(p._nacarShieldHits)||0)>0){p._nacarShieldHits--;p.invuln=Math.max(p.i
 const diffMul = readCombatDifficulty(game.roomId).damage;
 amount = Magic.onHurt(game, Passives.onHurt(game, amount)) * diffMul;
 if (!(amount > 0)) return;
+// ohana-835 · escudo de papel (K potenciada): absorbe antes del daño; si lo
+// para todo no hay pérdida de vida ni se apaga una mecha de Vigilia.
+if(p.id==="yomi"&&p._lanternShield&&(Number(game.t)||0)<(Number(p._lanternShield.until)||0)&&(Number(p._lanternShield.amount)||0)>0){
+const absorbed=Math.min(amount,p._lanternShield.amount);p._lanternShield.amount-=absorbed;amount-=absorbed;
+game.nums.add(p.x,p.y-24,"◐ ESCUDO DE PAPEL −"+Math.round(absorbed),"#ffe6b5",true);beep("lanternLight");
+if(p._lanternShield.amount<=0)p._lanternShield=null;
+if(!(amount>0)){p.invuln=Math.max(p.invuln||0,30);return;}
+}
 const beforeDamage=p.health;damagePlayer(p, amount);p._hurtAt=t;p.hurtFlash=18;
+if(p.health<beforeDamage)hurtVigilia(game,p); // −1 mecha solo con pérdida real
 game.combatReport||={hits:0,damage:0};game.combatReport.hits++;game.combatReport.damage+=Math.max(0,beforeDamage-p.health);
 resetPlayerLocomotion(p);if(p._kiloFlightMode==='solar')stopKiloFlight(p);
 p.invuln = 42;
@@ -3782,12 +3794,15 @@ const bar = DOM.abilityBar;
 if (!bar || !game.player) return;
 const evo = Number(game.player.evo) || 0;
 const kiloHelp=document.getElementById("kilo-kit-help");if(kiloHelp)kiloHelp.hidden=game.player.id!=="kilo";const stHelp=document.getElementById("stitcho-kit-help");if(stHelp)stHelp.hidden=game.player.id!=="stitcho";
+const yomiHelp=document.getElementById("yomi-kit-help");if(yomiHelp){yomiHelp.hidden=game.player.id!=="yomi";
+if(game.player.id==="yomi")yomiHelp.innerHTML="<strong>Yomi · VIGILIA:</strong> "+(evo<1?"tu farol alumbra: quien quede ILUMINADO recibe +15 % de tu daño. La Vigilia despierta en la Forma 2.":evo===1?"alterna J y K sin repetir para encender las 3 mechas. Con la Vigilia lista, tu siguiente J o K sale POTENCIADA y el farol se apaga 1,2 s.":"alterna J, K y L sin repetir. Con la Vigilia lista elige: tu siguiente habilidad sale POTENCIADA y el farol se apaga 1,2 s. Lo ILUMINADO recibe +15 % de tu daño; L consume lo iluminado."+(evo>=3?" I no gasta la Vigilia: la luz espera a J, K o L.":"")+(evo>=4?" P tampoco la gasta: tiene su propia carga.":""));}
 const slots = (game.player.abilities || []).map((id, i) => ({ id, need: [0, 1, 2][i] || 0 }));
 slots.push(...[4,5].map(index=>({id:extraAbility(game.player.id,index).id,need:POWER_LEVELS[index],index})));
 slots.push({ id: "supreme", need: 0, supreme: true, index:3 });
 const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot stitch-slot" data-stitch="1" role="status" aria-live="polite" style="--abil:#62f3ff" title="Costura de caos: alterna J K L"><span class="skill-icon">✂</span><span class="key">J→K→L</span><span class="name"><span class="stitch-label">COSTURA</span> <b class="stitch-pips">○○○</b></span></div>' : "";
 const mareaHud = game.player.id==="nacar" ? nacarHudSlotHtml(game.player.evo) : "";
-bar.innerHTML = stitchHud + mareaHud + slots.map((slot) => {
+const vigiliaHudSlot = game.player.id==="yomi" ? '<div class="ability-slot vigilia-slot" data-vigilia="1" role="status" aria-live="polite" style="--abil:#ffb84d" title="Vigilia: alterna habilidades sin repetir para encender las 3 mechas"><span class="skill-icon vigilia-glyph">◐</span><span class="key">'+(evo<1?"FORMA 2":evo===1?"J→K":"J→K→L")+'</span><span class="name"><span class="vigilia-label">VIGILIA</span> <b class="vigilia-pips">○○○</b></span><span class="vigilia-hint"></span><span class="vigilia-bar"><i></i></span></div>' : "";
+bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
   : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id);
@@ -3805,7 +3820,32 @@ slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
 abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
-syncStitchHud();syncMareaHud();
+syncStitchHud();syncMareaHud();syncVigiliaHud();
+}
+// La Vigilia se actualiza en su sitio, espejo de Costura/Marea (ohana-835):
+// nunca reconstruye la barra ni entra en abilityBarKey. aria-live solo anuncia
+// cambios de fase (lista/gastada/apagado), no cada mecha.
+function syncVigiliaHud(){
+const slot=DOM.abilityBar?.querySelector(".vigilia-slot");
+if(!slot||!game.player)return;
+const now=(Number(game.t)||0)*16.7,st=game.player._vigilia||{};
+const hud=vigiliaHud(st,game.player.evo,now);
+const off=now<(Number(st.offUntil)||0);
+const phase=off?"off":hud.ready?"ready":"lit";
+const total=off?1200:hud.ready?8000:7000;
+const left=off?st.offUntil-now:st.deadlineAt!=null?st.deadlineAt-now:0;
+const frac=left>0?Math.max(0,Math.min(1,left/total)):0;
+const key=phase+":"+hud.pips+":"+Math.round(frac*20)+":"+(Number(game.player.evo)||0);
+if(slot.dataset.count===key)return;
+slot.dataset.count=key;
+const pips=slot.querySelector(".vigilia-pips");if(pips)pips.textContent=hud.pips;
+const glyph=slot.querySelector(".vigilia-glyph");if(glyph)glyph.textContent=off?"○":hud.ready?"●":"◐";
+const hint=slot.querySelector(".vigilia-hint");if(hint)hint.textContent=(Number(game.player.evo)||0)<1?"FORMA 2":off?"APAGADO":hud.ready?"¡LISTA!":hud.text.split("· ")[1]||"";
+const fill=slot.querySelector(".vigilia-bar i");if(fill)fill.style.width=Math.round(frac*100)+"%";
+slot.classList.toggle("vigilia-ready",hud.ready);
+slot.classList.toggle("vigilia-off",off);
+if(slot.dataset.phase!==phase){slot.dataset.phase=phase;
+slot.setAttribute("aria-label","Vigilia: "+hud.text+". "+hud.hint);}
 }
 // La Marea de perlas se actualiza en su sitio, espejo de la Costura (ohana-834).
 function syncMareaHud(){
@@ -3936,7 +3976,7 @@ if (game.world1CollectHero) {
   album?.setAttribute("aria-expanded",String(!!game.world1CollectUI?.open));
 }
 const nextAbilityBarKey = p.id + ":" + (Number(p.evo) || 0) + ":" + (p.abilities || []).join(",") + ":" + p.uPartner;
-if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); }
+if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); }
 setText(DOM.hudName, p.name);
 const mk = markAt(p.id, p.evo);
 const mastery = masteryOf(p.id);
