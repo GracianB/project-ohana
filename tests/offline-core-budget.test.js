@@ -74,7 +74,11 @@ test("dead and lazy modules are not in the offline core", () => {
     // ohana-838: arte de capítulo Dragón fuera del núcleo, compensa S1+S2+S3.
     "systems/dragon-chapter-art-v611.js",
     // ohana-839: módulo Eco/coloso de Dino fuera del núcleo, precache completo.
-    "characters/dino-revolution.js"
+    "characters/dino-revolution.js",
+    // ohana-840: Punto de sal de Frita y arte de su capítulo fuera del núcleo
+    // (margen inicial 9.371 B), precache completo en ambos.
+    "characters/frita-revolution.js",
+    "systems/frita-chapter-art-v614.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }

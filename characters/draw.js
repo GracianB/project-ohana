@@ -13,6 +13,7 @@ import { CUERNO_VISUAL_H } from "./art/cuerno.js";
 import { FRITA_VISUAL_H } from "./art/frita.js";
 import { CALIBRATED_VISUAL_H, OPTICAL_SCALE, MICHI_CORE_TARGET, MICHI_SCALE } from "./visual-size.js";
 import { titanScale } from "./dino-revolution.js";
+import { fritaPoseBoost, fritaSpeedLayers, oilSpark } from "./frita-revolution.js";
 import { paintedBody, paintedForm } from "./sprites.js";
 import { drawCostume } from "./costume.js";
 import { drawDefinitive } from "./definitive.js";
@@ -53,7 +54,7 @@ const ABILITY_ACCENTS = { ukulele:"#ffb347", hula:"#ff5ad5", ohana:"#ffd36a", pl
 
 const CHARACTER_ACCENTS = {
 kilo: "#ffd36a", stitcho: "#67ddff", chispin: "#fff29a", cat: "#ffb8e8",
-dragon: "#ff8a45", dino: "#b8ef6b", frita: "#fff1b3", pizza: "#ffd84a",
+dragon: "#ff8a45", dino: "#b8ef6b", frita: "#ffcf3a", pizza: "#ffd84a",
 yomi: "#4ff0c8", cuerno: "#ffd98a",
 };
 
@@ -863,20 +864,16 @@ case "dino":
   }
   break;
 
-case "frita":
-  ctx.globalAlpha = 0.20 + energy * 0.42;
-  ctx.fillStyle = "#fff3c0";
-  for (let i = 0; i < 4; i++) {
-    const a = phase + i * 1.4;
-    const x = -H * 0.35 + Math.cos(a) * H * 0.20;
-    const y = -H * 0.16 + Math.sin(a * 1.7) * H * 0.13;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(a);
-    ctx.fillRect(-amp * 0.22, -amp * 0.22, amp * 0.44, amp * 0.44);
-    ctx.restore();
+case "frita": {
+  // ohana-840 · chispas de aceite (flotabilidad + pop), fuera cuadrados de sal
+  for (let i = 0; i < 6; i++) {
+    const sp = oilSpark(i, Math.round(phase * 10), { x: -H * 0.3, y: -H * 0.1 }, energy);
+    ctx.globalAlpha = (0.2 + energy * 0.5) * sp.alpha;
+    ctx.fillStyle = i % 3 ? "#ffd23a" : "#ff9a1a";
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, Math.max(1.2, amp * 0.24 * (sp.pop ? 1.6 : 1)), 0, Math.PI * 2); ctx.fill();
   }
   break;
+}
 
 case "pizza":
   ctx.globalAlpha = 0.18 + energy * 0.40;
@@ -1100,7 +1097,7 @@ chispin: { kind: "bolt",  colors: ["#ffe17b", "#ff5ad8", "#fff3a0"] },
 pikachu: { kind: "bolt",  colors: ["#ffe17b", "#ff5ad8", "#fff3a0"] },
 cat:     { kind: "star",  colors: ["#ffd0ee", "#fff6a8", "#c9a8ff"] },
 dragon:  { kind: "ember", colors: ["#ff7a2a", "#ffd84a", "#ff3b2a"] },
-frita:   { kind: "salt",  colors: ["#ffffff", "#fff3c4", "#ff4a3a"] },
+frita:   { kind: "oil",   colors: ["#fff6d8", "#ffd23a", "#ff9a1a"] }, // ohana-840
 dino:    { kind: "leaf",  colors: ["#7bd86a", "#c8f07a", "#fff3a0"] },
 pizza:   { kind: "salt",  colors: ["#ffd24a", "#e8452f", "#6fbf4a"] },
 cuerno:  { kind: "star",  colors: ["#ffe9a8", "#6ad8e0", "#ffffff"] },
@@ -1167,6 +1164,13 @@ if (fl.kind === "ember") {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a * 1.5);
   ctx.beginPath(); ctx.ellipse(0, 0, s * 1.5, s * 0.6, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+} else if (fl.kind === "oil") {
+  // ohana-840 · burbuja de aceite con pop, nunca cuadrado de sal
+  const sp = oilSpark(i, t, { x, y }, 0);
+  ctx.globalAlpha *= sp.alpha;
+  ctx.beginPath(); ctx.arc(sp.x, sp.y, Math.max(1, s * 0.55 * (sp.pop ? 1.5 : 1)), 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha *= 0.7; ctx.fillStyle = "#fff6d8";
+  ctx.beginPath(); ctx.arc(sp.x - s * 0.18, sp.y - s * 0.18, Math.max(0.6, s * 0.2), 0, Math.PI * 2); ctx.fill();
 } else if (fl.kind === "salt") {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
   ctx.fillRect(-s * 0.6, -s * 0.6, s * 1.2, s * 1.2);
@@ -1576,6 +1580,19 @@ sx *= (pose.evolutionScaleX || 1) * (evoVis.bodyX || 1);
 sy *= (pose.evolutionScaleY || 1) * (evoVis.bodyY || 1);
 }
 if(p.id==="frita"){sx=1+squash*0.9-stretch*0.35;sy=1-squash*0.75+stretch*0.4;} // Frita: FRITA_VISUAL_H ya da la altura; sin doble escala de evolución
+// ohana-840 · velocidad visible 4 capas ∝|vx| (lean/fantasmas/estelas/aceite),
+// apagándose en <0,25 s al parar; reduceMotion neutro. Solo visual.
+let fritaLayers=null;
+if(p.id==="frita"&&!p.dead){
+  const speedK=Math.min(1,Math.abs(p.vx||0)/Math.max(3,(p.speed||5)*1.18));
+  if(speedK>0.15)p._fritaSpeedAt=t;
+  const fadeAgeMs=((t-(p._fritaSpeedAt??t))*1000)/60;
+  const sal=!!p._sal?.active;
+  fritaLayers=fritaSpeedLayers(speedK,{sal,reduceMotion:options.reduceMotion===true,fadeAgeMs});
+  const boost=fritaPoseBoost({state:pose.state,move:pose.move,speedK:fritaLayers[0].intensity,vx:p.vx,sal,flourishN:pose.flourishN,reduceMotion:options.reduceMotion===true});
+  pose.fritaBoost=boost;
+  if(pose.state==="run"||pose.move==="slide"){sx*=boost.squashX;sy*=boost.squashY;}
+}
 if (p.grounded && p._wasAir) p._land = 8;
 p._wasAir = air;
 if (p._land > 0) p._land--;
@@ -1602,6 +1619,25 @@ if(!michiRig)drawFlavor(ctx, p.id, H, t, evo, false, p.id==="chispin"?(chispaRm?
 // Kilo's pale solar orbit belongs behind the body; the active L hoop keeps its own split depth.
 if(p.id==='kilo')drawEvolutionSignatureFX(ctx,p,H,pose,t);
 if (moving&&!michiRig) drawDust(ctx, H, t, speed);
+if(fritaLayers){
+  const [,ghost,streak,oil]=fritaLayers;
+  ctx.save();
+  if(ghost.intensity>0)for(let i=1;i<=6;i++){ // pool 6 fantasmas
+    ctx.globalAlpha=0.16*ghost.intensity*(1-i/7);ctx.fillStyle="#ffcf3a";
+    ctx.beginPath();ctx.ellipse(-i*H*0.09,-H*0.5,H*0.16,H*0.46,0.2,0,Math.PI*2);ctx.fill();
+  }
+  if(streak.intensity>0){ctx.strokeStyle="#2c4aa6";ctx.lineCap="round";
+    for(let i=0;i<4;i++){const y=-H*(0.25+i*0.18);ctx.globalAlpha=0.5*streak.intensity;
+      ctx.lineWidth=Math.max(1.2,H*0.02);ctx.beginPath();
+      ctx.moveTo(-H*0.2,y);ctx.lineTo(-H*(0.2+0.45*streak.intensity),y);ctx.stroke();}
+  }
+  if(oil.intensity>0)for(let i=0;i<18;i++){ // pool aceite 90, 18 visibles/frame
+    const sp=oilSpark(i,t,{x:-H*0.25,y:-H*0.15},oil.intensity);
+    ctx.globalAlpha=0.75*oil.intensity*sp.alpha;ctx.fillStyle=i%3?"#ffd23a":"#ff9a1a";
+    ctx.beginPath();ctx.arc(sp.x,sp.y,Math.max(1,sp.r*(sp.pop?1.6:1)),0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
 
 const s = michiRig ? MICHI_SCALE[evo] * (p.visualScale || 1) * burstScale : H / 100;
 let flashCol = null, flashA = 0;

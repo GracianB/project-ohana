@@ -433,3 +433,16 @@ body.compact-play.playing .ability-slot.dino-echo-slot .name{display:block;posit
 body.compact-play.playing .ability-slot.dino-echo-slot .dino-echo-label{display:none}
 body.compact-play.playing .ability-slot.dino-echo-slot .dino-echo-pips{font-size:11px}
 body.compact-play.playing .ability-slot.dino-echo-slot .skill-icon{width:22px;height:22px}
+/* ohana-840 · Punto de sal (Frita): salero dorado/navy, espejo de la Costura */
+.ability-slot.sal-slot{min-width:132px;border-color:#2c4aa6}
+.ability-slot .sal-pips{color:#ffcf3a;letter-spacing:.18em;font-size:15px}
+.ability-slot .sal-bar{display:block;height:3px;background:rgba(44,74,166,.35);border-radius:2px;overflow:hidden}
+.ability-slot .sal-bar i{display:block;height:100%;width:0;background:#ffcf3a}
+.ability-slot.sal-near{border-color:#ffcf3a}
+.ability-slot.sal-near .sal-label{color:#ffcf3a}
+.ability-slot.sal-ready{border-color:#ffcf3a;box-shadow:0 0 0 1px #ffcf3a88,0 12px 28px rgba(0,0,0,.28)}
+.ability-slot.sal-ready .sal-pips{text-shadow:0 0 8px #ffcf3a}
+body.compact-play.playing .ability-slot.sal-slot .name{display:block;position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:none;border:0;padding:0;white-space:nowrap}
+body.compact-play.playing .ability-slot.sal-slot .sal-label{display:none}
+body.compact-play.playing .ability-slot.sal-slot .sal-pips{font-size:11px}
+body.compact-play.playing .ability-slot.sal-slot .skill-icon{width:22px;height:22px}

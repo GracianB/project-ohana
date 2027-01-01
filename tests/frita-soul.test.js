@@ -9,7 +9,7 @@ const evolution = fs.readFileSync("characters/evolution.js", "utf8");
 const visual = fs.readFileSync("tests/browser/visual-regression.mjs", "utf8");
 
 test("V54 Frita's fourth idle is a timed salt catch drawn on her spine", () => {
-  assert.match(art, /flourishN \|\| 0\) % 4/);
+  assert.match(art, /flourishN \|\| 0\) % 6/); // ohana-840: ciclo de 6
   assert.match(art, /cuarta microescena: lanza una pizca de sal/);
   assert.match(art, /function drawSaltCatch\(ctx, tip, k, form\)/);
   assert.match(art, /if \(P.gag > 0\) drawSaltCatch\(ctx, tip, P.gag, f\)/);

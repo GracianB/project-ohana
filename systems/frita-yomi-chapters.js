@@ -1,3 +1,5 @@
+import {nextSal} from '../characters/frita-revolution.js';
+const applySal=(g,event)=>{const p=g.player;if(p?.id!=='frita')return;const r=nextSal(p._sal||{},event,(Number(g.t)||0)*16.7);p._sal=r;if(r.justActivated){p.invuln=Math.max(p.invuln||0,12);g.nums?.add?.(p.x,p.y-56,r.line||'¡PUNTO DE SAL!','#ffcf3a',true);}}; // ohana-840
 export const FRITA_FIRST_LAUNCH='w1-frita-first-launch-v1';
 export const fritaLaunched=g=>!!g.secrets?.['w1-frita']?.includes(FRITA_FIRST_LAUNCH);
 export function fritaVentState(tick,s){const phase=((tick+s.id*55)%180+180)%180;return phase<105?'ready':phase<150?'cooldown':'warn';}
@@ -9,6 +11,7 @@ export function fritaLanding(room,s){
  return safe&&!dangerous?{x,y}:null;
 }
 export function noteFritaLaunch(g,s){
+ applySal(g,{kind:'geyser'}); // ohana-840: lanzamiento real +15
  if(!g.roomDef?.fritaChapter)return;
  g.world1.fritaSteered=false;g.world1.fritaLaunches=(g.world1.fritaLaunches||0)+1;
  if(fritaLaunched(g))return;g.secrets||={};g.secrets['w1-frita']||=[];g.secrets['w1-frita'].push(FRITA_FIRST_LAUNCH);g.player.xp=Math.max(g.player.xp||0,55);g.save?.();
@@ -19,7 +22,7 @@ export function yomiNodeState(g,s){
 }
 export function fryerAstralAbility(g,p,index){
  const w=g.world1;if(!w||index!==0)return;
- if(g.roomDef?.fritaChapter&&p.id==='frita'&&!p.grounded&&w.launchedGeyser!=null&&!w.fritaSteered){p.vx=Math.max(-9,Math.min(9,(p.vx||0)+(p.facing||1)*4));p.vy=Math.min(p.vy||0,-4);w.fritaSteered=true;w.fritaAirCorrections=(w.fritaAirCorrections||0)+1;g.nums?.add?.(p.x,p.y-25,'J · CORRECCIÓN DE SAL','#fff0b9',true);}
+ if(g.roomDef?.fritaChapter&&p.id==='frita'&&!p.grounded&&w.launchedGeyser!=null&&!w.fritaSteered){p.vx=Math.max(-9,Math.min(9,(p.vx||0)+(p.facing||1)*4));p.vy=Math.min(p.vy||0,-4);w.fritaSteered=true;w.fritaAirCorrections=(w.fritaAirCorrections||0)+1;applySal(g,{kind:'airCorrect'});/*ohana-840 +8*/g.nums?.add?.(p.x,p.y-25,'J · CORRECCIÓN DE SAL','#fff0b9',true);}
  if(g.roomDef?.yomiChapter&&['yomi','ia'].includes(p.id))for(const s of w.stations)if(!s.done&&Math.abs(p.x+p.w/2-s.x)<230&&Math.abs(p.y+p.h-s.y)<160&&yomiNodeState(g,s)==='live'){
   w.yomiWindows||={};w.yomiWindows[s.id]=w.tick+75;w.yomiWindowExtensions=(w.yomiWindowExtensions||0)+1;g.nums?.add?.(s.x,s.y-145,'J · VENTANA AMPLIADA','#a3e7d6',true);
  }

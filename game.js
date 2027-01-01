@@ -135,6 +135,7 @@ import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBo
 import { nacarHudSlotHtml, pearlHud } from "./characters/nacar-revolution.js";
 import { vigiliaHud } from "./characters/yomi-revolution.js";
 import { overloadHud } from "./characters/chispin-revolution.js";
+import { salHud, corrodeShield } from "./characters/frita-revolution.js";
 import { drawChispaMarkOverlay } from "./engine/chispa-mark-overlay.js";
 import { showSystemMessage, showRoomMessage, showErrorMessage, showObjectiveMessage, showCombatMessage, showBossMessage, showEvolutionMessage, dismissNotifications, setPersistentObjective, clearPersistentObjective, messageManager } from "./systems/notify.js";
 import { ParticleSystem } from "./engine/particles.js";
@@ -2072,7 +2073,7 @@ const jumpPressed = input?.consumePress?.(["w", "arrowup", " "]) ?? (!!jump && !
 const drop = !!(keys["s"] || keys["arrowdown"]);
 const swimming=!!game.roomDef?.nacarChapter;
 // Sanctuary travel is deliberate: E / Use. Down only descends or drops.
-const moveSpeed=updatePlayerLocomotion(p,{axisX,pressedLeft:input?.consumePress?.(['a','arrowleft']),pressedRight:input?.consumePress?.(['d','arrowright']),drop,t});
+const moveSpeed=updatePlayerLocomotion(p,{axisX,pressedLeft:input?.consumePress?.(['a','arrowleft']),pressedRight:input?.consumePress?.(['d','arrowright']),drop,t})*(p.id==='frita'&&p._sal?.active?1.18:1); // ohana-840 Punto de sal
 if (p.dash > 0) p.dash--;
 if (p._dashGo > 0) p._dashGo--;
 if (p.melee > 0) p.melee--;
@@ -3261,6 +3262,7 @@ if (pr.trail && pr.life % 2 === 0) {
 if (pr.owner === "player") {
   for (const e of game.enemies) {
     if (!pr.pickup && !e.dying && !(e.invuln > 0) && !(pr.hit && pr.hit.has(e)) && aabb({ x: pr.x, y: pr.y, w: pr.w, h: pr.h }, e)) {
+    if(pr._salCorrode&&shieldBlocksHit(e,game.player)){const c=corrodeShield(e,(Number(game.t)||0)*16.7,pr._salCast||0);if(c.broken)game.nums.add(e.x,e.y-24,"¡ESCUDO CORROÍDO!","#ffcf3a",true);} // ohana-840
     let dmg = pr.flatDmg ? pr.dmg : pr.dmg * (1 + game.player.evo * 0.35); if (e.boss) dmg *= 0.55; if ((Number(e._nacarLightUntil)||0) > (Number(game.t)||0)) dmg *= 1.15;
       dmg = Math.round(dmg);
       const before=e.hp;damageEnemy(e,dmg);dmg=Math.max(0,before-e.hp);
@@ -3824,8 +3826,9 @@ const mareaHud = game.player.id==="nacar" ? nacarHudSlotHtml(game.player.evo) : 
 const vigiliaHudSlot = game.player.id==="yomi" ? '<div class="ability-slot vigilia-slot" data-vigilia="1" role="status" aria-live="polite" style="--abil:#ffb84d" title="Vigilia: alterna habilidades sin repetir para encender las 3 mechas"><span class="skill-icon vigilia-glyph">◐</span><span class="key">'+(evo<1?"FORMA 2":evo===1?"J→K":"J→K→L")+'</span><span class="name"><span class="vigilia-label">VIGILIA</span> <b class="vigilia-pips">○○○</b></span><span class="vigilia-hint"></span><span class="vigilia-bar"><i></i></span></div>' : "";
 const dragonHudSlot = game.player.id==="dragon" ? '<div class="ability-slot dragon-slot" data-dragon-link="1" role="status" aria-live="polite" style="--abil:#ff8a3a" title="Enlace: J y después '+(evo<1?"H":"K")+' en 3 s"><span class="skill-icon">♨</span><span class="key dragon-key">J→'+(evo<1?"H":"K")+'</span><span class="name"><span class="dragon-label">'+(evo<1?"CHISPA":"ALIENTO")+'</span> <b class="dragon-pip">○</b></span><span class="dragon-window" aria-hidden="true"><i></i></span></div>' : "";
 const overloadHudSlot = game.player.id==="chispin" ? '<div class="ability-slot overload-slot" data-overload="1" role="status" aria-live="polite" style="--abil:#ffe14a" title="Sobrecarga: alterna J K L sin repetir; a la tercera, potenciada y detonan los marcados"><span class="skill-icon">⚡</span><span class="key">J·K·L</span><span class="name"><span class="overload-label">SOBRECARGA</span> <b class="overload-pips">○○○</b> <b class="overload-marked"></b></span><span class="overload-window" aria-hidden="true"><i></i></span></div>' : "";
+const salHudSlot = game.player.id==="frita" ? '<div class="ability-slot sal-slot" data-sal="1" role="status" aria-live="polite" style="--abil:#ffcf3a" title="Punto de sal: solo el movimiento carga el salero (correr, derrapar, géiser, corrección). Al llenarlo: 5 s de velocidad ×1,18 y J/K/L potenciados una vez"><span class="skill-icon">🧂</span><span class="key">SAL</span><span class="name"><span class="sal-label">PUNTO DE SAL</span> <b class="sal-pips">✧✧✧</b></span><span class="sal-bar"><i></i></span><b class="sal-sec" aria-hidden="true"></b></div>' : "";
 const dinoHud = game.player.id==="dino" ? '<div class="ability-slot dino-echo-slot" data-dino-echo="1" role="status" aria-live="polite" style="--abil:#c8f04a" title="Eco de Huella: alterna ↓ pisotón, J y H. El siguiente pisotón resuena. U: Modo coloso 1,45x"><span class="skill-icon">🦶</span><span class="key">↓→J→H</span><span class="name"><span class="dino-echo-label">ECO</span> <b class="dino-echo-pips">○○○</b></span><span class="cd"><i class="dino-titan-fill"></i></span><b class="dino-titan-sec" aria-hidden="true"></b></div>' : "";
-bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + dragonHudSlot + dinoHud + slots.map((slot) => {
+bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + dragonHudSlot + dinoHud + salHudSlot + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
   : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id, evo);
@@ -3843,7 +3846,7 @@ slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
 abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
-syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();syncDragonHud();syncDinoHud();
+syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();syncDragonHud();syncDinoHud();syncSalHud();
 }
 // La Vigilia se actualiza en su sitio, espejo de Costura/Marea (ohana-835):
 // nunca reconstruye la barra ni entra en abilityBarKey. aria-live solo anuncia
@@ -3959,6 +3962,23 @@ const sec=slot.querySelector(".dino-titan-sec");
 if(sec)sec.textContent=titan>0?("U "+(titan/60).toFixed(1)+"s"):"";
 slot.setAttribute("aria-label","Eco de Huella: "+(p._dinoEchoReady?"pisotón resonante listo":count+" de 3 huellas")+(titan>0?". Modo coloso: "+(titan/60).toFixed(1)+" segundos":""));
 }
+// ohana-840 · Salero de Frita: se actualiza en su sitio, nunca reconstruye
+// la barra (regla ohana-826). Pizcas 34/67/100 y «CASI AL PUNTO…» con histéresis.
+function syncSalHud(){
+const slot=DOM.abilityBar?.querySelector(".sal-slot");
+if(!slot||!game.player)return;
+const hud=salHud(game.player._sal||{},(Number(game.t)||0)*16.7,slot.dataset.near==="1");
+const key=hud.label+"|"+hud.pizcas+"|"+Math.ceil(hud.pct/5);
+if(slot.dataset.state===key)return;
+slot.dataset.state=key;slot.dataset.near=hud.near?"1":"";
+const label=slot.querySelector(".sal-label");if(label)label.textContent=hud.label;
+const pips=slot.querySelector(".sal-pips");if(pips)pips.textContent=hud.pips;
+const fill=slot.querySelector(".sal-bar i");if(fill)fill.style.width=hud.pct+"%";
+const sec=slot.querySelector(".sal-sec");if(sec)sec.textContent=hud.active?(hud.seconds.toFixed(1)+"s"):"";
+slot.classList.toggle("sal-ready",hud.active);
+slot.classList.toggle("sal-near",hud.near);
+slot.setAttribute("aria-label",hud.active?"Punto de sal activo: "+hud.seconds.toFixed(1)+" segundos, velocidad ×1,18":hud.label+": "+Math.round(hud.charge)+" de 100, "+hud.pizcas+" de 3 pizcas");
+}
 function drawHudAvatar(p) {
 const av = DOM.hudAvatar;
 if (!av) return;
@@ -4060,7 +4080,7 @@ if (game.world1CollectHero) {
   album?.setAttribute("aria-expanded",String(!!game.world1CollectUI?.open));
 }
 const nextAbilityBarKey = p.id + ":" + (Number(p.evo) || 0) + ":" + (p.abilities || []).join(",") + ":" + p.uPartner;
-if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); syncDragonHud(); syncDinoHud(); }
+if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); syncDragonHud(); syncDinoHud(); syncSalHud(); }
 setText(DOM.hudName, p.name);
 const mk = markAt(p.id, p.evo);
 const mastery = masteryOf(p.id);
