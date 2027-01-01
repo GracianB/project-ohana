@@ -8,6 +8,7 @@
 // cascos (y=0, arriba negativo), mirando a la derecha; draw.js ya escala por H/100.
 // Sin gradientes, determinista (azar con hash sembrado).
 import { drawRainbowPuff } from "../cuerno-stagecraft.js";
+import { cuernoGallopPose, cuernoIdlePose, phaseFromRigRadians } from "../cuerno-gallop.js"; // ohana-842 galope 4 tiempos
 const TAU = Math.PI * 2;
 export const CUERNO_V373_ANIMS = Object.freeze(["idle", "walk", "jump", "attack", "death", "trail"]);
 export const CUERNO_V373_NAMES = Object.freeze(["Cuernín · Semilla", "Destello · Naciente", "Kirín Aurora", "Serafín Aurora", "Cuerno Eclipse"]);
@@ -214,6 +215,17 @@ function drawForm(ctx, f, anim, t, atk = 0, R, pose = {}) {
   const P = F[f], H = CUERNO_V373_HEIGHT[f], u = H / 60, lw = Math.max(1.05, 1.25 * Math.min(1.4, u));
   const trail = anim === "trail", run = anim === "walk" || trail, air = anim === "jump" || anim === "fall", dead = anim === "death", hit = anim === "hurt", att = anim === "attack";
   const ph = face.reduced?0:run&&Number.isFinite(pose.phase)?pose.phase:t * (trail ? .45 : run ? .32 : .05);
+  // ohana-842 · Galope transversal 4 tiempos [0,.12,.50,.62] + idle/rest ≤1,2 s.
+  const g = (run || air) && !dead ? cuernoGallopPose({
+    phase: phaseFromRigRadians(ph),
+    speedNorm: Number.isFinite(pose.speed) ? pose.speed : trail ? 1 : run ? .7 : 0,
+    form: f + 1, air, reduceMotion: face.reduced,
+    maneStrands: P.mane.length, tailStrands: P.mane.length,
+  }) : null;
+  const fl = anim === "idle" && !dead ? cuernoIdlePose({
+    tSec: Number.isFinite(pose.cuernoIdleT) ? pose.cuernoIdleT : 0,
+    seed: pose.flourishN | 0, form: f + 1, reduceMotion: face.reduced,
+  }) : null;
   const legL = 22 * P.leg * u * (f === 0 ? .75 : 1), bodyRx = 17 * P.body * u, bodyRy = 10 * P.body * u;
   const bodyY = -(legL + bodyRy * .55);
   const neckX = bodyRx * .75, neckY = bodyY - bodyRy * .4;
@@ -222,19 +234,20 @@ function drawForm(ctx, f, anim, t, atk = 0, R, pose = {}) {
   // muerte: se tumba de lado (patas flojas), sin salirse de su sitio
   if (dead) { ctx.translate(0, Math.min(legL * .42, -(bodyY + bodyRy) - lw * 1.5) - 4.5 * u); ctx.globalAlpha *= .85; }
   if (hit) { ctx.translate(-5*u*(pose.hurt||.5),0);ctx.rotate(-.12*(pose.hurt||.5)); }
-  const bob = face.reduced ? 0 : run ? -Math.abs(Math.sin(ph)) * 2.5 * u : air ? -3 * u : Math.sin(t * .06) * .6 * u;
+  const bob = face.reduced ? 0 : g ? g.bob * u : air ? -3 * u : Math.sin(t * .06) * .6 * u; // ohana-842 bob 2 impulsos
   const lunge = att ? Math.sin(clamp(atk, 0, 1) * Math.PI) * 6 * u : 0;
   ctx.translate(lunge, bob);
-  if(run&&!face.reduced)ctx.rotate(-.022+Math.sin(ph*2)*.018);
+  if(g&&!face.reduced){ctx.rotate(g.lean);ctx.scale(g.stretchX,g.stretchY);} // ohana-842 lean+stretch 0,94–1,08
   // V466 · personality: rears up on victory (forms 1–4), tosses its head and
   // stamps a hoof when idle, shudders when hit, stretches into each jump.
-  const idle = anim === "idle" && !face.reduced, cyc = ((t % 300) + 300) % 300;
-  const toss = idle && cyc > 240 && cyc < 280 ? Math.sin((cyc - 240) / 40 * Math.PI) : 0;
-  const stomp = idle && cyc > 100 && cyc < 136 ? Math.sin((cyc - 100) / 36 * Math.PI) : 0;
+  const toss = fl ? Math.max(0, -fl.headPitch) / .28 : 0; // ohana-842 poses idle del módulo
+  const stomp = fl ? fl.paw : 0;
   const rear = anim === "victory" && !face.reduced && f < 4 ? Math.max(0, Math.sin(t * .09)) ** 1.5 : 0;
   if (rear) { const px = -bodyRx * .5; ctx.translate(px, 0); ctx.rotate(-rear * .3); ctx.translate(-px, 0); }
   if (hit && !face.reduced) ctx.translate(Math.sin(t * 2.3) * 1.2 * u, 0);
-  if (air && !dead && !face.reduced) ctx.scale(.97, 1.05);
+  if (fl && fl.lying > 0) ctx.translate(0, fl.lying * legL * .42); // rest decúbito 6 s
+  if (fl && fl.bob) ctx.translate(0, fl.bob * u - (fl.levitatePx || 0));
+  if (fl && fl.breath) ctx.scale(1, 1 + fl.breath);
   const charge=pose.cuernoK?.phase==="warn"?clamp(pose.cuernoK.progress,0,1):0;
   if(charge&&!face.reduced)ctx.scale(1+charge*.045,1-charge*.04);
   if (att) ctx.rotate(.08 * Math.sin(clamp(atk, 0, 1) * Math.PI));
@@ -243,21 +256,24 @@ function drawForm(ctx, f, anim, t, atk = 0, R, pose = {}) {
   if(f===2&&!dead)auroraMantle(ctx,neckX-3*u,hy+headR*.4,bodyY,u,t,face.reduced,hit);
   // --- capa trasera: cola, ala lejana, patas lejanas
   const tailX = -bodyRx * .95, tailY = bodyY - bodyRy * .3;
-  ctx.save();ctx.translate(tailX, tailY);ctx.rotate(trail ? 1.35 : run ? .65 : f>=3?.42:f===2?.12:-.25);
+  ctx.save();ctx.translate(tailX, tailY);ctx.rotate((trail ? 1.35 : run ? .65 : f>=3?.42:f===2?.12:-.25) + (g ? g.tail.swing + g.tail.lift * .45 : 0)); // cola lag 0,18
   for (let i = P.mane.length - 1; i >= 0; i--) {
     const k = i / P.mane.length, L = (19 + i * 1.3) * P.tail * u;
     lock(ctx, -k * 4 * u, -k * u, (4.2 - k) * u, dead ? L * .25 : L,
-      (-5 + (face.reduced ? 0 : Math.sin(t * .055 + i * .35) * 1.6)) * u, P.mane[i], P.ink, lw * .65);
+      (-5 + (face.reduced ? 0 : g ? g.tail.strands[i].wave * 2.2 : Math.sin(t * .055 + i * .35) * 1.6)) * u, P.mane[i], P.ink, lw * .65);
   }
   ctx.restore();
   const flap = dead ? -.4 : face.reduced ? 0 : pose.cuernoDreamT>0 ? .55+Math.sin(t*.08)*.12 : air ? Math.sin(t * .13) : Math.sin(t * .12) * .25;
   if (P.wings) wing(ctx, P, -bodyRx * .1, bodyY - bodyRy * .7, 26 * P.wings * u, flap + .15, true, lw);
-  const sw = (k) => run ? Math.sin(ph + k) * (f>=2?1.05:.85) : air ? (k ? -1 : 1) * tuck * .6 : dead ? (k ? 1.4 : -1.4) : 0;
-  leg(ctx, P, -bodyRx * .55, bodyY + bodyRy * .3, legL * (dead ? .42 : 1), sw(Math.PI), 4.4 * u * P.leg, true, lw);
-  leg(ctx, P, bodyRx * .55, bodyY + bodyRy * .3, legL * (dead ? .42 : 1), sw(0) + rear * (1.1 + Math.sin(t * .5) * .5), 4.4 * u * P.leg, true, lw);
-  // Near legs are also BEHIND the barrel: their flat root caps never show.
-  leg(ctx,P,-bodyRx*.45,bodyY+bodyRy*.4,legL*(dead?.42:1),sw(0),4.8*u*P.leg,false,lw);
-  leg(ctx,P,bodyRx*.65,bodyY+bodyRy*.4,legL*(dead?.42:1),sw(Math.PI)+rear*(1.2+Math.sin(t*.5+1.4)*.55)+stomp*.9,4.8*u*P.leg,false,lw);
+  // ohana-842 · Adiós trote diagonal: legSwing[0,2,1,3] = lejana-trasera,
+  // lejana-delantera, cercana-trasera, cercana-delantera (4 tiempos).
+  const legScale = (dead ? .42 : 1) * (fl ? 1 - .55 * fl.legFold : 1);
+  const swg = g ? g.legSwing : [0, 0, 0, 0];
+  const swDead = dead ? [1.4, -1.4, 1.4, -1.4] : swg;
+  leg(ctx, P, -bodyRx * .55, bodyY + bodyRy * .3, legL * legScale, swDead[0], 4.4 * u * P.leg, true, lw);
+  leg(ctx, P, bodyRx * .55, bodyY + bodyRy * .3, legL * legScale, swDead[2] + rear * (1.1 + Math.sin(t * .5) * .5), 4.4 * u * P.leg, true, lw);
+  leg(ctx,P,-bodyRx*.45,bodyY+bodyRy*.4,legL*legScale,swDead[1],4.8*u*P.leg,false,lw);
+  leg(ctx,P,bodyRx*.65,bodyY+bodyRy*.4,legL*legScale,swDead[3]+rear*(1.2+Math.sin(t*.5+1.4)*.55)+stomp*.9,4.8*u*P.leg,false,lw);
   // One continuous back, arched neck, breast and belly. No neck rectangle.
   ctx.beginPath();ctx.moveTo(-bodyRx,bodyY);
   ctx.bezierCurveTo(-bodyRx*1.12,bodyY-bodyRy*1.08,bodyRx*.12,bodyY-bodyRy*1.22,neckX-5*u,neckY);
@@ -296,11 +312,11 @@ function drawForm(ctx, f, anim, t, atk = 0, R, pose = {}) {
   for (let i = P.mane.length - 1; i >= 0; i--) {
     const k = i / Math.max(1, P.mane.length - 1);
     const mx = hx - headR * .65 - k * 3 * u, my = hy - headR * .38 + k * 2 * u;
-    const wave = face.reduced ? 0 : Math.sin(t * .055 + i * .4) * u + (run ? -2 * u : 0);
+    const wave = face.reduced ? 0 : g ? g.mane[i].wave * 1.6 * u + g.mane[i].flag * -3 * u : Math.sin(t * .055 + i * .4) * u + (run ? -2 * u : 0); // crin lag+bandera
     lock(ctx, mx, my, (3.8 - k * .7) * u, (neckY - hy) * .95 + headR * .2 + k * (f>=3?5:3) * u,
       -(f>=3?5.5:3) * u + wave, P.mane[i], P.ink, lw * .48);
   }
-  ctx.save();ctx.translate(hx, hy);ctx.rotate(face.tilt+(!face.reduced&&!dead&&!hit&&pose.cuernoBeat==='bow'?.14:0)-toss*.2-rear*.1);ctx.translate(-hx, -hy);
+  ctx.save();ctx.translate(hx, hy);ctx.rotate(face.tilt+(!face.reduced&&!dead&&!hit&&pose.cuernoBeat==='bow'?.14:0)-toss*.2-rear*.1+(g?g.headPitch:0)+(fl?fl.headPitch:0));ctx.translate(-hx, -hy); // cabeceo contrafase
   // Far ear stays visible behind the soft, rounded forehead.
   ell(ctx, hx + headR * .06, hy - headR * .76, headR * .16, headR * .37, .35, P.shade, P.ink, lw * .7);
   // cabeza
@@ -310,12 +326,16 @@ function drawForm(ctx, f, anim, t, atk = 0, R, pose = {}) {
   ell(ctx, hx + headR * .65, hy + headR * .38, headR * .49, headR * .36, .12, P.muzzle, P.ink, lw * .65);
   ell(ctx, hx + headR * .7, hy + headR * .24, headR * .23, headR * .07, .08, P.night ? "#3e6478" : "#fffaf2", null, 0);
   ell(ctx, hx + headR * .96, hy + headR * .35, .65 * u, .85 * u, -.2, P.ink, null, 0);
-  // oreja
+  // oreja (ohana-842: plegada ∝ speedNorm / atenta en idle)
+  ctx.save();ctx.translate(hx - headR * .36, hy - headR * .55);
+  ctx.rotate(g ? g.earAngle : fl ? -fl.earToward * .3 : 0);
+  ctx.translate(-(hx - headR * .36), -(hy - headR * .55));
   ctx.beginPath(); ctx.moveTo(hx - headR * .36, hy - headR * .55);
   ctx.quadraticCurveTo(hx - headR * .76, hy - headR * 1.38, hx - headR * .39, hy - headR * 1.14);
   ctx.quadraticCurveTo(hx - headR * .02, hy - headR * .97, hx + headR * .02, hy - headR * .67);ctx.closePath();
   ctx.fillStyle = P.coat; ctx.fill(); ctx.lineWidth = lw * .9; ctx.strokeStyle = P.ink; ctx.stroke();
   ell(ctx, hx - headR * .25, hy - headR * .85, headR * .12, headR * .23, -.35, P.night ? "#ff8f6a" : "#ffb7a0", null, 0);
+  ctx.restore();
   // V466 · Destello: a white sunburst blaze on the forehead
   if (P.blaze) star(ctx, hx + headR * .12, hy - headR * .42, headR * .2, "#fffbe8");
   // flequillo arcoíris sobre la frente

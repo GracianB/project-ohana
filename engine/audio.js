@@ -3,6 +3,7 @@
 // sfx(nombre) toca un efecto. setMuted(bool) silencia todo (lo llama game.js).
 // Cada efecto es una pequeña "receta" de osciladores, ruido y envolventes.
 // ============================================================================
+import { createCuernoBank, createHoofGate, playCompasNote, playCuernoMotif } from "./cuerno-audio.js"; // ohana-842
 let ctx = null, master = null, noiseBuf = null, muted = false;
 const lastPlay = new Map(); // anti-spam por efecto
 let audioUnlocked = false;
@@ -127,6 +128,13 @@ function heroPower(root, finale = false, wave = "triangle") {
 }
 
 // --- banco de efectos ---------------------------------------------------------
+// ohana-842 · Kit de Cuerno desmudo en Sol (motivo Sol–Si–Re, corrección
+// N() −9 semitonos del módulo puro). gallop va con prrrf:false: el resoplido
+// ya suena como rainbowPuff al activarse la cornada (cuerno-kit), no duplicar.
+const CUERNO_BANK_RAW = createCuernoBank({ tone, noise, arp, chord, N },
+  { hoofGate: createHoofGate(), now: () => performance.now() });
+const CUERNO_BANK = { ...CUERNO_BANK_RAW,
+  gallop: (opts = {}) => CUERNO_BANK_RAW.gallop({ ...opts, prrrf: false }) };
 const BANK = {
   // movimiento
   jump: () => { tone(300, 520, 0.12, 0.07, "square"); tone(600, 900, 0.08, 0.02, "sine"); },
@@ -250,10 +258,9 @@ const BANK = {
   nacarRest: () => tone(N(-2), N(-5), 0.4, 0.026, "sine", 0, { vibrato: 4 }),
   nacarTaunt: () => { tone(N(2), N(7), 0.12, 0.036, "sine"); tone(N(7), N(10), 0.14, 0.036, "sine", 0.13); },
   nacarVictory: () => arp([N(-5), N(-2), N(2), N(-2), N(-5)], 0.12, 0.45, 0.034, "sine"),
-  // Cuerno (arcoíris): el aviso suena antes del golpe; K desemboca en rainbowPuff
-  gleam: () => { arp([N(12), N(16), N(19), N(24)], 0.035, 0.18, 0.04, "sine"); tone(1560, 2340, 0.16, 0.03, "triangle"); },
-  gallop: () => { for (let i = 0; i < 4; i++) noise(0.05, 0.05, i * 0.09, { type: "lowpass", f0: 700 }); tone(392, 587, 0.4, 0.04, "triangle", 0, { vibrato: 14 }); },
-  rainbow: () => { arp([N(0), N(2), N(4), N(5), N(7), N(9), N(11)], 0.07, 0.3, 0.05, "triangle"); noise(0.6, 0.04, 0.45, { f0: 600, f1: 3000, q: 0.8 }); chord([N(12), N(16), N(19)], 1.0, 0.05, "triangle", 0.5); },
+  // Cuerno (ohana-842): gleam/gallop/rainbow/hoof/eclipseIn/eclipseOut del
+  // módulo puro en Sol; sustituyen las recetas 831 (sonaban fuera de raíz).
+  ...CUERNO_BANK,
   // ids supremos que useAbility toca con sfx(id) al pulsar U (raíz = relicMemoryPhrase)
   tide_guest: heroCall(-5, "sine", [0, 5, 7]),
   solar: heroCall(-9),
@@ -363,6 +370,11 @@ export function sfx(type) {
 }
 
 export const SFX_NAMES = Object.keys(BANK);
+// ohana-842 · Envoltorios con opciones (sfx() no pasa opts): casco de crucero
+// con gate 4/s, nota del tiempo del Compás y motivo completo.
+export function cuernoHoof(opts = {}) { return muted ? false : CUERNO_BANK.hoof(opts); }
+export function cuernoCompasNote(slot, opts = {}) { return muted ? null : playCompasNote({ tone }, slot, opts); }
+export function cuernoMotif(variant = "normal", opts = {}) { return muted ? [] : playCuernoMotif({ tone }, { ...opts, variant }); }
 // Each completed collection has its own short original musical signature.
 export function relicMemoryPhrase(hero,beat=0){
  if(muted)return;const roots={kilo:60,stitcho:62,chispin:71,cat:69,cuerno:67,dragon:52,dino:48,frita:65,pizza:57,yomi:74};

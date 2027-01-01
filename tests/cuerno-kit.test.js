@@ -23,8 +23,8 @@ test("cuerno-kit: nada golpea durante el aviso", () => {
 });
 
 test("cuerno-kit: escalas de daño reutilizan abilities.js", () => {
-  assert.equal(cuernoDamage("J", mk(0)), 19);
-  assert.equal(cuernoDamage("L", mk(0)), 25);
+  assert.equal(cuernoDamage("J", mk(0)), 22); // ohana-842 balance Compás
+  assert.equal(cuernoDamage("L", mk(0)), 30); // ohana-842
   assert.equal(cuernoDamage("F", mk(4)), 0);
   assert.equal(cuernoForm(mk(4)), 5);
   assert.ok(cuernoDamage("L", mk(4)) > cuernoDamage("L", mk(0)));
@@ -79,9 +79,9 @@ test("estela K: vive ~180 f", () => {
   assert.ok(counts[lastSpawn + CUERNO_TRAIL_LIFE - 10] > 0);
   assert.equal(counts[lastSpawn + CUERNO_TRAIL_LIFE + 5], 0);
 });
-test("estela K: daño por tick = rainbow/6 con cooldown 20 f, y crece con la forma", () => {
+test("estela K: daño por tick = rainbow/5 (ohana-842) con cooldown 20 f, y crece con la forma", () => {
   const p0 = mk(0);
-  assert.equal(trailTickDamage(p0), cuernoDamage("L", p0) / 6);
+  assert.equal(trailTickDamage(p0), cuernoDamage("L", p0) / 5);
   assert.ok(trailTickDamage(mk(4)) > trailTickDamage(p0));
   assert.ok(cornadaActive(5) > cornadaActive(1));
   assert.ok(Math.max(...runK(4, 200).counts) > Math.max(...runK(0, 200).counts));
@@ -91,7 +91,7 @@ test("estela K: daño por tick = rainbow/6 con cooldown 20 f, y crece con la for
   runK(0, 260, [e], (g, en, d, o) => { if (o.trail) ticks.push(d); });
   assert.ok(ticks.length >= 2);
   assert.ok(ticks.length <= Math.ceil(CUERNO_TRAIL_LIFE / 20) + 1);
-  for (const d of ticks) assert.equal(d, 25 / 6);
+  for (const d of ticks) assert.equal(d, 30 / 5);
 });
 test("estela K: gancho opcional de efectos", () => {
   const got = []; const p = mk(0);

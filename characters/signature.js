@@ -20,7 +20,7 @@ export const SIGNATURE = {
   frita:   { reach: 12, dmg: 0,  kb: 1,    kind: "fan",   dash: 14, iframe: 8,  low: true },
   pizza:   { reach: 4,  dmg: 2,  kb: 1.25, kind: "wedge", dash: 13, iframe: 8,  hop: -1.4 },
   yomi:    { reach: 10, dmg: 4,  kb: 1.15, kind: "fan",   dash: 12, iframe: 8 }, ia:{ reach: 14, dmg: 2,  kb: 0.95, kind: "zap",   dash: 13, iframe: 9, spark: true },
-  cuerno:  { reach: 6,  dmg: 0,  kb: 1.05, kind: "leaf",  dash: 14, iframe: 8,  hop: -2 },
+  cuerno:  { reach: 6,  dmg: 2,  kb: 1.05, kind: "leaf",  dash: 14, iframe: 8,  hop: -2 },
 };
 
 export function signature(id) {

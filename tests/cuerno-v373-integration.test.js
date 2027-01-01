@@ -30,7 +30,7 @@ test('V373 runtime damage waits for warning and forwards real hits to cooperativ
  clearAbilityFx();const g=world(),e=foe(180);g.enemies=[e];const hits=[];
  g.onAbilityHit=(enemy,damage)=>hits.push({enemy,damage});
  assert.equal(useAbility(g,0),true);
- for(let i=0;i<10;i++){g.t++;updateAbilityFx(g);}
+ for(let i=0;i<7;i++){g.t++;updateAbilityFx(g);} // ohana-842 aviso J 7 f
  assert.equal(e.hp,1000);assert.equal(hits.length,0);
  g.t++;updateAbilityFx(g);
  assert.ok(e.hp<1000);assert.ok(hits.some(h=>h.enemy===e&&h.damage>0));

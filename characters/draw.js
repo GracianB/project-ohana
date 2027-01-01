@@ -1228,7 +1228,7 @@ const q = (v, s) => Math.round((Number(v) || 0) * s);
 return [
 pose.state || "", pose.move || "", pose.form | 0, pose.cuernoBeat || "",
   pose.cuernoMagicSlot ?? -1, q(pose.cuernoDreamT, 2),
-pose.cuernoK?.phase||"",q(pose.cuernoK?.progress,20),
+pose.cuernoK?.phase||"",q(pose.cuernoK?.progress,20),pose.cuernoIdleT!=null?Math.floor(Math.min(8,pose.cuernoIdleT)*4):-1, // ohana-842 idle no se congela
 q(pose.phase, 6), q(pose.speed, 8), q(pose.vy, 8), pose.air ? 1 : 0,
 q(pose.land, 8), q(pose.atk, 10), q(pose.cast, 10), pose.castSlot | 0,
 pose.michiPowerIndex ?? -1, q(pose.powerProgress,20), q(pose.look?.x,6),
@@ -1495,6 +1495,7 @@ if (p.id === "cuerno") {
   pose.cuernoBeat = p._cuernoBeat || "";
   pose.cuernoMagicSlot = Number.isInteger(p._cuernoMagicSlot) ? p._cuernoMagicSlot : -1;
   pose.cuernoDreamT = Math.max(0, Number(p._specialAuroraT) || 0) / 260;
+  pose.cuernoIdleT = (Number(pose.idleT) || 0) / 60; // ohana-842 idle/rest galope
   const rainbowK=p._cuernoKit?.acts?.find(a=>a.key==="K");
   if(!p.dead&&rainbowK){
     pose.cuernoK={phase:rainbowK.phase,progress:rainbowK.t/(rainbowK.phase==="warn"?rainbowK.warn:rainbowK.active)};

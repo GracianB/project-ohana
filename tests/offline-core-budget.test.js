@@ -82,7 +82,13 @@ test("dead and lazy modules are not in the offline core", () => {
     // ohana-841: Horno de Pizza y arte de su capítulo fuera del núcleo
     // (margen inicial 11.659 B), precache completo en ambos.
     "characters/pizza-oven.js",
-    "systems/pizza-chapter-art-v615.js"
+    "systems/pizza-chapter-art-v615.js",
+    // ohana-842: audio/Compás/galope de Cuerno y arte de su capítulo fuera
+    // del núcleo (margen inicial 6.716 B), precache completo en los cuatro.
+    "engine/cuerno-audio.js",
+    "systems/cuerno-compas.js",
+    "characters/cuerno-gallop.js",
+    "systems/cuerno-chapter-art-v610.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }

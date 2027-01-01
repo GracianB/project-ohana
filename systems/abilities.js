@@ -47,7 +47,11 @@ import { CUERNO_FANTASY, startCuernoFantasyTrail,
  drawCuernoSevenHornCrest } from "./cuerno-fantasy.js";
 import { drawCharacter } from "../characters/draw.js";
 import { ROSTER } from "../characters/roster.js";
-import { sfx } from "../engine/audio.js";
+import { sfx, cuernoHoof, cuernoCompasNote, cuernoMotif } from "../engine/audio.js"; // ohana-842
+import { createCompasState, nextCompas, abilityParams, eclipsePhaseAt, cancelEclipse, refreshCompasWindow, eclipseRingDamage, hudState as compasHudState } from "./cuerno-compas.js"; // ohana-842 Compás del Alba + Eclipse
+import { cuernoMoment } from "../engine/cuerno-audio.js"; // ohana-842 voz
+import { cuernoGallopPose, phaseFromRigRadians } from "../characters/cuerno-gallop.js"; // ohana-842 cascos
+import { duckMusic } from "../engine/music.js"; // ohana-842 anticipación Eclipse
 import { damageEnemy, healPlayer, addPlayerXp, addScore, addCombo } from "./mutations.js";
 import { MAX_RUNTIME_GHOSTS, MAX_RUNTIME_PROJECTILES, pushRuntime } from "./runtime.js";
 
@@ -163,6 +167,75 @@ return link;
 }
 
 
+// ohana-842 · COMPÁS DEL ALBA + ECLIPSE (Cuerno oleada S+). Estado transitorio
+// p._compas (sin save): alternar J/K/L marca 3 tiempos (ventana 6 s, repetir
+// no castiga), el cierre potencia y gana corona; 3 coronas + L = Eclipse
+// 4,2 s (anticipación/contacto/totalidad/salida/resaca, cd coronas 45 s,
+// F5 30 s). Enganche único en useAbility→castCuerno, nunca casters muertos.
+export function compasState(p){ if(!p._compas)p._compas=createCompasState(); return p._compas; }
+function compasVoice(game,p,event,partner){
+  const m=cuernoMoment(event,(Number(p.evo)||0)+1,Math.floor((Number(game.t)||0)/60),partner?{partner}:undefined);
+  if(m)game.nums?.add?.(cx(p),p.y-52,"«"+m.line+"»","#fff1ad",true);
+  return m;
+}
+function eclipseRing(game,p){
+  const evo=clamp(Number(p.evo)||0,0,4),r=(30+evo*8)*pw(p);
+  for(const e of game.enemies||[]){
+    if(!canHit(e)||Math.hypot(cx(e)-cx(p),cy(e)-cy(p))>r+Math.max(e.w,e.h)*.35)continue;
+    hitEnemy(game,e,eclipseRingDamage(evo+1,pw(p),{boss:!!e.boss}),
+      {kx:(Math.sign(cx(e)-cx(p))||p.facing||1)*8,ky:-5,stun:24,color:"#cdb8e0",crit:true,hitstop:0});
+  }
+  game.fx?.emit?.(cx(p),cy(p),{color:"#fff1ad",count:game.reduceMotion?6:26,size:3.4,star:true,speed:4.2,life:22});
+}
+export function tickCompas(game,p){
+  if(!p||p.id!=="cuerno")return;
+  const now=abilityNow(game),st=compasState(p);
+  if(p.dead){ // morir apaga tiempos, conserva coronas/cooldown (decisión kit)
+    if(st.beats.length||st.eclipseStartedAt!=null)p._compas={...st,beats:[],lastBeatAt:null,windowExpiresAt:null,eclipseStartedAt:null};
+    if(p._eclipseDuck){p._eclipseDuck=false;try{duckMusic(false);}catch(_){}}
+    game._cuernoTotality=false;game._cuernoEclipsePhase=null;p._eclipsePhase=null;return;
+  }
+  // settle: evento terminado -> coronas 0, música de vuelta
+  if(st.eclipseStartedAt!=null&&now-st.eclipseStartedAt>=4200){
+    p._compas={...st,crowns:0,eclipseStartedAt:null};
+    if(p._eclipseDuck){p._eclipseDuck=false;try{duckMusic(false);}catch(_){}}
+  }
+  const phase=eclipsePhaseAt(p._compas,now),prev=p._eclipsePhase||null;
+  game._cuernoEclipsePhase=phase;game._cuernoTotality=phase==="totality";
+  if(phase!==prev){
+    p._eclipsePhase=phase;
+    if(phase==="contact"){sfx("eclipseIn");eclipseRing(game,p);
+      game.nums?.add?.(cx(p),p.y-64,"🌑 ECLIPSE","#e5d9ff",true);}
+    if(phase==="totality")for(const e of game.enemies||[])
+      if(e&&!e.boss&&!e.dead&&e.hp>0)e.stun=Math.max(e.stun||0,60); // pierden objetivo 1 s
+    if(phase==="exit"){sfx("eclipseOut");eclipseRing(game,p);compasVoice(game,p,"eclipseExit");}
+  }
+  // Cascos de crucero 2+2 (fases 0,12/0,62) con gate 4/s en el banco.
+  const speedNorm=Math.min(1,Math.abs(p.vx||0)/Math.max(3,p.speed||5));
+  const phase01=phaseFromRigRadians(Number(p._rig?.phase)||0);
+  if(p.grounded&&speedNorm>0.15){
+    const pose=cuernoGallopPose({phase:phase01,prevPhase:p._gallopPrevPhase,speedNorm,
+      form:(Number(p.evo)||0)+1,air:false,reduceMotion:!!game.reduceMotion});
+    for(const ev of pose.hoofEvents||[]){
+      cuernoHoof({speedNorm,form:(Number(p.evo)||0)+1,foot:ev.leg?.includes("Near")?"near":"far",reduceMotion:!!game.reduceMotion});
+      if(!game.reduceMotion)game.fx?.emit?.(cx(p)-(p.facing||1)*p.w*.4,p.y+p.h,
+        {color:"#e8dcc4",count:2,size:2,speed:1.1,life:12,gravity:-0.02,up:0.7});
+    }
+  }
+  p._gallopPrevPhase=phase01;
+}
+export function hurtCompas(game,p,loss){
+  if(!p||p.id!=="cuerno"||!(loss>0))return false;
+  const r=cancelEclipse(compasState(p),abilityNow(game),loss/Math.max(1,p.maxHealth||1));
+  if(!r.cancelled)return false;
+  p._compas=r.state;p._eclipsePhase=null;game._cuernoEclipsePhase=null;game._cuernoTotality=false;
+  if(p._eclipseDuck){p._eclipseDuck=false;try{duckMusic(false);}catch(_){}}
+  game.nums?.add?.(cx(p),p.y-56,"ECLIPSE CANCELADO · −1 ♞","#ffb0a0",true);
+  return true;
+}
+export { compasHudState };
+
+
 export function useAbility(game, index) {
 const p = game?.player;
 if (!p || p.dead || !Number.isInteger(index) || index < 0 || index > 5 || (Number(p.evo)||0)<POWER_LEVELS[index]) return false;
@@ -189,7 +262,31 @@ const currentUntil = Number(p.cds[id]);
 if (Number.isFinite(currentUntil) && currentUntil > now) return false;
 // Keep the shared cooldown, flow, cast pose and bond pipeline for the new kit.
 const cuernoKey = p.id === "cuerno" && index < 3 && game.cuernoFx ? ["J", "K", "L"][index] : null;
-if (cuernoKey && !castCuerno(cuernoKey, p, game)) return false;
+// ohana-842 · Compás: se calcula sin comprometer; solo se compromete si el
+// lanzamiento se confirma (castCuerno puede fallar por su cd interno).
+let compasR=null,eclipseCast=false;
+if(p.id==="cuerno"&&index<3){
+  compasR=nextCompas(compasState(p),index,now,{form:(Number(p.evo)||0)+1});
+  if(compasR.blocked){game.nums?.add?.(cx(p),p.y-44,"🌑 L · ECLIPSE EN CURSO","#e5d9ff");return false;}
+  eclipseCast=compasR.eclipseTriggered;
+  if(!eclipseCast)game._cuernoCastParams=abilityParams(index,{form:(Number(p.evo)||0)+1,pw:pw(p),
+    speed:Math.abs(p.vx||0),empowered:compasR.empowered,
+    inTotality:eclipsePhaseAt(compasState(p),now)==="totality"});
+}
+if (cuernoKey && !eclipseCast && !castCuerno(cuernoKey, p, game)) { game._cuernoCastParams=null; return false; }
+if(compasR){ // lanzamiento confirmado: comprometer tiempo/corona/eclipse
+  p._compas=compasR.state;
+  if(eclipseCast){
+    p._eclipsePhase="anticipation";p._eclipseDuck=true;try{duckMusic(true);}catch(_){}
+    cuernoMotif("eclipse");compasVoice(game,p,"eclipse");
+    game.nums?.add?.(cx(p),p.y-56,"🌑 ECLIPSE — L","#e5d9ff",true);
+  }else if(compasR.empowered){
+    cuernoMotif("normal");
+    game.nums?.add?.(cx(p),p.y-48,"♞ COMPÁS DEL ALBA · "+["J","K","L"][index]+"+","#ffe9a8",true);
+    if(compasR.gainedCrown)game.nums?.add?.(cx(p),p.y-64,
+      compasR.crowns>=3?"♞♞♞ ECLIPSE LISTO · PULSA L":"♞ CORONA "+compasR.crowns+"/3","#fff1ad",true);
+  }else if(compasR.marked)cuernoCompasNote(index);
+}
 
 const key = FLOW_KEYS[index + 1];
 const preFlow = currentFlow(game, p);
@@ -208,7 +305,7 @@ game.lastAbilitySlot = index;
 syncState(p);
 if(index===3)p._powerPerformance={index,start:Number(game.t)||0};
 p._cast = { slot: index, t: Number.isFinite(Number(game.t)) ? Number(game.t) : 0, id, form: evo, x:cx(p), y:cy(p), face:p.facing||1 };
-sfx(id);
+if(!eclipseCast)sfx(id); // ohana-842: Eclipse suena en contacto/salida
 game.fx?.emit(cx(p) + (p.facing || 1) * 16, cy(p), { color: def.color, count: index === 3 ? 28 : 10, size: index === 3 ? 4 : 3, star: true, speed: index === 3 ? 3.8 : 2.8, life: 14 });
 
 if (index === 2 && !['chispin','kilo'].includes(p.id) && !(p.id === "stitcho" && id === "caos")) {
@@ -234,7 +331,8 @@ if(p.id==="pizza"){ // ohana-841: enlace J→K, U bloquea 85, I/P snapshot plano
 }
 if (index > 3) castEvolutionAttack(game,index);
 else if (index === 3) castSupreme(game, p, flow);
-else if (!cuernoKey) fn(game, p, evo);
+else if (!cuernoKey && !eclipseCast) fn(game, p, evo);
+if(p.id==="cuerno")game._cuernoCastParams=null; // fallback sin cuernoFx no deja params rancios
 if(p.id==="pizza"&&index>3)registerTemp(game,p,{type:index===4?"iCast":"pConsume"}); // tras snapshot
 if(p.id==="pizza")p._ovenLinkPending=false;
 if (index < 3) {
@@ -530,6 +628,7 @@ p.invuln=Math.max(p.invuln||0,120);
 // V370: 0.4 s rainbow wind-up; sleepers are chosen at cast time.
 momentCast(game,p,3);
 startCuernoDuo(game);
+compasVoice(game,p,"duo","kilo"); // ohana-842 voz dúo U
 add({kind:"uCharge",mode:"cuerno",x:cx(p),y:cy(p),life:OHANA_U_WINDUP,max:OHANA_U_WINDUP,
   targets:dreamTargets,actor:p,room:String(game.roomId||"hub"),color:def.color,evo:Math.max(0,Math.min(4,Number(p.evo)||0))});
 p._specialAuroraT=Math.max(p._specialAuroraT||0,260);
@@ -886,7 +985,9 @@ if(["yomi","ia"].includes(p.id))p._yomiKnowledge=(game.enemies||[]).filter(e=>e.
 updateKiloDuet(game,hitEnemy);
 updateStitchoDuet(game,hitEnemy);
 updateMoments(game);
-if (p.id === "cuerno") updateCuerno(game, p, { hit: hitEnemy });
+if (p.id === "cuerno") { tickCompas(game,p); updateCuerno(game, p, { hit: hitEnemy,
+  onMeleeHit:(g,pp)=>{ pp._compas=refreshCompasWindow(compasState(pp),abilityNow(g),
+    {speedNorm:1,inGallop:true,inTotality:!!g._cuernoTotality}).state; } }); } // ohana-842
 updateChispinDuet(game,hitEnemy);
 updateChispinPizzaPlay(game);
 updateDinoDragonPlay(game);
@@ -976,6 +1077,15 @@ if(game._stitchoDuet&&!activeGuest)drawStitchoDuet(ctx,game._stitchoDuet,cam,t,d
 drawMoments(ctx,game,t);
 if(game._kiloDuet&&!activeGuest)drawKiloDuet(ctx,game._kiloDuet,cam,t,drawCharacter,ROSTER,!!game.reduceMotion);
 if (p.id === "cuerno") drawCuerno(ctx, p, cam, t);
+if (p.id === "cuerno" && game._cuernoEclipsePhase) { // ohana-842 velo Eclipse, sin flash
+  const alpha = game.reduceMotion ? (game._cuernoEclipsePhase==="totality"?0.3:0.12)
+    : {anticipation:0.14,contact:0.3,totality:0.38,exit:0.2,afterglow:0.08}[game._cuernoEclipsePhase]||0;
+  ctx.save();ctx.fillStyle="rgba(18,14,38,"+alpha+")";ctx.fillRect(0,0,ctx.canvas?.width||1280,ctx.canvas?.height||720);
+  ctx.fillStyle="#fff1ad";ctx.beginPath();ctx.arc((ctx.canvas?.width||1280)-90,74,26,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(18,14,38,.92)";ctx.beginPath();
+  const moonK={anticipation:.35,contact:.75,totality:1,exit:.45,afterglow:.1}[game._cuernoEclipsePhase]||0;
+  ctx.arc((ctx.canvas?.width||1280)-90+26*(1-moonK),74,24,0,Math.PI*2);ctx.fill();ctx.restore();
+}
 for (const f of FX) {
 const d = DRW[f.kind];
 if (!d) continue;
@@ -1180,7 +1290,7 @@ if((Number(e._nacarLightUntil)||0)>(Number(g.t)||0))d*=1.15; // marca LA UNDÉCI
 // ohana-835 · Iluminado: +15 % solo daño de farol de Yomi (J/K con
 // lantern:true; L pasa lantern:false porque su ×1,7 ya es el bonus).
 if(o.lantern===true&&g.player?.id==="yomi"&&(Number(e._yomiMarkUntil)||0)>(Number(g.t)||0))d*=1.15;
-if (e.boss) d *= 0.55;
+if (e.boss) d *= 0.55 * (g._cuernoTotality ? 1.25 : 1); // ohana-842 jefe vulnerable en totalidad
 d = Math.max(1, Math.round(d));
 const before=e.hp;
 damageEnemy(e, d);
