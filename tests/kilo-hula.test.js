@@ -11,7 +11,7 @@ test('hula has opposite weight transfers, grounded steps, finite five-form poses
   assert.deepEqual(kiloHulaPose(0,f,true),kiloHulaPose(2.3,f,true));
   for(const t of [0,.4,.8,1.2,1.6,NaN,Infinity]){
    const b=kiloHulaPose(t,f);assert.ok(Object.values(b).flat().every(Number.isFinite));
-   assert.ok(Math.abs(b.hip)<=6&&b.step>=0&&b.heel>=0);
+   assert.ok(Math.abs(b.hip)<=8.5&&b.step>=0&&b.heel>=0); // ohana-844: amplitud legible
   }
  }
 });

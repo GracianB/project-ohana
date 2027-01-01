@@ -8,11 +8,26 @@ export function kiloHulaPose(seconds=0, form=0, reduced=false) {
  const t=Number.isFinite(seconds)?seconds:0, f=Math.max(0,Math.min(4,Number(form)||0));
  const phase=t*Math.PI*2/1.6, sway=reduced?0:Math.sin(phase), wave=reduced?0:Math.sin(phase*2);
  const weight=.65+f*.09;
- return {hip:sway*5*weight,lean:-sway*.09,head:sway*.07,
-  front:[18+sway*10,8+wave*6],back:[-18+sway*10,8-wave*6],
-  step:reduced?0:Math.max(0,Math.sin(phase))*3,
-  heel:reduced?0:Math.max(0,-Math.sin(phase))*3,
-  dip:reduced?0:(1-Math.cos(phase*2))*1.4,skirt:sway*.65};
+ // ohana-844: amplitud, no velocidad — mismo periodo de 1,6 s, recorrido
+ // legible en pantalla (|hip|<=8,5). La hula de combate hereda la frase.
+ return {hip:sway*7.5*weight,lean:-sway*.13,head:sway*.10,
+  front:[20+sway*12,8+wave*6],back:[-20+sway*12,8-wave*6],
+  step:reduced?0:Math.max(0,Math.sin(phase))*4.5,
+  heel:reduced?0:Math.max(0,-Math.sin(phase))*4.5,
+  dip:reduced?0:(1-Math.cos(phase*2))*2.2,skirt:sway*.9};
+}
+// ohana-844 · coreografía idle que respira (pura, reloj inyectado): ciclo
+// 7,2 s = descanso 3,0 -> provocación 1,2 -> frase hula 1,6 -> descanso 1,4.
+// Con un enemigo en 'focus' la provocación se adelanta 1,8 s (empieza a 1,2 s:
+// «ven aquí» dirigido). reduceMotion o reloj sucio: siempre descanso.
+export function kiloIdleBeat(seconds=0, presenceKind='idle', reduced=false) {
+ if(reduced||!Number.isFinite(seconds))return {kind:'rest',time:0};
+ const cycle=7.2, shift=presenceKind==='focus'?1.8:0;
+ let s=(seconds+shift)%cycle;if(s<0)s+=cycle;
+ if(s<3)return {kind:'rest',time:s};
+ if(s<4.2)return {kind:'taunt',time:s-3};
+ if(s<5.8)return {kind:'dance',time:s-4.2};
+ return {kind:'rest',time:s-5.8};
 }
 function applyHula(r,pose,d,f,seconds,blend=1) {
  const b=kiloHulaPose(seconds,f,pose.reduceMotion), sy=-d.ll-d.th;
@@ -27,11 +42,14 @@ function applyHula(r,pose,d,f,seconds,blend=1) {
  }
  r.skirt+=b.skirt*blend;r.hairLag-=b.skirt*.5*blend;
  r.flare+=.25*blend;r.armOver=true;r.backBend=true;if(blend>.5)r.backOver=false; // V462: far arm stays BEHIND the dress
- r.mood='happy';r.mouth='smile';r.paci=false;r.uke=f>0?'back':null;r.fx=null;
+ r.mood='happy';r.mouth='smile';r.paci=false;r.uke=f>0?'back':null;
+ // ohana-844: la hula ya no anula el fx — notas e hibiscos alternan por
+ // frase (1,6 s); la bebé solo flores; reduceMotion, sin fx animado.
+ r.fx=pose.reduceMotion?null:(f===0||Math.floor(seconds/1.6)%2!==0?'flowers':'notes');r.fxK=.5;
 }
 const SKIN = "#c68657";
 const HAIR = "#2b2233";
-const HAIR_HI = "#6a5a8c";
+const HAIR_HI = "#b07a8c"; // ohana-844: rim cálido (antes violeta #6a5a8c)
 const IRIS = "#7a4520";
 
 const DIM = [
@@ -454,7 +472,34 @@ function solve(pose, d, f) {
   if(pose.kiloPerformance){
     const b=pose.kiloPerformance;
     const blend=b.kind==='entrance'?Math.min(1,b.time*4,Math.max(0,(1.6-b.time)*4)):1;
-    if(b.kind!=='remate')applyHula(r,pose,d,f,b.time,blend);
+    // ohana-844: descanso y provocación de la coreografía idle no son hula.
+    if(b.kind==='rest'){
+      // Peso que cambia de pie (±2 lento), ukelele a la espalda y pétalos a
+      // la deriva; la presencia (mirada) actúa en draw() en este tramo.
+      if(!pose.reduceMotion){r.hipX=Math.sin(b.time*Math.PI*2/3)*2;r.fx='petal-drift';r.fxK=.5;}
+      r.uke=f>0?'back':null;
+    } else if(b.kind==='taunt'){
+      // Provocación <=1,2 s con blend de 0,15 s en entrada/salida: guiño +
+      // golpe de cadera + rasgueo corto (flourish n=0). F3 saluda con el
+      // bastón (n=2, sin segundo instrumento); F0 palmas, chupete fuera
+      // solo en el pico.
+      const env=Math.max(0,Math.min(1,b.time/.15,(1.2-b.time)/.15)),k=ease(env);
+      r.hipX=Math.sin(Math.PI*Math.min(1,b.time/1.2))*3.5*k;r.lean=-r.hipX*.02;
+      r.mood='happy';r.wink=k>.35;r.headRot=.08*k;
+      if(f===3){
+        r.handF=L2(r.handF,[hx+hr*.95+Math.sin(b.time*9)*3,sy-14],k);r.armOver=true;
+        r.mouth=k>.35?'open':'smile';r.fx=pose.reduceMotion?null:'flowers';r.fxK=.5*k;
+      }else if(f===0){
+        r.handF=L2(r.handF,[xF+7+Math.sin(b.time*10)*3,sy-al*.35],k);
+        r.handB=L2(r.handB,[xB-7-Math.sin(b.time*10)*3,sy-al*.35],k);
+        r.paci=k<=.6;r.fx=pose.reduceMotion?null:'flowers';r.fxK=.5*k;
+      }else{
+        if(k>.3){r.uke='play';r.armOver=true;
+          r.handB=L2(restB,[xF+al*.9,sy+1],k);
+          r.handF=L2(restF,[xF+1,sy+al*.62+Math.sin(b.time*10)*2.5],k);}
+        r.mouth='open';r.fx=pose.reduceMotion?null:'notes';r.fxK=k;
+      }
+    } else if(b.kind!=='remate')applyHula(r,pose,d,f,b.time,blend);
     if(b.kind==='remate'){
       const frame=b.time*60,hit=frame>=7&&frame<=20,wind=frame<6;
       r.uke='back';r.fx=null;r.paci=false;r.armOver=true;r.backOver=false;r.mood=hit?'happy':'normal';r.mouth=hit?'open':'smile';
@@ -502,6 +547,9 @@ function head(ctx, R, pose, f, hr, r) {
   ctx.lineCap = "round";
   ctx.beginPath(); ctx.arc(-hr * 0.1, -hr * 0.05, hr * 0.78, -2.5, -1.7); ctx.stroke();
   ctx.beginPath(); ctx.arc(-hr * 0.1, -hr * 0.05, hr * 0.78, -1.5, -1.25); ctx.stroke();
+  // ohana-844: segundo arco fino de atardecer en el borde superior-izquierdo.
+  ctx.strokeStyle = "rgba(255,217,160,0.8)"; ctx.lineWidth = hr * 0.045;
+  ctx.beginPath(); ctx.arc(-hr * 0.1, -hr * 0.05, hr * 0.86, -2.45, -1.85); ctx.stroke();
   ctx.restore();
 
   drawKiloHairFront(ctx,R,pose,f,hr,r);
@@ -744,7 +792,7 @@ function torso(ctx, R, pose, f, d, r) {
   ctx.restore();
   dressPath(ctx, x0, sy, hemY, wT, wH, shift, f, r.flare, wave);
   R.paint(ctx, null);
-  R.shine(ctx, x0 - wT * 0.4, sy + 5, 2.2, 4, 0.45);
+  R.shine(ctx, x0 - wT * 0.4, sy + 5, 2.2, 4, 0.6); // ohana-844: rim cálido del vestido
   if (f === 3) {
     // Super Kilo: teal pareo wrapped over the crimson dress, knotted at the hip;
     // its tie ends swing half a beat behind the skirt.
@@ -894,6 +942,20 @@ function effects(ctx, R, pose, f, d, r, headTop) {
     ctx.restore();
     hibiscus(ctx, R, Math.cos(t * 0.3) * 26, -d.ll * 0.6 + Math.sin(t * 0.3) * 4, 4.5, "#ff6f91", t * 0.2);
     hibiscus(ctx, R, Math.cos(t * 0.3 + Math.PI) * 24, -d.ll * 0.7 - Math.sin(t * 0.3) * 3, 3.8, "#ffd23f", -t * 0.2);
+  } else if (r.fx === "petal-drift") {
+    // ohana-844: descanso con pétalos — 3 pétalos orbitando lento a la
+    // altura de la cadera, alfa <=0,5, sin gradientes.
+    const cols = ["#ff9ab0", "#ffd36a", "#ffffff"];
+    for (let i = 0; i < 3; i++) {
+      const a = t * 0.02 + i * (Math.PI * 2 / 3);
+      ctx.save();
+      ctx.globalAlpha *= 0.5;
+      ctx.translate(Math.cos(a) * 20, -d.ll - 4 + Math.sin(a * 1.7) * 5);
+      ctx.rotate(a * 1.3);
+      ctx.fillStyle = cols[i];
+      ctx.beginPath(); ctx.ellipse(0, 0, 3.4, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   } else if (r.fx === "flowers") {
     const cols = ["#ff6f91", "#ffd23f", "#ffffff", "#ff4d6d", "#7fe0ff"];
     for (let i = 0; i < 7; i++) {
@@ -986,7 +1048,7 @@ function draw(ctx, pose, R) {
       r.flare += beat * .5; r.hairUp += beat * .25;
     }
   }
-  if(st==='idle'&&!pose.kiloPerformance&&!pose.kiloWelcome&&pose.kiloPresence?.attention>.2){
+  if(st==='idle'&&pose.kiloPerformance?.kind!=='dance'&&!pose.kiloWelcome&&pose.kiloPresence?.attention>.2){ // ohana-844: en descanso/provocación por fin mira
     const attention=pose.kiloPresence.attention;r.headRot+=(pose.kiloPresence.lookY||0)*.04*attention;r.lean+=(pose.kiloPresence.lookX||0)*.025*attention;
     if(pose.kiloPresence.kind==='friend'||pose.kiloPresence.kind==='memory'){r.mood='happy';r.mouth='smile';}
     else if(pose.kiloPresence.kind==='listen'){r.mood='normal';r.mouth='o';r.hairLag+=attention*.035;}
@@ -1154,4 +1216,6 @@ export function kiloUkeStrap(ctx, sy, d, f) {
   ctx.strokeStyle = f === 4 ? "#f0b040" : "#a5683a"; ctx.lineWidth = 2.2; ctx.stroke();
   ctx.restore();
 }
-export const KILO_VISUAL_H=Object.freeze([60,72,82,92,104]);
+// ohana-844: +18% óptico con un solo mando (F4 +27%: el paso F3->F4 era
+// +4%). OPTICAL_SCALE medido y hitboxes intactos; sigue siendo la pequeña.
+export const KILO_VISUAL_H=Object.freeze([71,85,97,109,132]);

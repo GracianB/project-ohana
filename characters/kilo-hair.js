@@ -16,7 +16,7 @@ export function drawKiloHairBack(c,R,p,f,hr,r){
   c.fillStyle=['#211e2e','#302535','#423146'][j];c.strokeStyle='#201c2d';c.lineWidth=hr*.065;
   c.beginPath();c.moveTo(bx+off+width,by-hr*.22);c.bezierCurveTo(bx-hr*.6+off,by+len*.1,tip-hr*.5+wave,by+len*.7,tip,yy);
   c.quadraticCurveTo(tip+hr*.21,yy+hr*.14,tip+hr*.28,yy-hr*.16);c.bezierCurveTo(tip+width+wave,by+len*.64,bx+off+width*1.5,by+len*.2,bx+off+width,by-hr*.22);c.fill();c.stroke();
-  line(c,j===1?'#80647d':'#65516f',hr*.045,()=>{c.moveTo(bx+off,by+hr*.1);c.bezierCurveTo(bx-hr*.2+off,by+len*.35,tip-hr*.18+wave,by+len*.7,tip+hr*.09,yy-hr*.13);});
+  line(c,j===1?'#a87f92':'#8a6a80',hr*.045,()=>{c.moveTo(bx+off,by+hr*.1);c.bezierCurveTo(bx-hr*.2+off,by+len*.35,tip-hr*.18+wave,by+len*.7,tip+hr*.09,yy-hr*.13);});
  }
  if(f===3){
   for(let j=0;j<7;j++){const k=j/7,x=bx+wind*k+Math.sin(j*Math.PI)*hr*.08,y=by+len*(.15+k*.68);oval(c,x,y,hr*.20,hr*.15,j%2?'#49354e':'#332a40');line(c,'#92738c',hr*.03,()=>{c.moveTo(x-hr*.13,y-hr*.07);c.quadraticCurveTo(x,y+hr*.08,x+hr*.13,y-hr*.07);});}
