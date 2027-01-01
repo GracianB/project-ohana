@@ -25,7 +25,7 @@ test("offline install stays under 5 MB and keeps the boot graph", () => {
   assert.match(version, /^ohana-\d+$/);
   assert.ok(core.length > 300, "the core must contain the whole boot module graph");
   assert.ok(coreBytes < 5 * 1024 * 1024, "core is " + (coreBytes / 1048576).toFixed(3) + " MB");
-  for (const required of ["./index.html", "./game.js?v=" + version, "./style.css?v=" + version, "./fonts.css?v=" + version, "./systems/title.js?v=" + version, "./systems/intro.js?v=" + version, "./characters/roster.js?v=" + version]) {
+  for (const required of ["./index.html", "./game.js?v=" + version, "./style.css?v=" + version, "./fonts.css?v=" + version, "./systems/title.js?v=" + version, "./systems/intro.js?v=" + version, "./characters/roster.js?v=" + version, "./characters/michi-horn.js?v=" + version]) {
     assert.ok(core.includes(required), "missing from core: " + required);
   }
 });
@@ -63,7 +63,9 @@ test("dead and lazy modules are not in the offline core", () => {
     "worlds/nacar-seabed.js",
     // ohana-835: Vigilia y arte de capítulo Yomi, fuera del núcleo.
     "characters/yomi-revolution.js",
-    "systems/yomi-chapter-art-v616.js"
+    "systems/yomi-chapter-art-v616.js",
+    // ohana-836: arte de capítulo Michi fuera; el cuerno sí es núcleo.
+    "worlds/michi-adventure-art.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }

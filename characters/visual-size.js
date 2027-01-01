@@ -11,9 +11,16 @@ export const DINO_DRAGON_HEIGHT = STANDARD_HERO_HEIGHT;
 // Dragón's measured height includes its raised wings; +30% keeps its BODY the
 // same optical size as Dino's at every form instead of a shrunken torso.
 export const DRAGON_WING_ALLOWANCE = 1.30;
+// Michicornio (rebel line, ohana-836): monotonic CORE curve, feet -> pearl tip.
+// The horn is identity, never body: outside the hitbox on purpose.
+// MICHI_ART_CORE is measured art height (idle, reduceMotion); re-measure with
+// tests/browser/michicornio-cuerno-escala.mjs before changing the art.
+export const MICHI_CORE_TARGET = Object.freeze([62, 74, 86, 100, 116]);
+export const MICHI_ART_CORE = Object.freeze([84.7, 108.3, 65.8, 128.7, 144.8]);
+export const MICHI_SCALE = Object.freeze(MICHI_CORE_TARGET.map((h, f) => h / MICHI_ART_CORE[f]));
 export const HERO_HEIGHT_TARGET = Object.freeze({
-  // The final cat intentionally condenses into a small floating ghost.
-  cat: Object.freeze([55,70,42,120,80]),
+  // Selector/title/camp promise exactly the gameplay core curve.
+  cat: MICHI_CORE_TARGET,
   // Nácar medusa viva (ohana-834): ×1,15 óptico (55/74/92/110/128), techo estándar 140.
   nacar: Object.freeze([55,74,92,110,128]),
   dino: DINO_DRAGON_HEIGHT,
@@ -42,7 +49,5 @@ export const CALIBRATED_VISUAL_H = Object.freeze(Object.fromEntries(
 ));
 
 // Optical normalization of the remaining Canvas silhouettes; hitboxes stay physical.
-// Five different Michi anatomies, measured through the production draw path.
-// Visible heights approximately 70/89/64/129/76 px; compact panther and ghost are intentional.
-// Visual normalization only; gameplay collision boxes remain unchanged.
-export const OPTICAL_SCALE = Object.freeze({"kilo": [0.8594, 0.8537, 0.8854, 0.9189, 0.8451], "stitcho": [1.22, 1.02, 1.18, 1.06, 1.08], "chispin": [1.10, 0.975, 0.865, 0.875, 0.935], "cat": [1.3937, 1.1517, 1.413, .94, 1.089], "cuerno": [1.0185, 1.129, 1.0241, 1.0408, 1.0256]});
+// Michicornio is scaled by MICHI_SCALE above; no optical patch.
+export const OPTICAL_SCALE = Object.freeze({"kilo": [0.8594, 0.8537, 0.8854, 0.9189, 0.8451], "stitcho": [1.22, 1.02, 1.18, 1.06, 1.08], "chispin": [1.10, 0.975, 0.865, 0.875, 0.935], "cuerno": [1.0185, 1.129, 1.0241, 1.0408, 1.0256]});

@@ -1,4 +1,5 @@
 // Character-bound materials and ornaments. They never spawn gameplay entities.
+export const MICHI_NEON=Object.freeze(['#77ffe5','#ff88df','#ce94ff','#67fff0','#baffed']);
 export function drawMichiDetails(a,p,form){
  const{c,shape,stroke,oval}=a;
  if(form===0){
@@ -31,14 +32,14 @@ export function drawMichiDetails(a,p,form){
 
 export function drawMichiNeon(a,p,form){
  if(form===2)return; // Melanistic coat stays black, without violet/neon body paint.
- const{c,stroke,oval}=a,colors=['#77ffe5','#ff88df','#ce94ff','#67fff0','#baffed'],col=colors[form];
+ const{c,stroke,oval}=a,col=MICHI_NEON[form];
  c.save();c.globalAlpha=.68+p.breath*.09;c.strokeStyle=col;c.shadowBlur=0;c.lineCap='round';
- const paths=[[-24,-29,-10,-31,0,-25],[-12,-50,0,-42,12,-50],[-31,-43,-15,-51,4,-46],[-14,-63,-1,-50,13,-63],[-15,-45,-8,-30,2,-19]],q=paths[form];
+ const paths=[[-24,-29,-10,-31,0,-25],[-12,-50,0,-42,12,-50],[-31,-43,-15,-51,4,-46],[-14,-63,-1,-50,13,-63],[-27,-82,-15,-58,4,-35]],q=paths[form];
  c.globalAlpha=.15;stroke(col,5,()=>{c.moveTo(q[0],q[1]);c.quadraticCurveTo(q[2],q[3],q[4],q[5]);});c.globalAlpha=.78+p.breath*.07;stroke(col,1.6,()=>{c.moveTo(q[0],q[1]);c.quadraticCurveTo(q[2],q[3],q[4],q[5]);});
  // Three luminous fur marks, contained on the actor rather than a screen veil.
- const x=form===2?-13:form===4?-12:form===0?-15:-7,y=form===2?-34:form===4?-43:form===0?-21:form===3?-52:-35;
+ const x=form===2?-13:form===4?-22:form===0?-15:-7,y=form===2?-34:form===4?-78:form===0?-21:form===3?-52:-35;
  for(let i=0;i<3;i++)stroke(col,1.1,()=>{c.moveTo(x+i*5,y);c.lineTo(x+i*5-2,y+5);});
- if(form===4){oval(0,-46,1.6,3,'#f1ffd9');}
+ if(form===4){oval(0,-84,2.9,5.5,'#f1ffd9');}
  c.restore();
 }
 

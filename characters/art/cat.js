@@ -7,7 +7,6 @@ import {michiMotion} from "../michi-motion.js";
 import {michiGenome,jellyPulse,drawJellyBell,drawTentacle} from "../michi-jelly.js";
 import {michiLaunchKick,michiLaunchFrame,drawCatTail,drawFairyWing} from "../michi-anatomy.js";
 // Michicornio: luminous kitten → sky fairy → living jelly → tide star → astral capybara.
-export const MICHI_VISUAL_H=[60,72,84,94,106];
 const TAU = Math.PI * 2;
 
 // V353 · Five-act facial/ear/tail/paw direction, exclusively for the

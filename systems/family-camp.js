@@ -13,7 +13,6 @@ import {CAMP_HEROES,campNearest,campViewport,campPresentation} from './family-ca
 import {menuPaintAllowedInDocument} from './menu-visibility.js';
 import {reducedMotion} from './cinema-kit.js';
 import {heroHeightTarget} from '../characters/visual-size.js';
-import {MICHI_VISUAL_H} from '../characters/art/cat.js';
 import {CHISPIN_VISUAL_H} from '../characters/art/chispin.js';
 import {STITCHO_VISUAL_H} from '../characters/art/stitcho.js';
 import {KILO_VISUAL_H} from '../characters/art/kilo.js';
