@@ -1,4 +1,4 @@
-const VERSION = "ohana-829";
+const VERSION = "ohana-830";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -653,7 +653,7 @@ const PRECACHE_CORE = PRECACHE.filter((asset) => {
 // versions. Generated from committed source files; the release gate verifies
 // every digest against the working tree before publication.
 const PRECACHE_REVISIONS = {
-  "systems/quimera-observatory-battle-view.js": "ed89106e249533a49f28d8e9806f2676fd58840b",
+  "systems/quimera-observatory-battle-view.js": "b722bc484ffc5b47ceb5a808cff307adcfaaca74",
   "systems/quimera-observatory-battle.js": "fb1e8953dd6276ae615374e1f412baec3298704c",
   "systems/quimera-observatory-records.js": "dac0f1183efb42b70ca17a47d5b8e09e8590840d",
   "systems/quimera-observatory-guide.js": "c7618d5ecd4e4ee451e76f29bbe29dab4d22a2d1",
@@ -705,8 +705,8 @@ const PRECACHE_REVISIONS = {
   "systems/quimera-energy.js": "c157cfc1379196e4d221809ba64c5974c41e7536",
   "systems/quimera-arena.js": "1f747bbaa896be60d642cde2f59eb6e5c94083ab",
   "systems/quimera-eclipse.js": "cd9446074bddea4c8e4553d19ff1b2ea336ada08",
-  "systems/astral-odyssey.js": "df7387649d959ac03954974f0ada755f08580e5f",
-  "systems/astral-odyssey-view.js": "f3ca7ed628786c8357d58ac8d28a91572b41735a",
+  "systems/astral-odyssey.js": "db8d3f8bd715ed8895f464addf1cea4265ae318f",
+  "systems/astral-odyssey-view.js": "7e9b858cd6122d6a914884dc7f7c76f0b7019a15",
   "systems/quimera-effects.js": "a7ca143ee6c298310c5732dec080cdd8c31eed09",
   "systems/kilo-presence.js": "da52df09627e8136a72282355c34cb865507d443",
   "characters/kilo-hair.js": "b881e022c1572018a9856c258220d9e872924a77",
@@ -737,9 +737,9 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "696ee3db7461eb4feccde2cd244e688e09ae5a8d",
+  "systems/hoku-atlas.js": "1e32a251416da0af4c39ecfb0f4fcfdf158000ac",
   "systems/hoku-atlas-model.js": "f5657462dc1ca6cad18705b2eb4180b715683d9d",
-  "hoku-atlas.css": "49887891a858d48c4d30385b051bd39226d3916e",
+  "hoku-atlas.css": "35bd41c2376255e9b840b51a8036f088bcee85c2",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
   "multiplayer/entry-route.js": "b87581ae8aa936db3b7d1e390f9e13176793bad2",
   "final-ritual.css": "cb3fa260f55cd948ce875311f33f0adffcdfb16a",
@@ -956,7 +956,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "ca56fb8427c946c3d714cbc007de86ba2e236e3c",
-  "index.html": "122cfa95e5e161aba6e7600e57f95530a12b4edb",
+  "index.html": "6f71b96b745f2c498f832e300a91dfd8b08cc6f8",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",

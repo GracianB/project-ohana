@@ -76,6 +76,11 @@ try{
    const passport=await download;await passport.saveAs(out+'/earned-passport.json');
    const saved=JSON.parse(await fs.readFile(out+'/earned-passport.json','utf8'));assert.deepEqual(saved.missions.map(m=>m.id),['tide-1']);
    await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});await p.reload();
+   await p.locator('.atlas-welcome .oi-enter').click();
+   await p.waitForFunction(()=>{const b=document.querySelector('.atlas-astral');return b&&!b.disabled&&b.textContent.includes('★1/10');});
+   await p.locator('.atlas-astral').click();assert.equal(await progress(),1,'stars persist as a re-verified passport');
+   await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});
+   await p.evaluate(()=>localStorage.removeItem('ohana-astral-passport-v1'));await p.reload();
    await p.locator('.atlas-welcome .oi-enter').click();await p.locator('.atlas-astral').click();assert.equal(await progress(),0);
    // A fresh session receives the challenge but none of its sender's progress.
    await map.locator('.astral-echo summary').click();
@@ -125,7 +130,12 @@ try{
    await p.screenshot({path:out+'/mission-'+width+'x'+height+'.png'});
    await p.locator('#battle-finish').click();assert.equal(await progress(),0);
   }
-  await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});assert.deepEqual(await storage(),before);assert.deepEqual(errors,[]);
+  await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});
+  const after=await storage(),addedKeys=Object.keys(after).filter(k=>!(k in before));
+  assert.deepEqual(addedKeys,width===1440?['ohana-astral-passport-v1']:[]);
+  for(const k of Object.keys(before))assert.equal(after[k],before[k],k);
+  if(width===1440)assert.deepEqual(JSON.parse(after['ohana-astral-passport-v1']).missions.map(m=>m.id),['tide-1']);
+  assert.deepEqual(errors,[]);
   await ctx.close();
  }
  // In a real Chromium JS runtime, reproduce all the mission proofs using the
@@ -150,5 +160,5 @@ try{
  assert.equal(proof.summary.completed,10);assert.equal(proof.summary.zenith,true);
  for(const row of proof.rows){await fs.writeFile(out+'/'+row.id+'.png',Buffer.from(row.png,'base64'));delete row.png;}
  await fs.writeFile(out+'/expedition-proof.json',JSON.stringify(proof,null,2));await p.close();
- console.log('PASS V900 constellation: native mission receipt, three viewports, demo isolation, session survival and ten input-only contracts');
+ console.log('PASS V900 constellation: native mission receipt, three viewports, demo isolation, session survival, verified persistence and ten input-only contracts');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
