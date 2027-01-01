@@ -64,7 +64,7 @@ test("V350 Kilo effects have local finite geometry, no invisible combat notes",(
 });
 
 test("V350 all five evolutionary silhouettes retain their personal clothing and supported wings",()=>{
- assert.deepEqual([...KILO_VISUAL_H],[60,72,82,92,104]);
+ assert.deepEqual([...KILO_VISUAL_H],[71,85,97,109,132]); // ohana-844: +18% presencia
  assert.equal(WELCOME_CAST_ORDER.filter(id=>id==="kilo").length,1);
  assert.equal(typeof kiloFootwork,"function");
  for(let form=0;form<5;form++){

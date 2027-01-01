@@ -71,6 +71,7 @@ export const FLOURISH_TIMING = Object.freeze({
   frita: Object.freeze({ need: 66, dur: 72 }), // ohana-840: gesto ≤1,2 s, ciclo de 6
   nacar: Object.freeze({ need: n => (n === 0 ? 54 : 210), dur: n => (n % 2 === 0 ? 66 : 144) }),
   cuerno: Object.freeze({ need: Infinity, dur: 66 }), // ohana-842: idle/rest del módulo galope (idleT no se resetea)
+  kilo: Object.freeze({ need: Infinity, dur: 72 }), // ohana-844: coreografía kiloIdleBeat manda; el genérico (80f=1,33s) supera 1,2s
 });
 export function computePose(p, t, opts = {}) {
 const prof = profileOf(p);

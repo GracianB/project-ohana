@@ -5,7 +5,7 @@ import {applyTenActionPose} from './ten-action-acting.js';
 import {applyPowerPerformance} from './power-performance.js';
 import {CHISPIN_VISUAL_H} from "./art/chispin.js";
 import {STITCHO_VISUAL_H} from "./art/stitcho.js";
-import {KILO_VISUAL_H} from "./art/kilo.js";
+import {KILO_VISUAL_H, kiloIdleBeat} from "./art/kilo.js";
 import { computePose, enhancePose, motionProfile, isDuetProtected, R } from "./rig.js";
 import { ART } from "./art/index.js";
 import { drawKineticSignature } from "./kinetic-stagecraft.js";
@@ -1125,9 +1125,13 @@ ctx.restore();
 
 function drawFlavor(ctx, id, H, t, evo, front, alphaScale=1) {
 const fl = FLAVOR[id];
-if (!fl || evo < 2) return;
+// ohana-844: Kilo lleva pétalos desde bebé (F0 n=2, F1 n=3, alfa x0,7:
+// brisa, no confeti); el resto conserva el corte evo<2.
+const kiloBaby = id === "kilo" && evo < 2;
+if (!fl || (evo < 2 && !kiloBaby)) return;
 if (front && H > 140) return;
-const n = evo * 2 + (evo >= 4 ? 4 : 0);
+const n = kiloBaby ? evo + 2 : evo * 2 + (evo >= 4 ? 4 : 0);
+if (kiloBaby) alphaScale *= 0.7;
 ctx.save();
 for (let i = 0; i < n; i++) {
 const seed = i * 2.399;
@@ -1379,19 +1383,34 @@ cg.globalAlpha = 1;
 }
 const ink = sheet("ink", W);
 const ig = ink.getContext("2d");
-ig.setTransform(1, 0, 0, 1, 0, 0);
-ig.clearRect(0, 0, W, W);
-ig.drawImage(color, 0, 0);
-ig.globalCompositeOperation = "source-in";
-ig.fillStyle = charId==="cat"?"#443451":"#1a1022";
-ig.fillRect(0, 0, W, W);
-ig.globalCompositeOperation = "source-over";
+const silhouette = (col) => {
+  ig.setTransform(1, 0, 0, 1, 0, 0);
+  ig.clearRect(0, 0, W, W);
+  ig.drawImage(color, 0, 0);
+  ig.globalCompositeOperation = "source-in";
+  ig.fillStyle = col;
+  ig.fillRect(0, 0, W, W);
+  ig.globalCompositeOperation = "source-over";
+};
 const pg = presentCanvas.getContext("2d");
 pg.setTransform(1, 0, 0, 1, 0, 0);
 pg.clearRect(0, 0, W, W);
-const o = (charId==="cat"?1.1:3.4) * ps;
-const dirs = [[o, 0], [-o, 0], [0, o], [0, -o]];
-for (let i = 0; i < dirs.length; i++) pg.drawImage(ink, dirs[i][0], dirs[i][1]);
+const stamp = (o, alpha) => {
+  pg.globalAlpha = alpha;
+  pg.drawImage(ink, o, 0); pg.drawImage(ink, -o, 0);
+  pg.drawImage(ink, 0, o); pg.drawImage(ink, 0, -o);
+  pg.globalAlpha = 1;
+};
+if (charId === "kilo") {
+  // ohana-844: contorno cálido doble pasada solo Kilo, reutilizando la hoja
+  // ink (sin canvas nuevo): halo atardecer #ff9a5c alfa 0,55 a 5,2*ps y
+  // núcleo ciruela #2a1220 a 3,0*ps. La despega de fondos oscuros sin neón.
+  silhouette("#ff9a5c"); stamp(5.2 * ps, 0.55);
+  silhouette("#2a1220"); stamp(3.0 * ps, 1);
+} else {
+  silhouette(charId === "cat" ? "#443451" : "#1a1022");
+  stamp((charId === "cat" ? 1.1 : 3.4) * ps, 1);
+}
 pg.drawImage(color, 0, 0);
 cached.key = key;
 ctx.drawImage(presentCanvas, -U / 2, -U * 0.78, U, U);
@@ -1511,8 +1530,13 @@ if(p.id==='kilo'&&!p.dead&&pose.state!=='hurt'){
    pose.kiloPerformance={kind:'dance',time:(p._kiloFlightT>0?t-(p._kiloFlightAt??t):age)/60};
  else if(entry>=0&&entry<96&&!moving&&!air&&pose.state==='idle')
    pose.kiloPerformance={kind:'entrance',time:entry/60};
- else if(!moving&&!air&&pose.state==='idle'&&!pose.reduceMotion)
-   pose.kiloPerformance={kind:'dance',time:t/60};
+ else if(!moving&&!air&&pose.state==='idle'){
+   // ohana-844: idle que respira (descanso -> provocación <=1,2s -> hula),
+   // en vez del dance perpetuo que anulaba presencia y notas. Las
+   // prioridades de arriba (vuelo/cast/entrada/remate/finale) intactas.
+   const beat=kiloIdleBeat(t/60,p._kiloPresence?.kind,pose.reduceMotion);
+   pose.kiloPerformance={kind:beat.kind,time:beat.time};
+ }
 }
 if(p.id!=='kilo'&&!p.dead&&!pose.reduceMotion&&pose.state==='idle'&&!moving&&!air){
  const entry=t-(Number.isFinite(Number(p._ohanaEntranceAt))?Number(p._ohanaEntranceAt):-9999);
@@ -1621,7 +1645,7 @@ ctx.scale(facing, 1);
 ctx.translate(recoilX + lunge, -formLift-(pose.powerLift||0)*H);
 
 const chispaRm=options.reduceMotion===true;
-if (!michiRig && evo >= 1 && !air && !(p.id==="chispin"&&chispaRm)) { if(p.id==="chispin"){ctx.save();ctx.globalAlpha*=0.5;drawGroundRing(ctx,H,evo>=4?"#ff5ad8":color,t);ctx.restore();} else drawGroundRing(ctx, H, color, t); }
+if (!michiRig && (evo >= 1 || p.id === "kilo") && !air && !(p.id==="chispin"&&chispaRm)) { if(p.id==="chispin"){ctx.save();ctx.globalAlpha*=0.5;drawGroundRing(ctx,H,evo>=4?"#ff5ad8":color,t);ctx.restore();} else drawGroundRing(ctx, H, color, t); } // ohana-844: anillo también F0 Kilo
 if(!michiRig)drawFlavor(ctx, p.id, H, t, evo, false, p.id==="chispin"?(chispaRm?0.35:0.55):1);
 // Kilo's pale solar orbit belongs behind the body; the active L hoop keeps its own split depth.
 if(p.id==='kilo')drawEvolutionSignatureFX(ctx,p,H,pose,t);

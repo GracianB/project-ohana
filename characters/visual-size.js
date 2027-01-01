@@ -34,6 +34,9 @@ export const HERO_HEIGHT_TARGET = Object.freeze({
   // apart by silhouette (wide elastic slice vs. tall crisp fry).
   pizza: STANDARD_HERO_HEIGHT,
   frita: STANDARD_HERO_HEIGHT,
+  // Kilo (ohana-844): menú = juego; deja de caer a la curva genérica
+  // CALIBRATED_HEIGHT. Algo por debajo del bbox en juego para la tarjeta.
+  kilo: Object.freeze([70, 78, 90, 110, 128]),
 });
 export function heroHeightTarget(id, form) {
   const f = Math.max(0, Math.min(4, Math.round(Number(form) || 0)));

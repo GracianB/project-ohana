@@ -37,14 +37,16 @@ const mockCtx=(width=1280,height=720)=>{
  return ctx;
 };
 
-test('ohana-826 escala Stitcho: bbox en banda 1,27-1,40x Kilo',()=>{
+test('ohana-826 escala Stitcho: bbox en banda 1,05-1,20x Kilo (ohana-844)',()=>{
  assert.deepEqual([...OPTICAL_SCALE.stitcho],[1.22,1.02,1.18,1.06,1.08]);
  // Bbox alfa medido en Chromium con esta escala (px visibles por forma).
+ // ohana-844: Kilo +18% (F4 +27%); bbox Kilo esperado = medido 826 escalado
+ // por KILO_VISUAL_H nuevo/viejo, pendiente de remedición en navegador.
  const bbox=[79,89,104,124,152];
- const kiloBbox=[62,66,78,95,109];
+ const kiloBbox=[62,66,78,95,109].map((h,f)=>Math.round(h*[71,85,97,109,132][f]/[60,72,82,92,104][f]));
  for(let f=0;f<5;f++){
   const ratio=bbox[f]/kiloBbox[f];
-  assert.ok(ratio>=1.2&&ratio<=1.45,`forma ${f}: ratio ${ratio.toFixed(2)} fuera de banda`);
+  assert.ok(ratio>=1.05&&ratio<=1.20,`forma ${f}: ratio ${ratio.toFixed(2)} fuera de banda`);
   const h=STITCHO_VISUAL_H[f]*OPTICAL_SCALE.stitcho[f];
   assert.ok(h>=70&&h<=110,`forma ${f}: H efectiva ${h}`);
  }

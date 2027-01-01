@@ -525,12 +525,15 @@ p?.dash > 0 ? Math.min(1, p.dash / 12) : 0,
 Number(pose?.land) || 0
 );
 const stage = e.evo;
-if (active < 0.06) return;
+// ohana-844: suelo de actividad de Kilo en idle — los glifos pétalo orbitan
+// despacio en reposo (presencia constante); en combate, como hoy.
+const floored = p?.id === 'kilo' && pose?.kiloPerformance && !pose?.reduceMotion ? Math.max(active, 0.22) : active;
+if (floored < 0.06) return;
 
 const color = p?.color || "#fff6c8";
 const pulse = 1 + Math.sin((Number(t) || 0) * 0.035 * e.pulse) * 0.08;
 const front = stage >= 2;
-const opacity = (0.10 + active * 0.26) * e.ornament * alphaScale;
+const opacity = (0.10 + floored * 0.26) * e.ornament * alphaScale;
 
 ctx.save();
 ctx.globalCompositeOperation = "lighter";
