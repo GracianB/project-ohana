@@ -5,6 +5,8 @@ import {STITCHO_VISUAL_H} from "../characters/art/stitcho.js";
 import {KILO_VISUAL_H} from "../characters/art/kilo.js";
 import { ROSTER } from "../characters/roster.js";
 import { canonId, saveStore } from "./save.js";
+import { readWorld1Seals } from "./world1-progress.js";
+import { WORLD1_THEMES } from "./world1-rooms.js";
 import {unlockedEvolution} from "./evolution-ownership.js";
 import { createFixedClock } from "../engine/clock.js";
 import { menuPaintAllowedInDocument } from "./menu-visibility.js";
@@ -32,7 +34,7 @@ if (!document.body.classList.contains("playing")) setTimeout(() => { if (!docume
 addEventListener("pointerdown", jingle, { capture: true });
 addEventListener("keydown", jingle, { capture: true });
 
-const ROLES = { kilo: "Kilo Bebé", lilo: "Kilo Bebé", stitcho: "Mini Stitcho", stitch: "Mini Stitcho", dragon: "Dragoncito", chispin: "Chispín Bebé", pikachu: "Chispín Bebé", cat: "Michito", frita: "Palito", dino: "Dino Bebé", pizza: "Porcioncita", yomi: "Farol", cuerno: "Cuernín" };
+const ROLES = { kilo: "Kilo Bebé", lilo: "Kilo Bebé", stitcho: "Mini Stitcho", stitch: "Mini Stitcho", dragon: "Dragoncito", chispin: "Chispín Bebé", pikachu: "Chispín Bebé", cat: "Michito", frita: "Palito", dino: "Dino Bebé", pizza: "Porcioncita", yomi: "Farol", cuerno: "Cuernín", nacar: "Nácar", ia: "La IA" };
 const HERO_LINES = {
 kilo: "Corrientes de polen, flotación y vuelo solar en las formas altas.",
 stitcho: "Paredes, agarre, trepa y vaults para dominar rutas verticales.",
@@ -528,7 +530,65 @@ function startSelected(chosenResumeForm = null) {
   if(result&&!result.ok)throw result.error||new Error("La aventura no pudo arrancar.");
 }
 
-function begin(kind,source="title") {
+function saveSummaryText(save) {
+  const hero = ROSTER.find((r) => r.id === save.id);
+  const form = hero?.evoNames?.[save.evo];
+  const room = save.roomId === "w1-final" ? "El Corazón de Ohana"
+    : WORLD1_THEMES[save.roomId?.slice(3)]?.name || save.roomId;
+  // Seals live both in the save and in the island-wide ohana-w1-seals-v1.
+  const seals = new Set([...save.seals, ...readWorld1Seals()]);
+  return {
+    canContinue: !!hero,
+    line: `${hero?.name || ROLES[save.id] || save.id}${form ? " · " + form : ""} — ${room} · ${seals.size}/10 sellos · ${Math.floor(save.xp)} XP`
+  };
+}
+
+let confirmReturnFocus = null;
+function confirmNewGame(source, save) {
+  const { canContinue, line } = saveSummaryText(save);
+  let dialog = document.getElementById("new-game-confirm");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "new-game-confirm";
+    dialog.className = "new-game-confirm";
+    dialog.setAttribute("aria-labelledby", "new-game-confirm-title");
+    dialog.innerHTML = `<h2 id="new-game-confirm-title">¿Empezar de cero?</h2>
+      <p>Ya tienes una partida guardada:</p>
+      <p class="new-game-confirm-save"></p>
+      <p>Empezar una nueva la borrará. Quedará una copia de seguridad en este navegador.</p>
+      <div class="new-game-confirm-actions">
+        <button type="button" class="cta primary" data-confirm="continue">Continuar tu historia</button>
+        <button type="button" class="cta ghost" data-confirm="cancel">Cancelar</button>
+        <button type="button" class="cta ghost danger" data-confirm="new">Borrar y empezar de cero</button>
+      </div>`;
+    document.body.append(dialog);
+    dialog.addEventListener("close", () => confirmReturnFocus?.focus?.({ preventScroll: true }));
+  }
+  dialog.querySelector(".new-game-confirm-save").textContent = line;
+  const continueBtn = dialog.querySelector('[data-confirm="continue"]');
+  continueBtn.hidden = !canContinue;
+  continueBtn.onclick = () => { dialog.close(); selectedId = save.id; mark(save.id); begin("resume"); };
+  dialog.querySelector('[data-confirm="cancel"]').onclick = () => dialog.close();
+  dialog.querySelector('[data-confirm="new"]').onclick = () => { dialog.close(); begin("new", source, true); };
+  if (typeof dialog.showModal !== "function") { // very old browser: default answer is cancel
+    if (confirm(`Ya tienes una partida guardada:\n${line}\n\n¿Borrarla y empezar de cero?`)) begin("new", source, true);
+    return;
+  }
+  if (dialog.open) return;
+  confirmReturnFocus = document.activeElement;
+  dialog.showModal();
+  // Continuar is the safe default: focused, first, and what Enter triggers.
+  (canContinue ? continueBtn : dialog.querySelector('[data-confirm="cancel"]')).focus({ preventScroll: true });
+}
+
+function begin(kind,source="title",confirmed=false) {
+// Anti-borrado: no "new" route (Jugar solo, Nueva partida, Atlas, camp)
+// erases a save without explicit confirmation. The gate runs before touching
+// pendingStartKind/__ohanaStart* so cancelling leaves no half-set state.
+if (kind === "new" && !confirmed) {
+  const save = saveStore.summary();
+  if (save) { confirmNewGame(source, save); return; }
+}
 pendingStartKind=kind;
 // The campsite already chose its own evolution. Do not overwrite it with the dossier.
 if(kind==="new"&&source!=="camp"&&source!=="atlas"){
@@ -539,10 +599,22 @@ document.getElementById("ohana-start-error")?.remove();
 const def = ROSTER.find((r) => r.id === selectedId);
 const name = def ? def.name : "Ohana";
 if (kind === "new") {
+  let cleared = false;
   try {
-    saveStore.clear();
-    localStorage.removeItem("ohana-resume");
+    cleared = saveStore.clear(); // backs up to ohana.bak first; false = kept
+    if (cleared) localStorage.removeItem("ohana-resume");
   } catch (e) {}
+  if (!cleared && saveStore.summary()) {
+    // A save exists but could not be backed up/erased: never start over it.
+    let msg = document.getElementById("ohana-start-error");
+    if (!msg) {
+      msg = document.createElement("p"); msg.id = "ohana-start-error"; msg.setAttribute("role", "alert");
+      msg.style.cssText = "color:#ffe6ef;background:#6b2445;padding:10px 14px;border:1px solid #ffc1dd;border-radius:12px;text-align:center;max-width:36rem;margin:8px auto;";
+      (document.getElementById("menu-row") || document.body).appendChild(msg);
+    }
+    msg.textContent = "No se pudo hacer copia de seguridad de tu partida, así que no se ha borrado nada. Libera espacio en el navegador o continúa tu historia.";
+    return;
+  }
 }
 if (kind === "resume") {
   try { localStorage.setItem("ohana-resume", "1"); } catch (e) {}
@@ -643,6 +715,8 @@ function refreshContinue() {
   if (id && ROSTER.some((r) => r.id === id)) {
     cont.classList.remove("hidden");
     cont.disabled = false;
+    cont.classList.replace("ghost", "primary"); // Continuar is the safe default
+    document.getElementById("btn-play")?.classList.replace("primary", "ghost");
     const form=id==='cat'?resumeCatForm():null;
     cont.textContent=form!==null?'Continuar · '+(ROSTER.find(h=>h.id==='cat')?.evoNames[form]||'Michicornio'):'Continuar';
     cont.title=form!==null?'Recupera tu capítulo con la forma '+(form+1)+' desbloqueada':'Retoma el guardado existente';
@@ -650,6 +724,8 @@ function refreshContinue() {
   } else {
     cont.classList.add("hidden");
     cont.disabled = true;
+    cont.classList.replace("primary", "ghost");
+    document.getElementById("btn-play")?.classList.replace("ghost", "primary");
   }
 }
 refreshContinue();
@@ -658,7 +734,7 @@ addEventListener("keydown", (e) => {
   if (document.body.classList.contains("playing")||document.body.classList.contains("hoku-atlas-on")) return;
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
     if (!document.body.classList.contains("intro-complete")) return;
-    if (document.querySelector("#start-intro.show, [data-dialog].open, [data-dialog].show")) return;
+    if (document.querySelector("#start-intro.show, [data-dialog].open, [data-dialog].show, dialog[open]")) return;
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const target = e.target;
     if (target?.closest("input, select, textarea, [contenteditable], [role='slider']")) return;
@@ -668,7 +744,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (e.key !== "Enter" || e.repeat || document.activeElement?.closest("button, a")) return;
-  if (document.querySelector("#start-intro.show") || document.querySelector("[data-dialog].open, [data-dialog].show")) return;
+  if (document.querySelector("#start-intro.show") || document.querySelector("[data-dialog].open, [data-dialog].show, dialog[open]")) return;
   const save = readSave();
   const id = save && canonId(save.id);
   if (id && ROSTER.some((r) => r.id === id)) {

@@ -558,3 +558,20 @@ body.intro-complete #char-select .title-controls{animation:v36-controls-arrive .
  #cat-form-buttons button{transition:none}
  #cat-form-buttons button:hover{transform:none}
 }
+
+/* Anti-borrado: confirmación de nueva partida (title.js confirmNewGame).
+   Misma paleta que .atlas-dialog; el botón seguro es el primario. */
+.new-game-confirm{
+  padding:34px;width:min(520px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflow:auto;
+  background:linear-gradient(170deg,#112b40,#081929);color:#f3e7ce;border:1px solid rgba(173,222,226,.28);
+  border-radius:24px;font-family:Outfit,sans-serif;box-shadow:0 32px 100px rgba(0,0,0,.78);
+}
+.new-game-confirm::backdrop{background:rgba(3,12,22,.82);backdrop-filter:blur(8px)}
+.new-game-confirm h2{font:600 30px/1.1 Fredoka,sans-serif;color:#fff6dc;margin:0 0 16px}
+.new-game-confirm p{font:400 15px/1.55 Outfit,sans-serif;margin:0 0 12px}
+.new-game-confirm-save{font-weight:700;color:#ffe09c}
+.new-game-confirm-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.new-game-confirm-actions .cta{min-height:48px;justify-content:center}
+.new-game-confirm-actions .cta.primary{background:linear-gradient(135deg,#ffe49e,#f4b33e);border-color:#ffd879;color:#181006}
+.new-game-confirm-actions .cta.danger{color:#ffb3c2;border-color:rgba(255,140,165,.45)}
+.new-game-confirm-actions .cta:focus-visible{outline:3px solid #9df7e6;outline-offset:3px}

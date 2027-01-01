@@ -627,7 +627,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     $('atlas-description').textContent=step===0?mastery.desc:step===1?'Elige un capítulo. El Corazón de Ohana se abre con los diez sellos.':room==='w1-final'?'Cada héroe combate contra su guardián. Al reunir los diez recuerdos, elige quién desafía a Quimera.':'Elige con qué forma empezar este capítulo.';
     $('atlas-hero-profile').hidden=step!==0;$('atlas-hero-profile').textContent=mastery.name+' · '+(max+1)+' de '+def.forms.length+' formas';for(const b of chars.querySelectorAll('.char-card'))b.setAttribute('aria-pressed',String(b.dataset.id===hero));$('atlas-stage-form').textContent=def.forms[form].name;$('atlas-stage-index').textContent=String(ROSTER.indexOf(def)+1).padStart(2,'0')+' / '+ROSTER.length;$('atlas-stage').setAttribute('aria-label',def.name+' · '+def.forms[form].name+' · personaje animado real');
     $('atlas-summary-hero').textContent=def.name+' · '+def.forms[form].name;$('atlas-summary-route').textContent=destination?.roomName||'';
-    $('atlas-next').innerHTML=(step===0?'Elegir destino':step===1?'Elegir forma':'Entrar en '+(destination?.roomName||'su capítulo'))+' <span>→</span>';
+    $('atlas-next').innerHTML=(step===0?'Elegir destino':step===1?'Elegir forma':'Entrar en '+(destination?.roomName||'su capítulo')+(saved?' · nueva partida':''))+' <span>→</span>';
     $('atlas-mastery').textContent=`Destino · ${destination?.roomName||''}`;$('atlas-form-name').textContent=def.forms[form].name;
     $('atlas-details').hidden=step===1;
     host.querySelector('.atlas-ocean-journal').hidden=hero!=='nacar';

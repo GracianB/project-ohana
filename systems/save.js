@@ -43,6 +43,9 @@ function cleanSecrets(raw){
 function cleanVisited(raw){const out={};for(const id of WORLD1_IDS)if(raw?.[id]===true)out[id]=true;return out;}
 const SAVE_KEY = "ohana";
 const SAVE_TMP_KEY = "ohana.tmp";
+export const SAVE_BAK_KEY = "ohana.bak";
+export const SAVE_CORRUPT_PREFIX = "ohana.corrupt-";
+const SAVE_CORRUPT_MAX = 3;
 export function sanitizeDragonTrial(raw){
  if(!raw||!Array.isArray(raw.lit)||raw.lit.length!==3)return null;
  // Ordered rite: never trust a later ember without the previous ones.
@@ -199,8 +202,9 @@ export function unpackSave(raw, defId) {
   };
 }
 
-export function createSaveStore(storage = () => globalThis.localStorage) {
+export function createSaveStore(storage = () => globalThis.localStorage, { now = () => new Date() } = {}) {
   const getStorage = typeof storage === "function" ? storage : () => storage;
+  const quarantined = new Set(); // raw strings already copied this session
 
   function parse(value) {
     if (typeof value !== "string" || !value) return null;
@@ -215,23 +219,97 @@ export function createSaveStore(storage = () => globalThis.localStorage) {
     return Number.isSafeInteger(raw?.revision) && raw.revision >= 0 ? raw.revision : 0;
   }
 
+  function stamp(date) {
+    const pad = n => String(n).padStart(2, "0");
+    return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+  }
+
+  // Copy a present-but-unreadable value aside before anything overwrites it.
+  // Never removes the original: a valid staging checkpoint can still win, and
+  // readRaw stays safe to call from render paths. Dedupe by content, keep 3.
+  function quarantine(store, value) {
+    if (typeof value !== "string" || !value || quarantined.has(value)) return;
+    try {
+      const keys = [];
+      if (typeof store.key === "function" && Number.isInteger(store.length)) {
+        for (let i = 0; i < store.length; i++) {
+          const key = store.key(i);
+          if (key?.startsWith(SAVE_CORRUPT_PREFIX)) keys.push(key);
+        }
+      }
+      if (keys.some(key => store.getItem(key) === value)) { quarantined.add(value); return; }
+      let key = SAVE_CORRUPT_PREFIX + stamp(now());
+      for (let n = 2; store.getItem(key) != null && store.getItem(key) !== value; n++)
+        key = `${SAVE_CORRUPT_PREFIX}${stamp(now())}-${n}`;
+      store.setItem(key, value);
+      quarantined.add(value);
+      keys.push(key); keys.sort();
+      while (keys.length > SAVE_CORRUPT_MAX) store.removeItem(keys.shift());
+    } catch (_) { /* quarantine is best-effort; never block reading */ }
+  }
+
+  function entry(store, key) {
+    const value = store.getItem(key);
+    const raw = parse(value);
+    if (value && !raw) quarantine(store, value);
+    return raw ? { value, raw } : null;
+  }
+
+  function latestEntry(store) {
+    const primary = entry(store, SAVE_KEY);
+    const temporary = entry(store, SAVE_TMP_KEY);
+    // Legacy saves have revision zero. A failed commit leaves the newer
+    // staging checkpoint intact; stale staging must never replace primary.
+    if (revision(temporary?.raw) > revision(primary?.raw)) return temporary;
+    return primary || temporary;
+  }
+
+  // Rotating single-slot backup: ohana.bak always holds the newest save that
+  // a destructive operation is about to erase or overwrite. False means an
+  // existing save could not be copied, so the caller must abort.
+  function backupLatest(store) {
+    const latest = latestEntry(store);
+    if (!latest) return true;
+    store.setItem(SAVE_BAK_KEY, latest.value);
+    return store.getItem(SAVE_BAK_KEY) === latest.value;
+  }
+
   return {
     readRaw() {
-      try {
-        const store = getStorage();
-        const primary = parse(store.getItem(SAVE_KEY));
-        const temporary = parse(store.getItem(SAVE_TMP_KEY));
-        // Legacy saves have revision zero. A failed commit leaves the newer
-        // staging checkpoint intact; stale staging must never replace primary.
-        return revision(temporary) > revision(primary) ? temporary : primary || temporary;
-      } catch (_) {
-        return null;
-      }
+      try { return latestEntry(getStorage())?.raw || null; } catch (_) { return null; }
     },
     read(id) { return unpackSave(this.readRaw(), id); },
+    summary() {
+      const raw = this.readRaw();
+      if (!raw) return null;
+      return {
+        id: canonId(raw.id),
+        roomId: typeof raw.roomId === "string" && raw.roomId ? raw.roomId : "hub",
+        evo: Math.max(0, Math.min(4, Math.floor(finiteNumber(raw.evo)))),
+        xp: Math.max(0, finiteNumber(raw.xp)),
+        score: Math.max(0, finiteNumber(raw.score)),
+        seals: cleanWorld1Seals(raw.world1Seals),
+        revision: revision(raw)
+      };
+    },
+    backup() {
+      try { return backupLatest(getStorage()); } catch (_) { return false; }
+    },
+    restoreBackup() {
+      try {
+        const store = getStorage();
+        const value = store.getItem(SAVE_BAK_KEY);
+        if (!parse(value)) return false;
+        if (!backupLatest(store)) return false; // current save becomes the new bak (swap)
+        store.setItem(SAVE_KEY, value);
+        try { store.removeItem?.(SAVE_TMP_KEY); } catch (_) {}
+        return true;
+      } catch (_) { return false; }
+    },
     clear() {
       try {
         const store = getStorage();
+        if (!backupLatest(store)) return false; // no backup, no delete
         store.removeItem(SAVE_TMP_KEY);
         store.removeItem(SAVE_KEY);
         return true;
@@ -241,11 +319,15 @@ export function createSaveStore(storage = () => globalThis.localStorage) {
       if (!game?.player || game.player.dead) return false;
       try {
         const store = getStorage();
-        const latest = this.readRaw();
+        const latest = latestEntry(store)?.raw || null;
+        // Same-hero checkpoints overwrite in place (tmp+primary already guard
+        // them). Crossing to another hero destroys that hero's checkpoint:
+        // rotate it into ohana.bak first, or abort the write.
+        if (latest && canonId(latest.id) !== canonId(game.player.id) && !backupLatest(store)) return false;
         const nextRevision = revision(latest) + 1;
         if (!Number.isSafeInteger(nextRevision)) return false;
-        const snapshot=packSave(game, magic);
-        snapshot.keepsakes=mergeKeepsakes(latest?.keepsakes,snapshot.keepsakes);
+        const snapshot = packSave(game, magic);
+        snapshot.keepsakes = mergeKeepsakes(latest?.keepsakes, snapshot.keepsakes);
         const raw = JSON.stringify({ ...snapshot, revision: nextRevision });
         store.setItem(SAVE_TMP_KEY, raw);
         store.setItem(SAVE_KEY, raw);
