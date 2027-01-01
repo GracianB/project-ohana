@@ -24,6 +24,7 @@ import {updateMichiYomiPlay,drawMichiYomiPlay,michiYomiImpact} from './michi-yom
 import {startStitchoDuet,updateStitchoDuet,drawStitchoDuet} from './stitcho-duet.js';
 import {momentCast,updateMoments,drawMoments} from './stitcho-cuerno-play.js';
 import {nextStitch} from '../characters/stitcho-revolution.js';
+import {nextVigilia,createVigilia} from '../characters/yomi-revolution.js';
 import {nextPearlField,planBubble,planSharedTide,nacarKitNumbers,PEARL_LIGHT_R,PEARL_WARN_MS,PEARL_LIFE_MS} from '../characters/nacar-revolution.js';
 import { castCuerno, updateCuerno, drawCuerno } from './cuerno-kit.js';
 import { startCuernoDuo } from './cuerno-play-v373.js';
@@ -865,6 +866,7 @@ if (pl.e) {
 export function updateAbilityFx(game) {
 const p = game.player;
 if (!p) return;
+tickVigilia(game,p); // degradación/reencendido antes que cast/hurt del frame
 if(["yomi","ia"].includes(p.id))p._yomiKnowledge=(game.enemies||[]).filter(e=>e.hp>0&&(e._yomiMarkUntil||0)>(game.t||0)).length;
 updateKiloDuet(game,hitEnemy);
 updateStitchoDuet(game,hitEnemy);
@@ -1160,6 +1162,9 @@ let d = Number(dmg);
 if (!Number.isFinite(d)) return false;
 if(shieldBlocksHit(e,g.player))d*=.3;
 if((Number(e._nacarLightUntil)||0)>(Number(g.t)||0))d*=1.15; // marca LA UNDÉCIMA LUZ
+// ohana-835 · Iluminado: +15 % solo daño de farol de Yomi (J/K con
+// lantern:true; L pasa lantern:false porque su ×1,7 ya es el bonus).
+if(o.lantern===true&&g.player?.id==="yomi"&&(Number(e._yomiMarkUntil)||0)>(Number(g.t)||0))d*=1.15;
 if (e.boss) d *= 0.55;
 d = Math.max(1, Math.round(d));
 const before=e.hp;
@@ -1293,6 +1298,52 @@ function registerStitch(g,p,slot){
     g.nums?.add?.(cx(p)-24,p.y-56,"COSTURA "+"✂".repeat(r.count)+"○".repeat(3-r.count)+(r.count===2?" ¡ALTERNÁ!":""),"#9ee6ff",true);
   }
   return r.empowered;
+}
+
+// ohana-835 · Vigilia de Yomi: espejo de registerStitch. Solo la rama Yomi
+// de ofuda/sleeve/maw llama aquí (IA comparte ids y nunca registra); el cast
+// ya pasó el gate de forma/cooldown de useAbility. H/U/I/P neutros. El tick
+// va antes que cast/hurt del mismo frame (idempotente si se repite).
+const VIGILIA_SPEND_NAME=["OFUDA","CAMPANADA","JUICIO"];
+function vigiliaFx(g,p,r,slot){
+  if(r.fx==="mecha"){sfx(r.state.mechas>=2?"lanternMecha2":"lanternMecha1");
+    g.nums?.add?.(cx(p),p.y-56,"VIGILIA "+"●".repeat(r.state.mechas)+"○".repeat(3-r.state.mechas),"#ffb84d",true);}
+  else if(r.fx==="ready"){sfx("vigiliaReady");
+    g.ult={t:54,color:"#ffb84d",name:"¡VIGILIA LISTA!"};
+    if(r.line)g.nums?.add?.(cx(p),p.y-70,r.line,"#ffe6b5",true);
+    if(!g.reduceMotion){g.flash=Math.max(g.flash||0,7);g.flashColor="#ffb84d";}
+    g.fx?.emit?.(cx(p),cy(p),{color:"#ffb84d",count:g.reduceMotion?6:18,size:4,up:1.6,star:true});}
+  else if(r.fx==="spend"){sfx("vigiliaSpend");
+    g.ult={t:54,color:"#ffb84d",name:"¡VIGILIA · "+VIGILIA_SPEND_NAME[slot]+"!"};
+    if(r.line)g.nums?.add?.(cx(p),p.y-70,r.line,"#ffe6b5",true);
+    g.hitstop=Math.max(g.hitstop||0,g.reduceMotion?2:slot===2?5:4);
+    if(!g.reduceMotion){g.flash=Math.max(g.flash||0,7);g.flashColor="#ffb84d";
+      g.shake=Math.min(14,(g.shake||0)+4);}
+    g.fx?.emit?.(cx(p),cy(p),{color:"#ffd56b",count:g.reduceMotion?6:20,size:4,up:1.8,star:true});}
+  else if(r.fx==="decay"||r.fx==="ready-decay"||r.fx==="hurt"){sfx("lanternOut");
+    g.nums?.add?.(cx(p),p.y-56,"VIGILIA "+"●".repeat(r.state.mechas)+"○".repeat(3-r.state.mechas),"#c9a0e8",true);}
+  else if(r.fx==="relight"){sfx("lanternLight");
+    g.nums?.add?.(cx(p),p.y-56,"◐ FAROL ENCENDIDO","#ffb84d",true);}
+  // repeat/locked/off-cast/none/neutral: silencio deliberado.
+}
+export function tickVigilia(g,p){
+  if(!p||p.id!=="yomi")return null;
+  if(p._lanternShield&&(Number(g.t)||0)>=(Number(p._lanternShield.until)||0))p._lanternShield=null;
+  if(!p._vigilia)return null;
+  const r=nextVigilia(p._vigilia,{type:"tick"},(Number(g.t)||0)*16.7);
+  p._vigilia=r.state;vigiliaFx(g,p,r,-1);return r;
+}
+export function registerVigilia(g,p,slot){
+  tickVigilia(g,p);
+  p._vigilia??=createVigilia();
+  const r=nextVigilia(p._vigilia,{type:"cast",slot,form:p.evo},(Number(g.t)||0)*16.7);
+  p._vigilia=r.state;vigiliaFx(g,p,r,slot);return r;
+}
+export function hurtVigilia(g,p){
+  if(!p||p.id!=="yomi"||!p._vigilia)return null;
+  tickVigilia(g,p);
+  const r=nextVigilia(p._vigilia,{type:"hurt"},(Number(g.t)||0)*16.7);
+  p._vigilia=r.state;vigiliaFx(g,p,r,-1);return r;
 }
 
 // ohana-834 · Marea de perlas: espejo de registerStitch. El campo vive en
@@ -1764,7 +1815,7 @@ boom(g, x, y, "#ffb347", 22, {
 // J · Ping curioso: una pregunta que vuela, ANALIZA al enemigo y rebota a otro.
 ofuda(g, p, evo) {
 if (p.id === "yomi") {
-  yomiLanternCast("ofuda", g, p, evo, { add, boom, hand, pw });
+  yomiLanternCast("ofuda", g, p, evo, { add, boom, hand, pw }, registerVigilia(g, p, 0));
   return;
 }
 const h = hand(p), face = p.facing || 1;
@@ -1779,10 +1830,12 @@ boom(g, h.x, h.y, "#7ef7e4", 6);
 // los proyectiles enemigos que toca (cortafuegos). L consume lo analizado.
 sleeve(g, p, evo) {
 if (p.id === "yomi") {
-  yomiLanternCast("sleeve", g, p, evo, { add, boom, healPlayer, pw });
+  const vig = registerVigilia(g, p, 1);
+  yomiLanternCast("sleeve", g, p, evo, { add, boom, healPlayer, pw }, vig);
   const f = FX[FX.length - 1];
   if (f?.kind === "sleeve") {
     f.R = YOMI_SCAN_RADIUS[clamp(evo, 0, 4) | 0];
+    if (vig.empowered) f.R = Math.min(560, f.R * 1.35); // radio vivo, techo 560
     yomiScanStep(g, f, p);
   }
   return;
@@ -1798,7 +1851,7 @@ g.nums?.add(cx(p),p.y-48,"ESCANEO","#bff9ea",true);
 // Cada enemigo analizado recibe daño crítico, pierde la marca y cura a Yomi.
 maw(g, p, evo) {
 if (p.id === "yomi") {
-  yomiLanternCast("maw", g, p, evo, { add, pw });
+  yomiLanternCast("maw", g, p, evo, { add, pw }, registerVigilia(g, p, 2));
   return;
 }
 add({ kind: "maw", life: 22, max: 22, evo, face: p.facing || 1, hit: new Set(),
@@ -2649,7 +2702,7 @@ f.x += f.vx; f.y += f.vy;
 for (const e of g.enemies) {
   if (!canHit(e) || f.hit.has(e) || !circleHit(f.x, f.y, 13, e)) continue;
   f.hit.add(e);
-  hitEnemy(g, e, f.dmg, { kx: (Math.sign(f.vx) || 1) * 2, ky: -1.5, stun: 12, color: f.lantern ? "#ffcb91" : "#4ff0c8" });
+  hitEnemy(g, e, f.dmg, { kx: (Math.sign(f.vx) || 1) * 2, ky: -1.5, stun: 12, lantern: !!f.lantern, color: f.lantern ? "#ffcb91" : "#4ff0c8" });
   e._yomiMarkUntil = Math.max(Number(e._yomiMarkUntil) || 0, (Number(g.t) || 0) + YOMI_MARK_FRAMES);
   michiYomiImpact(cx(e), cy(e) - 6, f.lantern ? "OFUDA" : "¿?", f.lantern ? "#ffcb91" : "#4ff0c8");
   if (f.hops > 0) {
@@ -2683,8 +2736,14 @@ if (f.life === strikeFrame) {
     if (dx < -16 || dx > f.len || Math.abs(dy) > f.half + e.h * .5) continue;
     f.hit.add(e);
     const marked=(Number(e._yomiMarkUntil)||0)>(Number(g.t)||0);
-    const landed=hitEnemy(g, e, f.dmg * (marked ? 1.7 : 1), { kx: f.face * 7, ky: -2, stun: marked ? 36 : 18, color: f.lantern ? "#ffb35c" : "#4ff0c8", crit:marked });
-    if (marked && landed) { e._yomiMarkUntil = 0; f.learned++; }
+    // ohana-835 · L potenciada contra Iluminado: techo total ×2,4 sobre base
+    // (f.dmg ya lleva ×1,7 de Vigilia; no ×2,89), refresca la marca y no cura.
+    // L normal intacta: ×1,7, consume y cura 2+evo. lantern:false = sin +15 %.
+    const empLantern=!!(f.lantern&&f.empowered);
+    const factor=marked?(empLantern?2.4/1.7:1.7):1;
+    const landed=hitEnemy(g, e, f.dmg * factor, { kx: f.face * 7, ky: -2, stun: marked ? 36 : 18, lantern: false, color: f.lantern ? "#ffb35c" : "#4ff0c8", crit:marked });
+    if (marked && landed && empLantern) e._yomiMarkUntil = (Number(g.t)||0) + YOMI_MARK_FRAMES;
+    else if (marked && landed) { e._yomiMarkUntil = 0; f.learned++; }
   }
   if (f.learned) {
     healPlayer(p, (2 + f.evo) * f.learned);
@@ -2778,7 +2837,7 @@ function yomiScanStep(g, f, p) {
     if (!canHit(e) || f.hit.has(e) || !circleHit(f.x, f.y, f.r, e)) continue;
     f.hit.add(e); f.targets++;
     const dir = Math.sign(cx(e) - f.x) || 1;
-    hitEnemy(g, e, f.dmg * (e.boss ? .75 : 1), { kx: dir * 3, ky: -2, stun: 24, color: f.lantern ? "#ffd279" : "#4ff0c8", parts: 6, hitstop: 0 });
+    hitEnemy(g, e, f.dmg * (e.boss ? .75 : 1), { kx: dir * 3, ky: -2, stun: 24, lantern: !!f.lantern, color: f.lantern ? "#ffd279" : "#4ff0c8", parts: 6, hitstop: 0 });
     e._yomiMarkUntil = Math.max(Number(e._yomiMarkUntil) || 0, (Number(g.t) || 0) + YOMI_MARK_FRAMES);
     michiYomiImpact(cx(e), cy(e) - 8, f.lantern ? "LUZ" : "ANALIZADO", f.lantern ? "#ffd279" : "#4ff0c8");
   }

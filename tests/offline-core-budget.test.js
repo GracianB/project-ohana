@@ -60,7 +60,10 @@ test("dead and lazy modules are not in the offline core", () => {
     "characters/art/studio.js",
     // ohana-834: módulos lazy de la oleada S de Nácar, fuera del núcleo.
     "characters/nacar-revolution.js",
-    "worlds/nacar-seabed.js"
+    "worlds/nacar-seabed.js",
+    // ohana-835: Vigilia y arte de capítulo Yomi, fuera del núcleo.
+    "characters/yomi-revolution.js",
+    "systems/yomi-chapter-art-v616.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }
