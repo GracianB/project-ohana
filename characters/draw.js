@@ -1238,6 +1238,11 @@ pose.nineLives > 0 ? 1 : 0, q(pose.look && pose.look.y, 6),
 q(pose.squash, 8), q(pose.stretch, 8), q(pose.bodyTilt, 8),
 q(pose.turnPulse, 8),q(pose.brake, 8),q(pose.anticipation, 8),
 pose.reduceMotion ? 1 : 0, pose.hornMini ? 1 : 0, q(pose.poseK, 12),
+// ohana-841: queso de Pizza — cubeta temp/5 + LOD + reloj floor(t/3); sin
+// esto burbujas/vapor se congelan en la caché de presentación.
+pose.pizzaTemp!=null?Math.floor(Math.max(0,Math.min(100,pose.pizzaTemp))/5):-1,
+pose.pizzaTemp!=null?(pose.pizzaPx<40?0:pose.pizzaPx<72?1:2):-1,
+pose.pizzaTemp!=null&&!pose.reduceMotion?Math.floor((pose.t||0)/3)%40:-1,
 // ohana-838: idle bebé Dragón (ala/parpadeo/humo 96f) invalida la hoja cacheada.
 pose.state === "idle" && pose.form === 0 ? Math.floor((pose.t || 0) / 4) % 24 : -1,
 // Stage-only Dragon expressiveness must invalidate the presentCanvas cache.
@@ -1565,6 +1570,7 @@ H *= burstScale;
 // ohana-839 · U Modo coloso: Dino crece 1,45x de verdad. Solo H visual
 // (sombra incluida); ancla en los pies y hitbox w/h intacta.
 if (p.id === "dino" && (p._specialTitanT || 0) > 0) H *= titanScale(p._specialTitanT, p._specialTitanSpan || 260);
+if (p.id === "pizza") { pose.pizzaTemp = p._pizzaTemp; pose.pizzaPx = H; } // ohana-841
 if (michiRig) { pose.hornMini = H < 48; pose.michiScale = MICHI_SCALE[evo] * (p.visualScale || 1) * burstScale; }
 
 // Squash del rig. Un solo aplaste: no se suma al contador viejo.

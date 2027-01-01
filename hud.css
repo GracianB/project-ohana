@@ -446,3 +446,24 @@ body.compact-play.playing .ability-slot.sal-slot .name{display:block;position:ab
 body.compact-play.playing .ability-slot.sal-slot .sal-label{display:none}
 body.compact-play.playing .ability-slot.sal-slot .sal-pips{font-size:11px}
 body.compact-play.playing .ability-slot.sal-slot .skill-icon{width:22px;height:22px}
+
+/* ohana-841 · Termómetro del horno (Pizza). Anti-flash: pulso de opacidad
+   1,25 s (0,8 Hz) solo al rojo, quemado sin parpadeo (borde doble), aviso
+   90 con rayas estáticas y temblor ±1 px a 2 Hz máx. gentle-motion lo apaga
+   (regla general de .ability-slot) sin perder información. */
+.ability-slot.oven-slot{min-width:140px;border-color:#8a4a1e}
+.ability-slot .oven-glyph{width:18px;height:18px;border-radius:50% 50% 50% 4px;background:radial-gradient(circle at 50% 65%,#fff4c8,#ff8a2a 55%,#e0452c);display:inline-block}
+.ability-slot .oven-num{color:#ffb347}
+.ability-slot .oven-bar{position:relative;display:block;height:6px;background:rgba(138,74,30,.35);border-radius:3px;overflow:hidden}
+.ability-slot .oven-bar i{display:block;height:100%;width:35%;background:linear-gradient(90deg,#fff4c8,#ffb347 55%,#e0452c 80%,#ff6a1a)}
+.ability-slot .oven-mark{position:absolute;top:0;bottom:0;width:2px;background:rgba(20,10,4,.75)}
+.ability-slot.oven-slot[data-zone="hot"]{border-color:#ff8a2a}
+.ability-slot.oven-slot[data-zone="hot"] .oven-bar i{background:repeating-linear-gradient(45deg,#ffb347 0 6px,#ff6a1a 6px 12px)}
+.ability-slot.oven-slot[data-zone="cold"] .oven-label{color:#bcd6e8}
+.ability-slot.oven-burn{border:3px double #ff3a1a}
+.ability-slot.oven-pulse{animation:ovenPulse 1.25s ease-in-out infinite}
+@keyframes ovenPulse{0%,100%{opacity:.82}50%{opacity:1}}
+.ability-slot.oven-tremble{animation:ovenTremble .5s ease-in-out infinite}
+@keyframes ovenTremble{0%,100%{transform:translateX(-1px)}50%{transform:translateX(1px)}}
+body.compact-play.playing .ability-slot.oven-slot .oven-label{display:none}
+body.compact-play.playing .ability-slot.oven-slot{min-width:96px}

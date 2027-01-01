@@ -10,6 +10,9 @@ export function bindInput({ target, canvas, buttons = [], canAct, actions, isRun
   const heldOrder = new Map();
   const pressed = new Set();
   const pointerButtons = new Map();
+  // ohana-841: mantenido genérico de poderes en keys{} (solo Pizza lee
+  // keys.k para ventilar). K nunca se retrasa: keydown dispara y marca.
+  const powerHeld = new Map(); // source -> key
   const listeners = [];
   let pressSerial = 0;
 
@@ -83,6 +86,13 @@ export function bindInput({ target, canvas, buttons = [], canAct, actions, isRun
     return hit;
   }
 
+  function holdPower(key, source, down) {
+    key = normalize(key);
+    if (!(key in POWERS)) return;
+    if (down) powerHeld.set(source, key); else powerHeld.delete(source);
+    keys[key] = [...powerHeld.values()].includes(key);
+  }
+
   function releasePointerSources(pointerId = null) {
     const touched = new Set();
     for (const [source, key] of [...held]) {
@@ -95,6 +105,11 @@ export function bindInput({ target, canvas, buttons = [], canAct, actions, isRun
     if (pointerId == null) pointerButtons.clear();
     else pointerButtons.delete(pointerId);
     for (const key of touched) keys[key] = logicalDown(key);
+    for (const [source, key] of [...powerHeld]) {
+      if (!String(source).startsWith("pointer:")) continue;
+      if (pointerId != null && source !== "pointer:" + pointerId) continue;
+      holdPower(key, source, false);
+    }
     const activeButtons = new Set(pointerButtons.values());
     for (const button of buttons) {
       const active = activeButtons.has(button);
@@ -104,6 +119,7 @@ export function bindInput({ target, canvas, buttons = [], canAct, actions, isRun
   }
 
   function reset() {
+    powerHeld.clear();
     held.clear();
     heldOrder.clear();
     pressed.clear();
@@ -141,6 +157,8 @@ export function bindInput({ target, canvas, buttons = [], canAct, actions, isRun
       return;
     }
 
+    // ohana-841: marcar mantenido ANTES de action(), sin retrasar el poder.
+    if (key in POWERS && !event.repeat) holdPower(key, "keyboard:" + key, true);
     if (!canAct()) return;
 
     if (MOVEMENT.has(key)) {
@@ -156,6 +174,7 @@ export function bindInput({ target, canvas, buttons = [], canAct, actions, isRun
 
   listen(target, "keyup", (event) => {
     const key = movementKey(event);
+    if (key in POWERS) holdPower(key, "keyboard:" + key, false); // limpia aunque !canAct()
     if (!MOVEMENT.has(key)) return;
     // Always release a held direction. Modal controls still need their native
     // keyup (Space activates summary/buttons); gameplay must not cancel it.
@@ -206,6 +225,7 @@ export function bindInput({ target, canvas, buttons = [], canAct, actions, isRun
       if (MOVEMENT.has(key)) {
         hold(key, "pointer:" + event.pointerId, true);
       } else {
+        holdPower(key, "pointer:" + event.pointerId, true); // táctil mantenido
         action(key);
       }
     });

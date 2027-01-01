@@ -1,4 +1,5 @@
 import {drawReturningSlice,drawRemateDetail} from './remate-art.js';
+import {nextTemp,createTempState} from '../characters/pizza-oven.js'; // ohana-841 iHit/iCatch
 import {HERO_POWERS,beginHeroPower,updateHeroPowers,drawHeroPowers} from "./hero-combos.js";
 // World-space attacks. Rendering never applies damage; guests are not enemies.
 const TAU=Math.PI*2;
@@ -150,11 +151,11 @@ export function updateEvolutionAttacks(g,hit,heal){
    if(b.hit.has(t))continue;const q=center(t),dx=b.x-ox,dy=b.y-oy,u=clamp(((q.x-ox)*dx+(q.y-oy)*dy)/(dx*dx+dy*dy||1),0,1);
    if(Math.hypot(q.x-ox-u*dx,q.y-oy-u*dy)>b.r+Math.max(t.w,t.h)*.5)continue;
    b.hit.add(t);const landed=hit(g,t,b.damage,{color:THEMES[b.id][0],parts:5,hitstop:0,impactHero:b.id,noCharge:!!b.noCharge});
-   if(b.remate&&landed){b.connected=true;b.contact={...q,age:b.age,face:Math.sign(dx)||1};}
+   if(b.remate&&landed){b.connected=true;b.contact={...q,age:b.age,face:Math.sign(dx)||1};if(b._ovenI&&!b.returning&&!b._ovenHit){b._ovenHit=true;const now=(Number(g.t)||0)*16.7;p._oven=nextTemp(p._oven||createTempState(now),{type:'iHit'},now).state;p._pizzaTemp=p._oven.temp;}} // ohana-841
    if(b.kind==='comet')s.fields.push({id:b.id,x:b.x,y:b.y,age:0,life:25,r:80,damage:b.damage*.6,mode:'burst',next:1});
    if(!['lance','chain','return','stampede'].includes(b.kind)||b.hit.size>=4){b.life=0;break;}
   }
-  if(b.returning&&Math.hypot(b.x-c.x,b.y-c.y)<8)b.life=0;
+  if(b.returning&&Math.hypot(b.x-c.x,b.y-c.y)<8){b.life=0;if(b._ovenI&&!b._ovenCatch){b._ovenCatch=true;const now=(Number(g.t)||0)*16.7;p._oven=nextTemp(p._oven||createTempState(now),{type:'iCatch'},now).state;p._pizzaTemp=p._oven.temp;}} // ohana-841 recoger recalienta
  }
  s.shots=s.shots.filter(b=>b.life>0);
  const a=s.guest;

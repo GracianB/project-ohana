@@ -11,7 +11,7 @@
 // ============================================================================
 import { sfx } from "../engine/audio.js";
 import { setPlayerHealth } from "./mutations.js";
-import { abilityPreMove, updateAbilityFx, drawAbilityFx, clearAbilityFx, hitEnemy, registerDinoEcho, gainSal, salHurt } from "./abilities.js";
+import { abilityPreMove, updateAbilityFx, drawAbilityFx, clearAbilityFx, hitEnemy, registerDinoEcho, gainSal, salHurt, registerTemp, ovenSnap } from "./abilities.js";
 import { updateHeroMastery, afterMoveHeroMastery, onDinoPoundImpact, masteryHurt, onMasteryRoom, drawHeroMastery } from "./hero-mastery.js";
 
 const TAU = Math.PI * 2;
@@ -36,7 +36,7 @@ function reset(p) {
   sparks.length = 0;
   rings.length = 0;
   if (!p) return;
-  p._move = null; p._gliding = false; p._pound = false; p._slideT = 0; p._sal = null; p._salSlideHits = 0; p._runT = 0; p._climbT = 0; p._stitchoZipT = 0; p._bounceT = 0; p._puntT = 0;
+  p._move = null; p._gliding = false; p._pound = false; p._slideT = 0; p._sal = null; p._oven = null; p._pizzaTemp = 35; p._ovenBounceAir = 0; // ohana-841 horno a 35 al (re)nacer p._salSlideHits = 0; p._runT = 0; p._climbT = 0; p._stitchoZipT = 0; p._bounceT = 0; p._puntT = 0;
 }
 
 // Pared trepable: lado de una plataforma (también ligeramente por debajo de un
@@ -275,11 +275,14 @@ export const Passives = {
       for (const e of game.enemies) {
         if (!canHit(e) || !aabb(p, e)) continue;
         if (p._preBottom > e.y + Math.min(e.h * 0.55, 20) + p._preVy) continue;
-        hitEnemy(game, e, (18 + evo * 4) * pw(p), { ky: 3, stun: 30, color: "#ffd84a", shake: 6, crit: true });
+        const snap = ovenSnap(game, p, evo); // ohana-841 tibio = rebote de siempre
+        hitEnemy(game, e, (18 + evo * 4) * (1 + evo * 0.35) * snap.dmgMul, { ky: 3, stun: 30, color: "#ffd84a", shake: 6, crit: true });
         if (!e.boss) e.vy = Math.max(e.vy || 0, 3);
         p.y = e.y - p.h - 1;
-        p.vy = -(input.jump ? p.jumpPower * 1.1 : p.jumpPower * 0.8);
+        p.vy = -Math.min(p.jumpPower * 1.15, (input.jump ? p.jumpPower * 1.1 : p.jumpPower * 0.8) * snap.mods.bounce);
         p.jumps = Math.min(p.jumps || 0, 1);
+        if ((snap.zone === "hot" || snap.zone === "burn") && !p._ovenAirJump) { p._ovenAirJump = true; p.jumps = Math.max(p.jumps, 1); }
+        if ((p._ovenBounceAir || 0) < 24) { p._ovenBounceAir = (p._ovenBounceAir || 0) + 8; registerTemp(game, p, { type: "bounce" }); }
         p._bounceT = 14;
         sfx("bounce");
         p._jumpHeld = true;

@@ -78,7 +78,11 @@ test("dead and lazy modules are not in the offline core", () => {
     // ohana-840: Punto de sal de Frita y arte de su capítulo fuera del núcleo
     // (margen inicial 9.371 B), precache completo en ambos.
     "characters/frita-revolution.js",
-    "systems/frita-chapter-art-v614.js"
+    "systems/frita-chapter-art-v614.js",
+    // ohana-841: Horno de Pizza y arte de su capítulo fuera del núcleo
+    // (margen inicial 11.659 B), precache completo en ambos.
+    "characters/pizza-oven.js",
+    "systems/pizza-chapter-art-v615.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }

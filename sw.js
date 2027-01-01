@@ -1,4 +1,4 @@
-const VERSION = "ohana-840";
+const VERSION = "ohana-841";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -364,6 +364,7 @@ const PRECACHE = [
   "./characters/art/dino.js?v=" + VERSION,
   "./characters/dino-revolution.js?v=" + VERSION,
   "./characters/frita-revolution.js?v=" + VERSION,
+  "./characters/pizza-oven.js?v=" + VERSION,
   "./characters/art/dragon.js?v=" + VERSION,
   "./characters/art/frita.js?v=" + VERSION,
   "./characters/art/index.js?v=" + VERSION,
@@ -590,6 +591,8 @@ const CORE_JS_EXCLUDED = new Set([
   "characters/dino-revolution.js", // Dino Eco/coloso: bajo demanda (ohana-839)
   "characters/frita-revolution.js", // Frita Punto de sal/velocidad: bajo demanda (ohana-840)
   "systems/frita-chapter-art-v614.js", // arte de capítulo Frita: bajo demanda, compensa la oleada S+M (ohana-840)
+  "characters/pizza-oven.js", // Pizza Horno encendido: bajo demanda (ohana-841)
+  "systems/pizza-chapter-art-v615.js", // arte de capítulo Pizza: bajo demanda, compensa la oleada S (ohana-841)
   "systems/yomi-chapter-art-v616.js", // arte de capítulo Yomi: bajo demanda, compensa la oleada S (ohana-835)
   "worlds/nacar-seabed.js", // arte de capítulo Nácar: bajo demanda, compensa la oleada S (ohana-834)
   "characters/art/redraw.js", // redraw 807 retirado en 823: sin importadores, fuera del núcleo (ohana-833)
@@ -827,7 +830,7 @@ const PRECACHE_REVISIONS = {
   "caprichos.css": "7d395b7b53c6b2ca31f553eb5c65d33a4126c916",
   "systems/field-guide.js": "8dffecaa3623f436ebe9a65bca6e325c53677ffe",
   "worlds/living-realms.js": "eea31bae5af939c2e6b87eb1e3eb2c981d238bbe",
-  "versus.html": "50e70aae6de43d87de18a4c73c66f80eb95b7c48",
+  "versus.html": "e503327a0fcddb071f722907f916bfe0e6ee72bf",
   "versus.css": "1342f8b77b943437a13eba326cb3d0f0dd948991",
   "multiplayer/versus-client.js": "1bc9f1f41d54ed74ca137e0e15f44b2cd41e1509",
   "multiplayer/match-rules-v604.js": "22e0ec2591bf777b323edbd5b854aae0fa10f6e1",
@@ -955,7 +958,7 @@ const PRECACHE_REVISIONS = {
   "systems/local-map.js": "0c11c9f43973e981505ea26899588a6654f22f07",
   "systems/finisher.js": "d9a753cd38abd7759ecd3dad9408ce815c108b4d",
   "systems/family-islands.js": "2cb7fa8e4cc3147c653a07c28614b14f5b30cb97",
-  "systems/hero-combos.js": "6d10c39ea590e1405d0e1e391c6b3509d4aacaba",
+  "systems/hero-combos.js": "2371e68cabbb7f5f7e4b725af0724ed257afdc1c",
   "systems/campaign-enemies.js": "ffb44ce1318be87dc3b47d469c6d512dff4acdde",
   "systems/jump-audit.js": "46702fd22db697bc7db4393296b3f5105ce7dac6",
   "systems/nest-arena.js": "fa87a72d0fe59d75c8efe505238fa52cc8bd0d73",
@@ -965,7 +968,7 @@ const PRECACHE_REVISIONS = {
   "systems/room-adventures.js": "2fdfd3784d2cb5fbec0ae21e081c6261bb7914b0",
   "systems/enemy-champions.js": "f405319871979c24758074998f0b56eda560316e",
   "characters/art/chispin-boss.js": "bbc51f322d783e84dbb9a5409262f73ace4dec7d",
-  "systems/evolution-attacks.js": "667c795f0fbeb44f36943cac050c135f99c23167",
+  "systems/evolution-attacks.js": "a0bb1f3d0248a632f89dd67bf88c81c71fbac0c9",
   "systems/ohana-panorama.js": "656a7be154959ea303db6d089548897c2c5d919d",
   "systems/kilo-rhythm.js": "25bef17f62855a17721340f1cdb23a9aef943c4a",
   "characters/art/chispa-sprite.js": "93529865bdf7232a2e61a89d177877a25e6f35e6",
@@ -992,7 +995,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "c15e2d5642d444b491f985852767fec218528c34",
-  "index.html": "624ef80f1ef714c12f4f96d94e54e2dea2a7cc0c",
+  "index.html": "ce2bea85982175376eb0ce7862a382def8b0595d",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -1004,7 +1007,7 @@ const PRECACHE_REVISIONS = {
   "style.css": "be68061399e6acd87f1448c17a173dab33cd79e5",
   "title-stage.css": "bd2ba1822f424cb9b75b8f34f8a0d7bb477d3a38",
   "atrium-interact.css": "d7da49b1a7d2c0d5ac3bef25d5ba8fd79e86ea5b",
-  "hud.css": "0706654613b8e65856b523303ea3b14cf038d03d",
+  "hud.css": "493ecf1a887a90da6340ef6d3c8d27f002cee57a",
   "evo.css": "132220ace77530b5c4e976e03f43addfef22d343",
   "ending.css": "8d067f8d5ac45bc28d0bdc8efc9f7517620b69bc",
   "intro.css": "381966d3992981d9fe065bb0ef827ddda9bc6c63",
@@ -1018,7 +1021,7 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "5a22d8fd3dcd38cd091d1dc36878605646d56319",
+  "game.js": "73dd19871f4beece251f142b83e995e7c2b9777b",
   "systems/hero-melee.js": "28c2895c9c6c06fc3d0a7e9145e09f2e9c06329d",
   "systems/hero-specials.js": "4b3b818341b5d70414ff4bebe635b7da46dbfa29",
   "characters/art/redraw.js": "f214564245554d5cc02f06ce8032aaac527aed03",
@@ -1034,15 +1037,16 @@ const PRECACHE_REVISIONS = {
   "characters/art/dino.js": "a74316b27442ff132a547204bec299e88c6b77c9",
   "characters/dino-revolution.js": "54a840ae101941c40766960e383bcd7b93654404",
   "characters/frita-revolution.js": "537449b5c2b9c0ed1acd6c9ac6200c9ab19169ce",
+  "characters/pizza-oven.js": "979307b23bb6015b89eb6579f1fe591e52f10a02",
   "characters/art/dragon.js": "5df67591c1126b717688928daf010a0711469987",
   "characters/art/frita.js": "ab4e51c073797fd09fe4fcb6bbbd2db0b6309940",
   "characters/art/index.js": "376014d726c403c69e124adeb9efb6ae4dc62165",
   "characters/art/kilo.js": "30cc55756f3c3cea35d3727f4c509ce4d2dc1038",
-  "characters/art/pizza.js": "7077ed348e08a88ec98b69d70d5b174cade60bdb",
+  "characters/art/pizza.js": "dba30b68410e039d1b4b6aa2e44d9f92ead924d5",
   "characters/art/stitcho.js": "9e56f063837f89f33bdc52f8ace87d085ad6862d",
   "characters/stitcho-revolution.js": "8467d82606c45f76f36664139e9356d70365b5d4",
   "characters/art/yomi.js": "8aa7efba07bc703db9b8f374db26da25eb508b14",
-  "characters/draw.js": "d274102133f9cf40052a4ff7ff711394f6762164",
+  "characters/draw.js": "76c16e51911f1e3e4c4747a3aa83c79488407149",
   "characters/kinetic-stagecraft.js": "8c57247462c7ed4c1129196887e75369167bd764",
   "characters/evolution.js": "8544204d945175309c7d3778a1332c007260c932",
   "characters/costume.js": "ac0a620099244df844bee9cddac6c68149a0a960",
@@ -1052,7 +1056,7 @@ const PRECACHE_REVISIONS = {
   "characters/roster.js": "a824704ee11ea9eddf1e4ad2449d5f5d96b54cb1",
   "characters/signature.js": "83d2adae18a720f6c65fc972dc1d2228689187c8",
   "characters/sprites.js": "3c1785be5f0da46f16d277ca56091fa35f6f764a",
-  "engine/audio.js": "9883406622c029f89f72cbde36e7b37d6e4991ee",
+  "engine/audio.js": "9591b1391b3ddf6858332c84779a2343e51cc325",
   "engine/boss-art.js": "c3e1c244e70cd95197aaffc173683961b373b899",
   "engine/clock.js": "106823291b4a2ee05eaab098704322207ef26e2e",
   "engine/collide.js": "297d1ffc91157d6126fc6f95624b909010f2e3d9",
@@ -1082,12 +1086,12 @@ const PRECACHE_REVISIONS = {
   "systems/evo-cine/dino.js": "7b05da88e41abc9eaed595bd18ff81ec8445fc20",
   "systems/evo-cine/dragon.js": "c1ab988df6711b082e7dee018352a98e401ac168",
   "engine/foes.js": "250d28a48300ca924fb7da7edf12674a5798bd6c",
-  "engine/input.js": "7acfab4e704ada18daadb9e049be4ded5330e0cf",
+  "engine/input.js": "7f7b47a6b5bf320c5e37b84409daf1a6169dad44",
   "engine/platform-drop.js": "ec1f2a91aa47bfeba0b387d560bf736a1217bd84",
   "engine/music.js": "1a47ce77992909b0381893544bce90df41242333",
   "engine/particles.js": "f9846627187b481a8716480f388539b7257560e8",
   "systems/atrium-interact.js": "866c92d53da9dd65c4b4181552d5b5f556847ab1",
-  "systems/abilities.js": "c17c41cf5623687cc2199e65a7d2875332264a34",
+  "systems/abilities.js": "deafa323a98ec910f7e50286fc8c8c96e79800f2",
   "systems/u-field-targeting.js": "9a90034059647cd7b8f9c4b0c08a500344513c9c",
   "systems/family-duets.js": "ecf3e92b4c34fceeecea315cb609da403128b0f8",
   "systems/u-partners.js": "c779247588981d47fa6f8c36c810fa75c8c3428a",
@@ -1209,7 +1213,7 @@ const PRECACHE_REVISIONS = {
   "systems/notify.js": "d6ab13a1955952106587e945a0291ca29c21663d",
   "systems/evolution-timing.js": "31195d306f284aecd436e85d89a4650845b2bb1f",
   "systems/objectives.js": "a9bd28570d1bbb548c3b1182747307771d038422",
-  "systems/passives.js": "036b9a598b18f0f0178e464327c3eb2c41f40927",
+  "systems/passives.js": "1396e202c12052d0bfe10d4e2bcdf61246902af0",
   "systems/portals.js": "d2d4bd5ffb533c70ffc17e57ab9936d2c482167c",
   "systems/rain.js": "02c82578fd89f44120a607b21138c6ca62fe2be2",
   "systems/runtime-state.js": "7848eaa377179a12c6aa7af522aebbf80f173ebf",

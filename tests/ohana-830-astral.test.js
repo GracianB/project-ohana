@@ -20,9 +20,9 @@ test('ohana-830: el botón Astral abre la constelación, no la batalla libre',()
  assert.match(battleView,/expedition\.begin\(missionId/);
  assert.match(battleView,/latched\.add\(k\)/); // tap rápido sobrevive hasta el tick
  assert.equal(pkg.scripts['test:browser:astral'],'node tests/browser/v900-astral-odyssey.mjs');
- assert.match(sw,/const VERSION = "ohana-840";/);
+ assert.match(sw,/const VERSION = "ohana-841";/);
  assert.doesNotMatch(index,/ohana-830/);
- assert.equal((index.match(/\?v=ohana-840/g)||[]).length,37);
+ assert.equal((index.match(/\?v=ohana-841/g)||[]).length,37);
 });
 
 test('ohana-830: la estrella se guarda y se restaura verificada, nunca de confianza',()=>{
