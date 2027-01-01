@@ -53,7 +53,8 @@ export function updateDragonChapter(g,hurt){
   const castAge=Number(g.t)-Number(cast?.t);
   const breathActive=p.id==='dragon'&&cast?.id==='breath'&&cast?.slot===0&&
    Number.isFinite(castAge)&&castAge>=0&&castAge<24;
-  const fireActive=breathActive||p.state==='cast'||p.state==='attack'||s.flameUntil>w.tick;
+  const sparkNear=p.id==='dragon'&&(g.projectiles||[]).some(pr=>pr.smoke&&Math.abs(pr.x-s.x)<90&&Math.abs(pr.y-s.y)<150);
+  const fireActive=breathActive||sparkNear||p.state==='cast'||p.state==='attack'||s.flameUntil>w.tick;
   if(near&&fireActive){
    s.done=true; s._scored=true;
    // The braziers are completed here, before world1-play's generic "braseros"

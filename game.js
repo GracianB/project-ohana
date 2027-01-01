@@ -117,7 +117,7 @@ import { ROSTER, applyForm, tickEvoTween } from "./characters/roster.js";
 import { mountSelectScreen } from "./systems/select-screen.js";
 import { evolutionMessage } from "./characters/evolution.js";
 import { signature, markAt, difficulty, meleeKit } from "./characters/signature.js";
-import { kitFor, meleeHitbox, meleeSlash, applyMeleeMotion, spawnMeleeShots, chainMeleeTarget } from "./systems/hero-melee.js";
+import { kitFor, meleeHitbox, meleeSlash, applyMeleeMotion, spawnMeleeShots, chainMeleeTarget, dragonLinkState, consumeBabyLink } from "./systems/hero-melee.js";
 import { drawCharacter } from "./characters/draw.js";
 import {chooseUPartner,uPartnerInfo,uExpRank,loadUPartnerChoice,storeUPartnerChoice,
  readStoredUBonds,persistUBonds,combineUBonds,bondXP,switchUPartner,uBondProgress} from "./systems/u-partners.js";
@@ -1559,14 +1559,14 @@ if (chained) {
   game.bolts = game.bolts || [];
   pushRuntime(game.bolts, { x1: p.x + p.w / 2, y1: p.y + p.h * 0.4, x2: chained.x + chained.w / 2, y2: chained.y + chained.h / 2, life: 14 }, MAX_RUNTIME_BOLTS);
 }
-spawnMeleeShots(game, p, kit);
+if (spawnMeleeShots(game, p, kit) > 0 && p.id === "dragon") beep("spark");
 const tipX = face > 0 ? box.x + box.w - 6 : box.x + 6;
 const juice = reduceMotion ? 0.45 : 1;
 game.fx.emit(tipX, box.y + box.h * 0.45, {
 color: kit.color || p.color, count: Math.round((kit.heavy ? 18 : 14) * juice + evo * 2), size: 4.2 + evo * 0.3,
 star: true, speed: 4.1, angle: face > 0 ? 0 : Math.PI, spread: 1.05,
 });
-game.fx.emit(tipX, box.y + box.h * 0.45, { color: "#fff", count: reduceMotion ? 4 : 10, size: 2.6, speed: 2.8, life: 14 });
+game.fx.emit(tipX, box.y + box.h * 0.45, { color: p.id === "dragon" ? "#ffd36a" : "#fff", count: reduceMotion ? 4 : 10, size: 2.6, speed: 2.8, life: 14 });
 game.shake = Math.min(18, (game.shake || 0) + Math.round((kit.shake || 4) * juice));
 if (!reduceMotion) {
   game.flash = Math.max(game.flash || 0, kit.heavy ? 5 : 3);
@@ -1645,6 +1645,21 @@ if (castCuerno("M", p, game, def)) {
 return;
 }
 
+if (p.id === "dragon" && evo === 0) {
+  if (p.grounded) p._dragonHopAir = false;
+  const link = dragonLinkState({ chain: p._combatChain, now: Number(game.t) || 0, evo, usedAt: p._dragonLinkUsedAt });
+  const payoff = consumeBabyLink(link, { evo, grounded: !!p.grounded, hopUsedAir: !!p._dragonHopAir });
+  if (payoff) {
+    p._dragonLinkUsedAt = link.jAt;
+    p._sparkBoost = 1.5;
+    if (payoff.hopVy) { p.vy = Math.min(p.vy || 0, payoff.hopVy); if (!p.grounded) p._dragonHopAir = true; }
+    p._flowPower = Math.max(Number(p._flowPower) || 1, payoff.flowPower);
+    p._flowPowerT = Math.max(Number(p._flowPowerT) || 0, payoff.flowT);
+    game._signatureLink = { id: "dragon", name: "CHISPA ASCENDENTE", t: Number(game.t) || 0 };
+    game.nums.add(p.x, p.y - 32, "CHISPA ASCENDENTE", "#ff8a3a", true);
+    game.fx.emit(p.x + p.w / 2, p.y + p.h / 2, { color: "#ff8a3a", count: 14, size: 3, star: true, speed: 3.2, life: 16 });
+  }
+}
 showSwing(p, evo, def);
 }
 function gameDifficulty() {
@@ -3238,14 +3253,14 @@ if (hitsSolid(pr, game.platforms, previous)) {
   continue;
 }
 if (pr.trail && pr.life % 2 === 0) {
-  game.fx.emit(pr.x + pr.w / 2, pr.y + pr.h / 2, {
-    color: pr.color, count: 1, size: 2, speed: 0.4, life: 8, gravity: 0, up: 0,
-  });
+  game.fx.emit(pr.x + pr.w / 2, pr.y + pr.h / 2, pr.smoke
+    ? { color: "#8a7f7a", count: 1, size: 3, speed: 0.4, life: 12, gravity: -0.02, up: 0.4 }
+    : { color: pr.color, count: 1, size: 2, speed: 0.4, life: 8, gravity: 0, up: 0 });
 }
 if (pr.owner === "player") {
   for (const e of game.enemies) {
     if (!pr.pickup && !e.dying && !(e.invuln > 0) && !(pr.hit && pr.hit.has(e)) && aabb({ x: pr.x, y: pr.y, w: pr.w, h: pr.h }, e)) {
-    let dmg = pr.dmg * (1 + game.player.evo * 0.35); if (e.boss) dmg *= 0.55; if ((Number(e._nacarLightUntil)||0) > (Number(game.t)||0)) dmg *= 1.15;
+    let dmg = pr.flatDmg ? pr.dmg : pr.dmg * (1 + game.player.evo * 0.35); if (e.boss) dmg *= 0.55; if ((Number(e._nacarLightUntil)||0) > (Number(game.t)||0)) dmg *= 1.15;
       dmg = Math.round(dmg);
       const before=e.hp;damageEnemy(e,dmg);dmg=Math.max(0,before-e.hp);
       if(!dmg){showBlockedHit(game,e);pr.life=0;continue;}
@@ -3386,7 +3401,7 @@ function drawWorld1Backdrop(world,W,H){
  if(game.roomDef.fusionBoss){drawWorld1BossBackdrop(ctx,game,game.cam,t,W,H);return;}
  if(drawMichiSanctuaryBackdrop(ctx,game,game.cam,t,W,H))return;
  const rd=game.reduceMotion||reduceMotion,h=game.roomDef.hero;
- if(h!=="kilo"&&drawLivingRealm(ctx,game.roomDef.fusionBoss?"final":h,game.cam,W,H,t,{reduceMotion:rd})){drawChapterLandmarks(ctx,game,game.cam,t,W,H);drawRealmSignatures(ctx,h,game.cam,W,H,t,rd);return;}
+ if(h!=="kilo"&&h!=="dragon"&&drawLivingRealm(ctx,game.roomDef.fusionBoss?"final":h,game.cam,W,H,t,{reduceMotion:rd})){drawChapterLandmarks(ctx,game,game.cam,t,W,H);drawRealmSignatures(ctx,h,game.cam,W,H,t,rd);return;}
  if(h==="kilo"&&game.roomDef.kiloExperienceVersion){drawKiloLivingGrove(ctx,game,game.cam,t,W,H);return;}
  if(h==="kilo")drawKiloBayBackdrop(ctx,game.cam,t,W,H,rd);
  else if(h==="stitcho")drawStitchoArchipelago(ctx,game.cam,t,W,H,{reducedMotion:rd,tier:1,progress:game.world1?.stations?.filter(s=>s.done).length||0});
@@ -3470,7 +3485,7 @@ if(game.stitchoTrail){
  drawChispinSanctuary(ctx,game.cam,t,viewportW,viewportH,{
   reducedMotion:game.reduceMotion||reduceMotion,tier,progress:game.chispinTrail.index
  });
-}else if(game.dragonTrail){
+}else if(game.dragonTrail||(game.roomDef?.hero==='dragon'&&!game.roomDef?.world1)){
  drawDragonCalderaBackdrop(ctx,game.cam,t,viewportW,viewportH,game.reduceMotion||reduceMotion);
 }else if(game.dinoTrail){
  drawDinoCraterBackdrop(ctx,game.cam,t,viewportW,viewportH,game.reduceMotion||reduceMotion);
@@ -3498,10 +3513,10 @@ drawCampaignExploration(ctx,game,game.cam,t);
 drawKiloGrove(ctx,game,game.cam,t);drawStitchoTrail(ctx,game,game.cam,t);drawChispinTrail(ctx,game,game.cam,t);drawMichiTrail(ctx,game,game.cam,t);drawDragonTrail(ctx,game,game.cam,t);drawDinoTrail(ctx,game,game.cam,t);drawFritaTrail(ctx,game,game.cam,t);drawPizzaTrail(ctx,game,game.cam,t);drawYomiTrail(ctx,game,game.cam,t);drawCuernoTrail(ctx,game,game.cam,t);drawJungleLiving(ctx,game,game.cam,t);drawRoomAlbum(ctx,game,game.cam);drawHeroCollection(ctx,game,game.cam,t);
 if(!game.roomDef?.world1)drawIslandLandmarks(ctx,game,game.cam,t);
 drawWorld1(ctx,game,game.cam,t);if(game.roomDef?.world1)drawWorld1Collect(ctx,game,game.cam,t);
-const realmTerrain={kilo:{id:'kilo-grove-a1',groundTop:'#91bf69',ground:'#705441',edge:'#e6cb81',platOutline:'#28364c'},frita:{id:'frita-market',groundTop:'#e5cfa5',ground:'#9c8492',edge:'#f7e8c4'},yomi:{id:'yomi-observatory',groundTop:'#d7e6de',ground:'#8ca7af',edge:'#e8f4eb'},pizza:{id:'pizza-harbor',groundTop:'#eacba5',ground:'#b09179',edge:'#fff0cd'},dino:{id:'fossil-valley',groundTop:'#d9deb9',ground:'#90a48a',edge:'#eff1ce'},cat:{id:'lunar-garden',groundTop:'#e4d5e4',ground:'#a598ab',edge:'#f3e6e5'},cuerno:{id:'prism-grove',groundTop:'#cbdca9',ground:'#93a684',edge:'#edf1cb'},dragon:{id:'ember-forge',groundTop:'#e4c4a4',ground:'#9c8070',edge:'#f5dbb3'}}[game.roomDef?.hero];
+const realmTerrain={kilo:{id:'kilo-grove-a1',groundTop:'#91bf69',ground:'#705441',edge:'#e6cb81',platOutline:'#28364c'},frita:{id:'frita-market',groundTop:'#e5cfa5',ground:'#9c8492',edge:'#f7e8c4'},yomi:{id:'yomi-observatory',groundTop:'#d7e6de',ground:'#8ca7af',edge:'#e8f4eb'},pizza:{id:'pizza-harbor',groundTop:'#eacba5',ground:'#b09179',edge:'#fff0cd'},dino:{id:'fossil-valley',groundTop:'#d9deb9',ground:'#90a48a',edge:'#eff1ce'},cat:{id:'lunar-garden',groundTop:'#e4d5e4',ground:'#a598ab',edge:'#f3e6e5'},cuerno:{id:'prism-grove',groundTop:'#cbdca9',ground:'#93a684',edge:'#edf1cb'},dragon:{id:'ember-forge',groundTop:'#3a2320',ground:'#1d1216',edge:'#ff8a4a',platOutline:'#0d0608'}}[game.roomDef?.hero];
 const heroTerrain=game.roomDef?.fusionBoss?{...world,id:'quimera-sanctum',groundTop:'#465568',ground:'#10172a',edge:'#9aadb4',platOutline:'#14263e'}:realmTerrain?{...world,...realmTerrain}:game.roomDef?.hero==='stitcho'?{...world,id:'dock',groundTop:'#e2c6a0',ground:'#a78f77',edge:'#efe0b9',platOutline:'#466577'}:game.roomDef?.hero==='chispin'?{...world,id:'sanctuary',groundTop:'#f1e5ca',ground:'#a3b8bf',edge:'#fff3d8',platOutline:'#5a788e'}:world;
 if(game.roomDef?.nacarChapter)game.terrainStats=drawNacarTerrain(ctx,game.platforms,game.cam,camW(),camH());
-else if(!game.roomDef?.michiSanctuary)game.terrainStats=drawTerrain(ctx, game.platforms, {...heroTerrain,chapterHero:game.roomDef?.composition?game.roomDef.hero:(game.stitchoTrail?'stitcho':null)}, game.cam, t,{width:camW(),height:camH()});
+else if(!game.roomDef?.michiSanctuary)game.terrainStats=drawTerrain(ctx, game.platforms, {...heroTerrain,chapterHero:game.roomDef?.composition?game.roomDef.hero:(game.roomDef?.dragonPersonal?'dragon':game.stitchoTrail?'stitcho':null),hazardXs:(game.roomDef?.hazards||[]).filter(h=>/lava|magma|dragon/i.test(h.id+' '+h.label)).map(h=>[h.x,h.w])}, game.cam, t,{width:camW(),height:camH()});
 drawKiloA1(ctx,game,game.cam,t,camW(),camH());
 if(game.roomDef?.kiloChapter&&!game.roomDef?.composition){ctx.save();ctx.strokeStyle='#273329';ctx.lineWidth=2;for(const pl of game.platforms){if(pl.h>24||!visibleForRender(pl,game.cam,viewportW,viewportH))continue;const px=pl.x-game.cam.x,py=pl.y-game.cam.y;ctx.fillStyle='#e0c67f';ctx.fillRect(px,py,pl.w,5);ctx.strokeRect(px,py,pl.w,pl.h);}ctx.restore();}
 if(game.michiTrail)drawMichicornioPlatformTrim(ctx,game.platforms,game.cam,t,viewportW,game.reduceMotion||reduceMotion);
@@ -3806,8 +3821,9 @@ slots.push({ id: "supreme", need: 0, supreme: true, index:3 });
 const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot stitch-slot" data-stitch="1" role="status" aria-live="polite" style="--abil:#62f3ff" title="Costura de caos: alterna J K L"><span class="skill-icon">✂</span><span class="key">J→K→L</span><span class="name"><span class="stitch-label">COSTURA</span> <b class="stitch-pips">○○○</b></span></div>' : "";
 const mareaHud = game.player.id==="nacar" ? nacarHudSlotHtml(game.player.evo) : "";
 const vigiliaHudSlot = game.player.id==="yomi" ? '<div class="ability-slot vigilia-slot" data-vigilia="1" role="status" aria-live="polite" style="--abil:#ffb84d" title="Vigilia: alterna habilidades sin repetir para encender las 3 mechas"><span class="skill-icon vigilia-glyph">◐</span><span class="key">'+(evo<1?"FORMA 2":evo===1?"J→K":"J→K→L")+'</span><span class="name"><span class="vigilia-label">VIGILIA</span> <b class="vigilia-pips">○○○</b></span><span class="vigilia-hint"></span><span class="vigilia-bar"><i></i></span></div>' : "";
+const dragonHudSlot = game.player.id==="dragon" ? '<div class="ability-slot dragon-slot" data-dragon-link="1" role="status" aria-live="polite" style="--abil:#ff8a3a" title="Enlace: J y después '+(evo<1?"H":"K")+' en 3 s"><span class="skill-icon">♨</span><span class="key dragon-key">J→'+(evo<1?"H":"K")+'</span><span class="name"><span class="dragon-label">'+(evo<1?"CHISPA":"ALIENTO")+'</span> <b class="dragon-pip">○</b></span><span class="dragon-window" aria-hidden="true"><i></i></span></div>' : "";
 const overloadHudSlot = game.player.id==="chispin" ? '<div class="ability-slot overload-slot" data-overload="1" role="status" aria-live="polite" style="--abil:#ffe14a" title="Sobrecarga: alterna J K L sin repetir; a la tercera, potenciada y detonan los marcados"><span class="skill-icon">⚡</span><span class="key">J·K·L</span><span class="name"><span class="overload-label">SOBRECARGA</span> <b class="overload-pips">○○○</b> <b class="overload-marked"></b></span><span class="overload-window" aria-hidden="true"><i></i></span></div>' : "";
-bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + slots.map((slot) => {
+bar.innerHTML = stitchHud + mareaHud + vigiliaHudSlot + overloadHudSlot + dragonHudSlot + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
   : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id);
@@ -3825,7 +3841,7 @@ slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
 abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
-syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();
+syncStitchHud();syncMareaHud();syncVigiliaHud();syncOverloadHud();syncDragonHud();
 }
 // La Vigilia se actualiza en su sitio, espejo de Costura/Marea (ohana-835):
 // nunca reconstruye la barra ni entra en abilityBarKey. aria-live solo anuncia
@@ -3898,6 +3914,29 @@ const bar=slot.querySelector(".overload-window i");
 if(bar)bar.style.width=Math.round(hud.windowPct*100)+"%";
 slot.classList.toggle("overload-ready",hud.ready);
 slot.setAttribute("aria-label",hud.ariaLabel);
+}
+// El enlace de Dragón se actualiza en su sitio, espejo de Costura (ohana-838):
+// nunca reconstruye la barra ni entra en abilityBarKey.
+function syncDragonHud(){
+const slot=DOM.abilityBar?.querySelector(".dragon-slot");
+if(!slot||!game.player)return;
+const p=game.player,evo=Number(p.evo)||0;
+const link=dragonLinkState({chain:p._combatChain,now:Number(game.t)||0,evo,kReady:powerStatus(game,1)?.kind==="ready",usedAt:p._dragonLinkUsedAt});
+const key=link.state+"|"+Math.ceil(link.pct*20)+"|"+evo;
+if(slot.dataset.key===key)return;
+const prev=slot.dataset.state;
+slot.dataset.key=key;slot.dataset.state=link.state;
+const pip=slot.querySelector(".dragon-pip");if(pip)pip.textContent=link.state==="link"?"●":"○";
+const fill=slot.querySelector(".dragon-window i");if(fill)fill.style.width=Math.round(link.pct*100)+"%";
+slot.classList.toggle("dragon-ready",link.state==="link");
+if(prev!==link.state){
+ slot.setAttribute("aria-label",link.label);
+ if(link.state==="link"&&prev)beep("whoosh");
+ if(link.state==="expired"&&p._dragonLinkSeenAt!==link.jAt){
+  p._dragonLinkSeenAt=link.jAt;
+  game.fx?.emit(p.x+p.w/2,p.y,{color:"#8a7f7a",count:6,size:3,speed:1.2,life:16,gravity:-0.02,up:0.8});
+ }
+}
 }
 function drawHudAvatar(p) {
 const av = DOM.hudAvatar;
@@ -4000,7 +4039,7 @@ if (game.world1CollectHero) {
   album?.setAttribute("aria-expanded",String(!!game.world1CollectUI?.open));
 }
 const nextAbilityBarKey = p.id + ":" + (Number(p.evo) || 0) + ":" + (p.abilities || []).join(",") + ":" + p.uPartner;
-if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); }
+if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); syncVigiliaHud(); syncOverloadHud(); syncDragonHud(); }
 setText(DOM.hudName, p.name);
 const mk = markAt(p.id, p.evo);
 const mastery = masteryOf(p.id);

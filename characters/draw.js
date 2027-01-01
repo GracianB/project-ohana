@@ -1232,7 +1232,9 @@ q(pose.breath, 6), q(pose.flourish, 8), pose.flourishN | 0, q(pose.evoT, 12),
 pose.nineLives > 0 ? 1 : 0, q(pose.look && pose.look.y, 6),
 q(pose.squash, 8), q(pose.stretch, 8), q(pose.bodyTilt, 8),
 q(pose.turnPulse, 8),q(pose.brake, 8),q(pose.anticipation, 8),
-pose.reduceMotion ? 1 : 0, pose.hornMini ? 1 : 0,
+pose.reduceMotion ? 1 : 0, pose.hornMini ? 1 : 0, q(pose.poseK, 12),
+// ohana-838: idle bebé Dragón (ala/parpadeo/humo 96f) invalida la hoja cacheada.
+pose.state === "idle" && pose.form === 0 ? Math.floor((pose.t || 0) / 4) % 24 : -1,
 // Stage-only Dragon expressiveness must invalidate the presentCanvas cache.
 pose.dragonWelcome?.phase || "",q(pose.dragonWelcome?.inhale,12),
 q(pose.dragonWelcome?.sneeze,12),q(pose.dragonWelcome?.recoil,12),

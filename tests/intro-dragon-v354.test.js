@@ -87,7 +87,7 @@ test("V354 respects connected original canvas wings and feet, preserves other ni
  assert.match(art,/export function dragonWelcomeAnatomy/);
  assert.match(art,/if\(life.active\)ctx.scale\(life.bodyX,life.bodyY\)/);
  assert.match(art,/R\.swingLimb\(ctx, -4, hipY/);
- assert.match(art,/const wingX = f === 0/);
+ assert.match(art,/const wingX = -bw \* 0\.55, wingY = -bh \* 0\.8/); // ohana-838: ancla alta también en el bebé (ala firma)
  assert.match(intro,/dragonFamilyReaction/);
  assert.match(draw,/pose\.dragonWelcome\?\.ghost/);
  assert.match(draw,/pose\.dragonWelcome\?\.breath/);

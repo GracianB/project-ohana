@@ -3,6 +3,7 @@
 import {powerStatus} from './power-status.js';
 import {kiloComboStatus} from './kilo-combo.js';
 import {extraAbility} from './evolution-attacks.js';
+import {dragonLinkState} from './hero-melee.js';
 
 export function combatRules(hero){
   const special=extraAbility(hero,4),finale=extraAbility(hero,5);
@@ -41,6 +42,21 @@ export function combatCoach(g){
       accessible:cooling?'La carga de I está preparada. Espera '+finisher.short+' de recuperación.':kilo.ready?'I preparado. Pulsa I para rematar.':'Para preparar I, acierta tres ataques H o J. Cada lanzamiento cuenta una vez y la carga se conserva.'};
   }
   const next=powerStatus(g,1),third=powerStatus(g,2),last=keys.at(-1);
+  if(p.id==='dragon'){
+    const evo=Number(p.evo)||0;
+    const link=dragonLinkState({chain,now,evo,kReady:next?.kind==='ready',usedAt:p._dragonLinkUsedAt});
+    const active=(Number(p._flowPowerT)||0)>0&&(Number(p._flowPower)||1)>1;
+    const bonus=active?Math.round((Math.min(1.18,p._flowPower)-1)*100):0;
+    const title=link.state==='link'?'AHORA '+link.to+' · '+link.name
+      :link.state==='waiting-cd'?'K RECARGANDO · EL ENLACE ESPERA'
+      :evo===0?'ENLAZA J → H EN 3 SEGUNDOS'
+      :next?.kind==='ready'?'ENLAZA J → K EN 3 SEGUNDOS':'K RECARGANDO · PREPARA EL FUEGO J';
+    const accessible=(evo===0
+      ?'De bebé enlaza J fuego y después H chispa en tres segundos para la Chispa Ascendente: chispa potenciada y mini-salto.'
+      :'Enlaza J fuego y después K aletazo en tres segundos para el Aliento Ascendente y volar.')
+      +(bonus?' Daño extra activo: '+bonus+' por ciento.':'');
+    return {mode:link.state==='link'?'link':'learn',title,footer,progress:link.pct,accessible};
+  }
   const nextKey=next?.kind==='ready'?'K':third?.kind==='ready'?'L':null;
   const title=distinct>=2?`ENLACE · ${keys.join(' → ')}`
     :last==='J'&&nextKey?'AHORA '+nextKey+' · COMPLETA EL ENLACE'

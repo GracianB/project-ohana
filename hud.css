@@ -411,3 +411,15 @@ body.compact-play.playing .ability-slot.overload-slot .name{display:block;positi
 body.compact-play.playing .ability-slot.overload-slot .overload-label{display:none}
 body.compact-play.playing .ability-slot.overload-slot .overload-pips{font-size:11px}
 body.compact-play.playing .ability-slot.overload-slot .skill-icon{width:22px;height:22px}
+
+/* ohana-838 · Enlace Dragón permanente, espejo de Costura/Sobrecarga */
+.ability-slot.dragon-slot{min-width:118px}
+.ability-slot .dragon-pip{color:#ff8a3a;letter-spacing:.18em;font-size:15px}
+.ability-slot.dragon-ready{border-color:#ff8a3a;box-shadow:0 0 0 1px #ff8a3a88,0 12px 28px rgba(0,0,0,.28)}
+.ability-slot.dragon-ready .dragon-pip{text-shadow:0 0 8px #ff8a3a}
+.ability-slot .dragon-window{display:block;height:3px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
+.ability-slot .dragon-window i{display:block;height:100%;width:0;background:#ffd166}
+body.compact-play.playing .ability-slot.dragon-slot .name{display:block;position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:none;border:0;padding:0;white-space:nowrap}
+body.compact-play.playing .ability-slot.dragon-slot .dragon-label{display:none}
+body.compact-play.playing .ability-slot.dragon-slot .dragon-pip{font-size:11px}
+body.compact-play.playing .ability-slot.dragon-slot .skill-icon{width:22px;height:22px}

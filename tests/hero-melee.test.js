@@ -47,7 +47,10 @@ test("la evolución abre proyectil de H y Chispín/IA encadenan", () => {
   const shots = [];
   const game = { projectiles: shots };
   const baby = { id: "dragon", evo: 0, x: 40, y: 80, w: 20, h: 22, facing: 1, color: "#e8452f" };
-  assert.equal(spawnMeleeShots(game, baby, meleeKit("dragon", 0)), 0);
+  // ohana-838: el bebé ya escupe su chispa humo dmg6 (detalle en dragon-kit-h).
+  assert.equal(spawnMeleeShots(game, baby, meleeKit("dragon", 0)), 1);
+  assert.equal(game.projectiles[0].dmg, 6);
+  game.projectiles.length = 0;
   const adult = { ...baby, evo: 2 };
   assert.ok(spawnMeleeShots(game, adult, meleeKit("dragon", 2)) >= 1);
   assert.equal(game.projectiles[0].owner, "player");

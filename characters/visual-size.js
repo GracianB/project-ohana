@@ -10,6 +10,8 @@ export const STANDARD_HERO_HEIGHT = Object.freeze([64, 82, 100, 120, 140]);
 export const DINO_DRAGON_HEIGHT = STANDARD_HERO_HEIGHT;
 // Dragón's measured height includes its raised wings; +30% keeps its BODY the
 // same optical size as Dino's at every form instead of a shrunken torso.
+// ohana-838: el bebé se calibra por eje corporal (72px suelo→coronilla, ala
+// firma levantada como excepción declarada ≤92px de bbox): target 84, no 83.
 export const DRAGON_WING_ALLOWANCE = 1.30;
 // Michicornio (rebel line, ohana-836): monotonic CORE curve, feet -> pearl tip.
 // The horn is identity, never body: outside the hitbox on purpose.
@@ -24,7 +26,7 @@ export const HERO_HEIGHT_TARGET = Object.freeze({
   // Nácar medusa viva (ohana-834): ×1,15 óptico (55/74/92/110/128), techo estándar 140.
   nacar: Object.freeze([55,74,92,110,128]),
   dino: DINO_DRAGON_HEIGHT,
-  dragon: Object.freeze(DINO_DRAGON_HEIGHT.map(h => Math.round(h * DRAGON_WING_ALLOWANCE))),
+  dragon: Object.freeze([84, ...DINO_DRAGON_HEIGHT.slice(1).map(h => Math.round(h * DRAGON_WING_ALLOWANCE))]),
   // Pizza & Frita follow the same standard curve: same size per form, told
   // apart by silhouette (wide elastic slice vs. tall crisp fry).
   pizza: STANDARD_HERO_HEIGHT,
@@ -38,7 +40,9 @@ export const CANVAS_ANATOMY_HEIGHT = Object.freeze({
   nacar: Object.freeze([51,78,115,118,154]),
   ia:Object.freeze([72,108,118,127,112]),
   dino: Object.freeze([124.6, 104.1, 114.5, 128.1, 133.7]),
-  dragon: Object.freeze([90.8, 109.9, 134.5, 152.3, 169]),
+  // ohana-838: f0 remedida en navegador (punta de ala 93u sobre el pie, eje
+  // corporal 78,6u); divisor 92 => s=0,913, eje 72px, bbox de arte ~90px.
+  dragon: Object.freeze([92, 109.9, 134.5, 152.3, 169]),
   yomi: Object.freeze([66, 86, 92, 98, 116]),
   pizza: Object.freeze([118.7, 123.8, 139.6, 145.6, 138.5]),
 });

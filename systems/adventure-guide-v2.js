@@ -7,7 +7,7 @@ export const COMBO_GUIDES=Object.freeze({
  chispin:['J cadena → L tormenta → I carrera','J enlaza blancos. Coloca la tormenta y sal del grupo antes de su respuesta.'],
  cat:['K ronroneo → J zarpa → I ascenso','Controla al grupo, alcanza al vigía y aprovecha el salto ofensivo de I.'],
  cuerno:['J arcoíris → K galope → H flanco','Tu velocidad es la ventaja. Evita el escudo frontal y golpea por detrás.'],
- dragon:['J fuego → ganar altura → I picado','Prepara la zona con fuego. El picado es para entrar desde arriba, no para quedarte quieto.'],
+ dragon:['J fuego → H chispa (bebé) / K aletazo en 3 s → vuela','Prepara la zona con fuego: el enlace J→H del bebé hereda a J→K al crecer. El picado I es para entrar desde arriba, no para quedarte quieto.'],
  dino:['Salto → K caída → H mordisco','Gana altura, rompe la formación al caer y remata durante su aturdimiento.'],
  frita:['I derrape → cambiar altura → J','Deja aceite, usa el impulso para recolocarte y dispara desde un ángulo seguro.'],
  pizza:['J distancia → K queso → H cerca','Despeja el reparto desde lejos, controla la calle y usa tus rebotes para salir.'],

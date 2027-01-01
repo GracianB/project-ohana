@@ -173,6 +173,7 @@ return {
   turnPulse: r.turn,
   brake: clamp(r.brake, 0, 1),
   secondary: r.sway * prof.sway,
+  poseK: Number.isFinite(p._poseK) ? clamp(p._poseK, 0, 1) : undefined,
 };
 }
 
@@ -247,10 +248,15 @@ return g;
 function paint(ctx, fill, opt = {}) {
 if (fill) { ctx.fillStyle = fill; ctx.fill(); }
 if (opt.line !== false) {
-  ctx.lineWidth = opt.lw || LINE;
-  ctx.strokeStyle = opt.ink || INK;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
+  if (opt.halo) {
+    ctx.lineWidth = (opt.lw || LINE) + (opt.haloPx ?? 3.6);
+    ctx.strokeStyle = opt.halo;
+    ctx.stroke();
+  }
+  ctx.lineWidth = opt.lw || LINE;
+  ctx.strokeStyle = opt.ink || INK;
   ctx.stroke();
 }
 }
@@ -294,6 +300,11 @@ ctx.lineJoin = "round";
 ctx.beginPath();
 ctx.moveTo(x1, y1);
 ctx.quadraticCurveTo(x2, y2, x3, y3);
+if (opt.halo) {
+  ctx.strokeStyle = opt.halo;
+  ctx.lineWidth = w + (opt.lw || LINE) * 2 + (opt.haloPx ?? 3.6);
+  ctx.stroke();
+}
 ctx.strokeStyle = opt.ink || INK;
 ctx.lineWidth = w + (opt.lw || LINE) * 2;
 ctx.stroke();
@@ -302,7 +313,7 @@ ctx.lineWidth = w;
 ctx.stroke();
 if (opt.hand !== false) {
   const hr = opt.hand || w * 0.62;
-  ellipse(ctx, x3, y3, hr, hr, opt.handColor || color, { shade: false });
+  ellipse(ctx, x3, y3, hr, hr, opt.handColor || color, { shade: false, halo: opt.halo, haloPx: opt.haloPx });
 }
 return [x3, y3];
 }

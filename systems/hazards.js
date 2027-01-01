@@ -1,4 +1,6 @@
 import { ROOMS } from "./map.js";
+import { drawLavaSurface } from "../worlds/dragon-caldera.js";
+import { cachedGradient } from "./canvas-gradient-cache.js";
 
 export const HAZARD_TYPES = Object.freeze({
   TRANSFER: "transfer",
@@ -59,19 +61,23 @@ export function drawHazards(ctx, roomId, cam, t=0, reduceMotion=false, viewW=160
     const pulse=reduceMotion?0.5:(0.5+Math.sin(t*0.075+h.x*0.01)*0.5);
     ctx.save();
 
-    const depth=ctx.createLinearGradient(0,y,0,y+h.h);
-    if(h.type===HAZARD_TYPES.DEATH){
-      depth.addColorStop(0,"rgba(20,4,8,.08)");
-      depth.addColorStop(.22,"rgba(80,10,8,.58)");
-      depth.addColorStop(1,"rgba(3,0,0,.98)");
-    }else{
-      depth.addColorStop(0,"rgba(0,18,28,.04)");
-      depth.addColorStop(.22,"rgba(8,55,75,.42)");
-      depth.addColorStop(1,"rgba(0,4,12,.96)");
-    }
-    ctx.fillStyle=depth;
+    const lava=h.type===HAZARD_TYPES.DEATH&&/lava|magma|dragon/i.test(h.id+' '+h.label);
+    ctx.fillStyle=cachedGradient(ctx,'hazard-depth:'+h.type+':'+h.h+':'+Math.round(y),()=>{
+      const depth=ctx.createLinearGradient(0,y,0,y+h.h);
+      if(h.type===HAZARD_TYPES.DEATH){
+        depth.addColorStop(0,"rgba(20,4,8,.08)");
+        depth.addColorStop(.22,"rgba(80,10,8,.58)");
+        depth.addColorStop(1,"rgba(3,0,0,.98)");
+      }else{
+        depth.addColorStop(0,"rgba(0,18,28,.04)");
+        depth.addColorStop(.22,"rgba(8,55,75,.42)");
+        depth.addColorStop(1,"rgba(0,4,12,.96)");
+      }
+      return depth;
+    });
     ctx.fillRect(x,y,w,h.h);
 
+    if(lava){drawLavaSurface(ctx,x,y+34,w,t,reduceMotion);ctx.restore();continue;}
     ctx.globalCompositeOperation="lighter";
     ctx.globalAlpha=.28+.22*pulse;
     ctx.strokeStyle=h.color||"#7ee7ff";

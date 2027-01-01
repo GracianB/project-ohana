@@ -10,17 +10,17 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // The final Celestial form turns pearl and gold. No greens, no orange plates:
 // nothing here may read as Dino's earthy jade/teal/bone palette.
 const PAL = [
-{ body: "#ff6457", belly: "#ffe2c8", plate: "#ffb896", gold: "#ffc93a", mem: "#8a2f55", glow: "#ff9a6a", bone: "#ffcaa6", horn: "#fff1dc", spine: "#ffd2b0", iris: "#ffb21a" },
-{ body: "#e2343a", belly: "#ffd7a8", plate: "#ff9a7a", gold: "#ffc93a", mem: "#5e1f42", glow: "#ff6a3a", bone: "#f08a76", horn: "#f7e7cf", spine: "#ffbfa0", iris: "#ffb01a" },
-{ body: "#c8243e", belly: "#ffd29a", plate: "#ff8a6a", gold: "#ffcd3a", mem: "#3f1638", glow: "#ff7038", bone: "#e07a6e", horn: "#f2e2c6", spine: "#ffb092", iris: "#ffc21a" },
-{ body: "#8f1a30", belly: "#ffcf86", plate: "#ff9a5a", gold: "#ffcc34", mem: "#2a0d22", glow: "#ff5426", bone: "#c8505a", horn: "#ffd36a", spine: "#ffcf86", iris: "#ffe23a" },
+{ body: "#d92c22", belly: "#fff0d6", plate: "#ffb896", gold: "#ffc93a", mem: "#6d1d44", glow: "#ff9a6a", bone: "#ffcaa6", horn: "#fff1dc", spine: "#ffd2b0", iris: "#ffb21a" },
+{ body: "#e8452f", belly: "#ffd7a8", plate: "#ff9a7a", gold: "#ffc93a", mem: "#7a2450", glow: "#ff6a3a", bone: "#f08a76", horn: "#f7e7cf", spine: "#ffbfa0", iris: "#ffb01a" },
+{ body: "#d92c2c", belly: "#ffd29a", plate: "#ff8a6a", gold: "#ffcd3a", mem: "#671f4a", glow: "#ff7038", bone: "#e07a6e", horn: "#f2e2c6", spine: "#ffb092", iris: "#ffc21a" },
+{ body: "#c02642", belly: "#ffcf86", plate: "#ff9a5a", gold: "#ffcc34", mem: "#5c1e46", glow: "#ff5426", bone: "#c8505a", horn: "#ffd36a", spine: "#ffcf86", iris: "#ffe23a" },
 { body: "#fff0dc", belly: "#ffe08a", plate: "#ffd27a", gold: "#ffc93a", mem: "#ff7a2a", glow: "#ffd84a", bone: "#ffb84a", horn: "#ffc93a", spine: "#ffcf6a", iris: "#fff4a0" },
 ];
 
 // Long neck, small wedge head, raised bat wings, whip tail: a vertical S that
 // never shares Dino's horizontal, heavy, big-headed silhouette.
 const F = [
-{ r: 27, bw: 14, bh: 21, legL: 8, legW: 9.5, armL: 8, wing: 30, tail: 30, horn: 4, sn: 0.5, neck: 0, hover: 0 },
+{ r: 20.5, bw: 16.5, bh: 28, legL: 10, legW: 10, armL: 10.5, wing: 46, tail: 38, horn: 6, sn: 0.65, neck: 6, hover: 0 },
 { r: 18.5, bw: 12.5, bh: 30, legL: 15, legW: 9, armL: 12, wing: 50, tail: 48, horn: 10, sn: 0.95, neck: 11, hover: 0 },
 { r: 17, bw: 12.5, bh: 33, legL: 17, legW: 9, armL: 13, wing: 70, tail: 60, horn: 13, sn: 1.05, neck: 17, hover: 4 },
 { r: 17.5, bw: 14, bh: 36, legL: 18, legW: 10, armL: 14, wing: 82, tail: 68, horn: 17, sn: 1.1, neck: 21, hover: 7 },
@@ -28,6 +28,32 @@ const F = [
 ];
 export const DRAGON_FORM_SPEC = Object.freeze(F.map(Object.freeze));
 export const DRAGON_PALETTE = Object.freeze(PAL.map(Object.freeze));
+// ohana-838 · Doble contorno: halo crema bajo el INK. Contra cualquier fondo,
+// max(contraste crema, contraste INK) >= 3,77:1; ningún color único puede.
+export const DRAGON_HALO = "#ffe9c4";
+export const DRAGON_BABY_IDLE_F = 96;
+export function dragonBabyIdle(t, reduced = false) {
+  if (reduced) return Object.freeze({ wing: -0.18, belly: 1, tail: 0.3, headX: 0, blink: 0, smoke: 0 });
+  const s = (p, ph = 0) => Math.sin((t / p) * PI * 2 + ph);
+  const cyc = ((t % 96) + 96) % 96;
+  return Object.freeze({
+    wing: -0.18 + s(48, 1.1) * 0.14,
+    belly: 1 + s(72) * 0.04,
+    tail: 0.3 + s(64, 2) * 0.7,
+    headX: Math.sin(t * 0.021) * 1.2,
+    blink: cyc >= 45 && cyc < 53 ? Math.sin(((cyc - 45) / 8) * PI) : 0,
+    smoke: cyc < 18 ? cyc / 18 : 0,
+  });
+}
+export const DRAGON_POSE_F = Object.freeze({ restEnter: 36, taunt: 72 });
+export function dragonPoseEnvelope(kind, k) {
+  const kk = clamp(Number(k) || 0, 0, 1), e = ease(kk);
+  if (kind === "taunt") { const q = Math.sin(kk * PI);
+    return Object.freeze({ lean: -0.14 * q, headRot: -0.38 * q, jaw: 0.45 * q,
+      wRot: 0.10 * q, wOpen: 0.35 * q, armF: 1.1 * q, tail: 0.8 * q, bob: -2.5 * q }); }
+  return Object.freeze({ lean: 0.10 * e, headRot: 0.22 * e, jaw: 0, wRot: -0.42 * e,
+    wOpen: -0.38 * e, armF: -0.2 * e, tail: -0.5 * e, bob: 3.2 * e });
+}
 
 function chain(x, y, len, a0, wave, n) {
 const pts = [];
@@ -43,15 +69,15 @@ return pts;
 
 function strokeChain(ctx, R, pts, w0, w1, color) {
 const n = pts.length - 1;
-for (let pass = 0; pass < 2; pass++) {
+for (let pass = 0; pass < 3; pass++) {
   for (let i = 0; i < n; i++) {
     const w = w0 + (w1 - w0) * (i / n);
     ctx.beginPath();
     ctx.moveTo(pts[i][0], pts[i][1]);
     ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
     ctx.lineCap = "round";
-    ctx.lineWidth = pass ? w : w + R.LINE * 2;
-    ctx.strokeStyle = pass ? color : R.INK;
+    ctx.lineWidth = pass === 2 ? w : w + R.LINE * 2 + (pass === 0 ? 3.6 : 0);
+    ctx.strokeStyle = pass === 2 ? color : pass === 1 ? R.INK : DRAGON_HALO;
     ctx.stroke();
   }
 }
@@ -158,16 +184,20 @@ if (L > 36) {
 }
 ctx.restore();
 membrane();
+ctx.lineJoin = "round";
+ctx.lineWidth = R.LINE + (far ? 2.4 : 3.6);
+ctx.strokeStyle = final ? "#fff3d0" : DRAGON_HALO;
+ctx.stroke();
+membrane();
 ctx.lineWidth = R.LINE;
 ctx.strokeStyle = final ? "#8a3a10" : R.INK;
-ctx.lineJoin = "round";
 ctx.stroke();
 const bone = far ? R.darken(c.bone, 0.22) : c.bone;
 const bw = Math.max(2.2, L * (final ? 0.045 : 0.07));
 ctx.lineCap = "round";
-for (let pass = 0; pass < 2; pass++) {
-  ctx.strokeStyle = pass ? bone : R.INK;
-  ctx.lineWidth = pass ? bw : bw + R.LINE * 1.6;
+for (let pass = 0; pass < 3; pass++) {
+  ctx.strokeStyle = pass === 2 ? bone : pass === 1 ? R.INK : DRAGON_HALO;
+  ctx.lineWidth = pass === 2 ? bw : bw + R.LINE * 1.6 + (pass === 0 ? 3.6 : 0);
   ctx.beginPath();
   ctx.moveTo(0, 0); ctx.lineTo(W[0], W[1]); ctx.lineTo(tips[0][0], tips[0][1]);
   ctx.stroke();
@@ -179,7 +209,7 @@ for (let i = 1; i < 3; i++) { ctx.moveTo(W[0], W[1]); ctx.lineTo(lerp(W[0], tips
 ctx.stroke();
 const cs = Math.max(3, L * 0.08);
 // Knuckle talon (esperón de nudillo alar)
-R.poly(ctx, [[W[0] - cs * 0.4, W[1]], [W[0] + cs * 0.7, W[1] - cs * 1.4], [W[0] + cs * 0.5, W[1] + cs * 0.3]], c.horn, { lw: 1.6 });
+R.poly(ctx, [[W[0] - cs * 0.4, W[1]], [W[0] + cs * 0.7, W[1] - cs * 1.4], [W[0] + cs * 0.5, W[1] + cs * 0.3]], c.horn, { lw: 1.6, halo: DRAGON_HALO });
 // Leading wing-tip talon (garra del ápice alar)
 if (L > 42) {
   const tcs = cs * 0.7;
@@ -188,7 +218,7 @@ if (L > 42) {
     [t0[0], t0[1]],
     [t0[0] + Math.cos(ta + 0.35) * tcs * 1.5, t0[1] + Math.sin(ta + 0.35) * tcs * 1.5],
     [t0[0] + Math.cos(ta - 0.45) * tcs * 0.75, t0[1] + Math.sin(ta - 0.45) * tcs * 0.75]
-  ], c.horn, { lw: 1.4 });
+  ], c.horn, { lw: 1.4, halo: DRAGON_HALO });
 }
 if (final) {
   for (let i = 0; i < 3; i++) flame(ctx, R, tips[i][0], tips[i][1], 3.4 + (i === 0 ? 1.2 : 0), tips[i][2], t, i + (far ? 5 : 0));
@@ -202,7 +232,7 @@ if (final) {
   ctx.shadowBlur = 8;
   R.sparkle(ctx, tips[0][0], tips[0][1], 3, "#fffbe0");
   ctx.restore();
-} else if (L > 60) {
+} else if (L > 44) {
   const fsp = Math.sin(t * 0.12) * 0.3 + 1.1;
   R.shine(ctx, W[0] + 1, W[1] - 2, cs * 0.55 * fsp, cs * 0.4 * fsp, 0.75);
 }
@@ -210,7 +240,7 @@ ctx.restore();
 }
 
 function foot(ctx, R, x, y, w, col, claw) {
-R.ellipse(ctx, x + w * 0.3, y + w * 0.05, w * 0.78, w * 0.5, col);
+R.ellipse(ctx, x + w * 0.3, y + w * 0.05, w * 0.78, w * 0.5, col, { halo: DRAGON_HALO });
 ctx.fillStyle = claw;
 ctx.strokeStyle = R.INK;
 ctx.lineWidth = 1.3;
@@ -223,7 +253,7 @@ for (let i = 0; i < 2; i++) {
 }
 
 function arm(ctx, R, x, y, len, ang, w, col, claw) {
-const e = R.swingLimb(ctx, x, y, len, ang, 2, w, col, { hand: w * 0.72 });
+const e = R.swingLimb(ctx, x, y, len, ang, 2, w, col, { hand: w * 0.72, halo: DRAGON_HALO });
 const a = ang + 0.15;
 ctx.fillStyle = claw; ctx.strokeStyle = R.INK; ctx.lineWidth = 1.1;
 for (let i = -1; i <= 1; i += 2) {
@@ -279,25 +309,32 @@ export function dragonWelcomeAnatomy(pose={},form=0){
 }
 
 function drawBase(ctx, pose, R) {
-const f = pose.form, c = PAL[f], P = F[f], t = pose.t, st = pose.state;
+const f = pose.form, c = PAL[f], P = F[f], rm = !!pose.reduceMotion, t = rm ? 40 : pose.t, st = pose.state;
 const r = P.r, bw = P.bw, bh = P.bh;
 const final = f === 4;
 const dark = R.darken(c.body, 0.2);
-const fl = pose.flourish > 0 ? pose.flourish : 0;
+const fl = !rm && pose.flourish > 0 ? pose.flourish : 0;
 const flN = (pose.flourishN || 0) % 4;
 const flE = fl > 0 ? Math.sin(fl * PI) : 0;
 const flying = st === "glide" || pose.move === "fly" || pose.move === "float";
 
 // Dino & Dragón: proud, upright S-posture. The neck sways like a periscope
 // and the wings breathe half-raised above the shoulders.
-let bob = pose.breath * 1.1, lean = f === 0 ? 0.04 : -0.03, headRot = Math.sin(t * 0.025) * 0.05 - (f >= 1 ? 0.06 : 0), hdx = Math.sin(t * 0.021) * (f >= 1 ? 1.6 : 0), hdy = 0;
+let bob = rm ? 0 : pose.breath * 1.1, lean = f === 0 ? 0.04 : -0.03, headRot = Math.sin(t * 0.025) * 0.05 - (f >= 1 ? 0.06 : 0), hdx = rm ? 0 : Math.sin(t * 0.021) * (f >= 1 ? 1.6 : 0), hdy = 0;
 let legF = 0, legB = 0, lenF = 1, lenB = 1;
-let armF = 0.35 + pose.breath * 0.05, armB = -0.15;
-let wRot = (f === 0 ? -0.3 : -0.5) + Math.sin(t * 0.05) * 0.12, wOpen = f === 0 ? 0.7 : 0.66, wRotFar = null;
+let armF = 0.35 + (rm ? 0 : pose.breath * 0.05), armB = -0.15;
+let wRot = f === 0 ? -0.18 + Math.sin(t * (PI * 2 / 48) + 1.1) * 0.14
+                    : -0.5 + Math.sin(t * 0.05) * 0.12, wOpen = f === 0 ? 0.85 : 0.66, wRotFar = null;
+let babyBlink = 0, babySmoke = null, bellyK = 1;
 let jaw = 0, eyeMood = "normal", brow = 0;
-let tailWave = Math.sin(t * 0.06) * 0.5 + pose.sway * 1.4;
+let tailWave = Math.sin(t * 0.06) * 0.5 + (rm ? 0 : pose.sway * 1.4);
 let smoke = st === "idle" && fl === 0, breath = 0, breathUp = 0, slash = 0, gust = 0, roar = 0, rings = 0;
 let hurtEyes = false;
+if (f === 0 && st === "idle" && fl === 0) {
+  const idle = dragonBabyIdle(t, !!pose.reduceMotion);
+  wRot = idle.wing; hdx = idle.headX; tailWave += idle.tail * 0.35;
+  babyBlink = idle.blink; babySmoke = pose.reduceMotion ? 0 : idle.smoke; bellyK = idle.belly;
+}
 
 if (st === "run") {
   const ph = pose.phase, s = Math.sin(ph), cph = Math.cos(ph);
@@ -387,6 +424,12 @@ if (st === "run") {
   legF = 0.25 * hop; legB = -0.25 * hop;
   breathUp = 1; eyeMood = "happy";
   tailWave = 1.4 + Math.sin(t * 0.2) * 0.5;
+} else if (st === "rest" || st === "taunt") {
+  const env = dragonPoseEnvelope(st, pose.poseK ?? 1);
+  bob += env.bob; lean += env.lean; headRot += env.headRot; jaw = env.jaw;
+  wRot += env.wRot; wOpen = clamp(wOpen + env.wOpen, 0.18, 1);
+  armF += env.armF; tailWave += env.tail;
+  eyeMood = st === "rest" ? "closed" : "angry"; smoke = st === "taunt";
 } else if (flying) {
   const climb = clamp(-(Number(pose.vy) || 0), -1, 1);
   lean = 0.34 - climb * .09; headRot = -0.1 - climb * .06;
@@ -510,31 +553,30 @@ if (st === "dead") { ctx.translate(40, -bw - 3); ctx.rotate(-PI / 2); }
 const upper = () => { ctx.translate(0, hipY); ctx.rotate(lean); if(life.active)ctx.scale(life.bodyX,life.bodyY); };
 const neckX = bw * 0.28 + P.neck * 0.62 + hdx, neckY = -bh - r * 0.5 - P.neck + hdy + (f >= 1 ? r * 0.25 : 0);
 const shX = bw * 0.38, shY = -bh * 0.74;
-const wingX = f === 0 ? -bw * 0.75 : -bw * 0.55, wingY = f === 0 ? -bh * 0.55 : -bh * 0.8;
-if (f === 0) { wRot -= 0.45; if (wRotFar !== null) wRotFar -= 0.45; }
+const wingX = -bw * 0.55, wingY = -bh * 0.8;
 
 if (st !== "dead") { ctx.save(); upper();
 // V371: en Dragón Celestial el ala lejana se pliega hacia atrás para que sus varillas
 // no asomen detrás de la cabeza (reposo y ataque); el vuelo conserva su envergadura.
 const farTuck = final && !flying ? -0.42 : 0, farLen = final && !flying ? 0.8 : 0.9;
-wing(ctx, R, wingX + 7 + (farTuck ? -3 : 0), wingY - 3, P.wing * farLen, (wRotFar !== null ? wRotFar : wRot + 0.3) + farTuck, wOpen, c, final, t, true);
+wing(ctx, R, wingX + 7 + (farTuck ? -3 : 0), wingY - 3, P.wing * farLen, (wRotFar !== null ? wRotFar : wRot + (f === 0 ? 0.42 : 0.3)) + farTuck, wOpen, c, final, t, true);
 ctx.restore(); }
 
 ctx.save(); upper();
 // Dino & Dragón · whip tail: a travelling S-wave (serpentine), never Dino's
 // heavy, ground-dragging counterweight. Reduced motion freezes the wave.
-const serp = f === 0 || pose.reduceMotion ? 0 : 1.25;
+const serp = pose.reduceMotion ? 0 : f === 0 ? 0.55 : 1.25;
 const tpts = chain(-bw * 0.7, -4, P.tail, PI * 0.86, (k) => tailWave * (0.3 + k) + k * 6.5 - 1.6 + Math.sin(t * 0.09 + k * 3) * 0.3 + Math.sin(k * 5.2 - t * 0.075) * serp * k, f === 0 ? 9 : 12);
 strokeChain(ctx, R, tpts, P.legW * 0.95, 3.5, c.body);
 if (f >= 3) {
   for (let i = 2; i < tpts.length - 1; i += 2) {
     const p = tpts[i], a = p[2] + PI / 2, len = 5 + (1 - i / tpts.length) * 6;
-    R.poly(ctx, [[p[0] + Math.cos(a + 0.5) * 2, p[1] + Math.sin(a + 0.5) * 2], [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len], [p[0] + Math.cos(a - 0.9) * 3, p[1] + Math.sin(a - 0.9) * 3]], c.spine, { lw: 1.6 });
+    R.poly(ctx, [[p[0] + Math.cos(a + 0.5) * 2, p[1] + Math.sin(a + 0.5) * 2], [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len], [p[0] + Math.cos(a - 0.9) * 3, p[1] + Math.sin(a - 0.9) * 3]], c.spine, { lw: 1.6, halo: DRAGON_HALO });
   }
 } else if (f >= 1) {
   for (let i = 3; i < tpts.length - 1; i += 3) {
     const p = tpts[i], a = p[2] + PI / 2;
-    R.poly(ctx, [[p[0] + Math.cos(a + 0.6) * 1.5, p[1] + Math.sin(a + 0.6) * 1.5], [p[0] + Math.cos(a) * 4.5, p[1] + Math.sin(a) * 4.5], [p[0] + Math.cos(a - 0.8) * 2, p[1] + Math.sin(a - 0.8) * 2]], c.spine, { lw: 1.4 });
+    R.poly(ctx, [[p[0] + Math.cos(a + 0.6) * 1.5, p[1] + Math.sin(a + 0.6) * 1.5], [p[0] + Math.cos(a) * 4.5, p[1] + Math.sin(a) * 4.5], [p[0] + Math.cos(a - 0.8) * 2, p[1] + Math.sin(a - 0.8) * 2]], c.spine, { lw: 1.4, halo: DRAGON_HALO });
   }
 }
 const tip = tpts[tpts.length - 1];
@@ -549,7 +591,7 @@ if (f >= 2) {
 ctx.restore();
 
 const legCol = dark;
-const lb = R.swingLimb(ctx, -4, hipY, P.legL * lenB, legB, 3, P.legW, legCol, { hand: false });
+const lb = R.swingLimb(ctx, -4, hipY, P.legL * lenB, legB, 3, P.legW, legCol, { hand: false, halo: DRAGON_HALO });
 foot(ctx, R, lb[0], lb[1], P.legW * 0.95, legCol, c.belly);
 
 ctx.save(); upper();
@@ -562,13 +604,16 @@ ctx.restore(); }
 
 ctx.save(); upper();
 const body = [[-bw * 0.95, -bh * 0.05], [-bw * 0.85, -bh * 0.6], [-bw * 0.3, -bh * 1.02], [bw * 0.5, -bh * 0.98], [bw * 1.0, -bh * 0.5], [bw * 0.92, -bh * 0.02], [0, bw * 0.28]];
-R.blob(ctx, body, c.body);
-const bel = [[bw * 0.08, -bh * 0.88], [bw * 0.66, -bh * 0.84], [bw * 0.93, -bh * 0.42], [bw * 0.74, -bh * 0.02], [bw * 0.1, bw * 0.12], [-bw * 0.18, -bh * 0.42]];
+R.blob(ctx, body, c.body, { halo: DRAGON_HALO });
+const bel = [[bw * 0.02, -bh * 0.90], [bw * 0.72, -bh * 0.86], [bw * 1.02, -bh * 0.44], [bw * 0.80, -bh * 0.02], [bw * 0.06, bw * 0.14], [-bw * 0.24, -bh * 0.44]]
+  .map(([x, y]) => [bw * 0.35 + (x - bw * 0.35) * bellyK, y]);
 R.blob(ctx, bel, c.belly, { lw: 1.6 });
+if (f === 0) { ctx.fillStyle = R.alpha(c.glow, 0.16); ctx.beginPath();
+  ctx.ellipse(bw * 0.45, -bh * 0.45, bw * 0.42, bh * 0.26, 0, 0, PI * 2); ctx.fill(); }
 ctx.save();
 R.blob(ctx, bel, null, { line: false, shade: false });
 ctx.clip();
-ctx.strokeStyle = c.plate; ctx.lineWidth = 1.7;
+ctx.strokeStyle = R.darken(c.belly, 0.22); ctx.lineWidth = 1.7;
 for (let i = 1; i <= 4; i++) {
   const y = -bh * (0.02 + i * 0.19);
   ctx.beginPath(); ctx.moveTo(-bw * 0.3, y - 2); ctx.quadraticCurveTo(bw * 0.4, y + 3, bw * 1.1, y - 2); ctx.stroke();
@@ -579,7 +624,7 @@ if (f >= 2) {
   for (let i = 0; i < n; i++) {
     const k = i / n;
     const bx = lerp(-bw * 0.9, -bw * 0.45, k), by = lerp(-bh * 0.3, -bh * 0.92, k);
-    R.poly(ctx, [[bx + 2, by + 2], [bx - 6 - f, by - 3], [bx + 1, by - 5]], c.spine, { lw: 1.6 });
+    R.poly(ctx, [[bx + 2, by + 2], [bx - 6 - f, by - 3], [bx + 1, by - 5]], c.spine, { lw: 1.6, halo: DRAGON_HALO });
   }
 }
 if (f === 3) {
@@ -599,7 +644,7 @@ ctx.restore();
 
 const scratch = fl > 0 && flN === 2;
 const frontLeg = () => {
-  const lf = R.swingLimb(ctx, 5, hipY, P.legL * lenF, legF, scratch ? -4 : 3, P.legW, c.body, { hand: false });
+  const lf = R.swingLimb(ctx, 5, hipY, P.legL * lenF, legF, scratch ? -4 : 3, P.legW, c.body, { hand: false, halo: DRAGON_HALO });
   foot(ctx, R, lf[0], lf[1], P.legW, c.body, c.belly);
   if (scratch && flE > 0.5) {
     ctx.save();
@@ -617,12 +662,12 @@ const frontLeg = () => {
 };
 if (!scratch) frontLeg();
 
-if (P.neck > 0) { ctx.save(); upper(); drawDragonNeck(ctx, R, P, c, bw, bh, neckX, neckY + pose.bounce * 1.5, r, t, f); ctx.restore(); }
+if (P.neck > 0) { ctx.save(); upper(); drawDragonNeck(ctx, R, P, c, bw, bh, neckX, neckY + (rm ? 0 : pose.bounce * 1.5), r, t, f); ctx.restore(); }
 
 ctx.save(); upper();
-ctx.translate(neckX, neckY + pose.bounce * 1.5);
+ctx.translate(neckX, neckY + (rm ? 0 : pose.bounce * 1.5));
 ctx.rotate(headRot);
-drawHead(ctx, R, pose, { f, c, P, r, t, final, jaw, eyeMood, brow, hurtEyes, smoke, breath, breathUp, roar, rings, fl, dark });
+drawHead(ctx, R, rm ? { ...pose, sway: 0, blink: 0 } : pose, { f, c, P, r, t, final, jaw, eyeMood, brow, hurtEyes, smoke, smokeK: babySmoke, blink: babyBlink, breath, breathUp, roar, rings, fl, dark });
 ctx.restore();
 
 if (scratch) frontLeg();
@@ -633,7 +678,7 @@ if (f === 3) R.ellipse(ctx, shX - 1, shY - 1, 5.5, 4.6, c.gold, { lw: 2 });
 if (slash > 0) {
   ctx.save();
   ctx.globalAlpha *= clamp(slash, 0, 1);
-  ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round";
+  ctx.strokeStyle = "#ffd36a"; ctx.lineCap = "round";
   for (let i = 0; i < 3; i++) {
     ctx.lineWidth = 3.2 - i * 0.7;
     ctx.beginPath();
@@ -711,7 +756,7 @@ for (let i = 2; i < pts.length - 1; i += 2) {
   const p = pts[i], a = p[2] - PI / 2, off = lerp(w0, w1, i / 8) * 0.5;
   const bx = p[0] + Math.cos(a) * off, by = p[1] + Math.sin(a) * off;
   const len = 3.5 + f * 0.8;
-  R.poly(ctx, [[bx + Math.cos(p[2]) * 2.4, by + Math.sin(p[2]) * 2.4], [bx + Math.cos(a - 0.5) * len, by + Math.sin(a - 0.5) * len], [bx - Math.cos(p[2]) * 2.4, by - Math.sin(p[2]) * 2.4]], c.spine, { lw: 1.4 });
+  R.poly(ctx, [[bx + Math.cos(p[2]) * 2.4, by + Math.sin(p[2]) * 2.4], [bx + Math.cos(a - 0.5) * len, by + Math.sin(a - 0.5) * len], [bx - Math.cos(p[2]) * 2.4, by - Math.sin(p[2]) * 2.4]], c.spine, { lw: 1.4, halo: DRAGON_HALO });
   if (f >= 3) {
     const tipSx = bx + Math.cos(a - 0.5) * len, tipSy = by + Math.sin(a - 0.5) * len;
     R.shine(ctx, tipSx, tipSy, 1.2, 1.2, 0.6);
@@ -733,12 +778,12 @@ if (f >= 2 && !final) {
     const ex = Math.cos(a) * r * 0.95, ey = Math.sin(a) * r * 0.88;
     const sp = r * (0.42 - i * 0.07) * (f >= 3 ? 1.15 : 1);
     const px = Math.cos(a + 0.35), py = Math.sin(a + 0.35);
-    R.poly(ctx, [[ex + px * 4, ey + py * 4], [ex + Math.cos(a - 0.25) * sp, ey + Math.sin(a - 0.25) * sp], [ex - px * 4, ey - py * 4]], c.spine, { lw: 1.8 });
+    R.poly(ctx, [[ex + px * 4, ey + py * 4], [ex + Math.cos(a - 0.25) * sp, ey + Math.sin(a - 0.25) * sp], [ex - px * 4, ey - py * 4]], c.spine, { lw: 1.8, halo: DRAGON_HALO });
   }
 }
 const fin = r * (f === 0 ? 0.3 : 0.45);
 const fs = swayK * 3 + Math.sin(t * 0.07) * 1.5;
-R.poly(ctx, [[-r * 0.55, -r * 0.2], [-r * 0.6 - fin * 1.5, -r * 0.5 - fin * 0.4 + fs], [-r * 0.65 - fin * 0.8, -r * 0.1], [-r * 0.65 - fin * 1.4, r * 0.25 + fs], [-r * 0.5, r * 0.2]], c.mem, { lw: 2.2 });
+R.poly(ctx, [[-r * 0.55, -r * 0.2], [-r * 0.6 - fin * 1.5, -r * 0.5 - fin * 0.4 + fs], [-r * 0.65 - fin * 0.8, -r * 0.1], [-r * 0.65 - fin * 1.4, r * 0.25 + fs], [-r * 0.5, r * 0.2]], c.mem, { lw: 2.2, halo: DRAGON_HALO });
 
 const hx = r * 0.12, hy = r * 0.52;
 const ja = jaw * 0.7;
@@ -757,7 +802,7 @@ ctx.save();
 ctx.translate(hx, hy);
 ctx.rotate(ja);
 const jl = tipX - hx - r * 0.06;
-R.blob(ctx, [[-r * 0.12, -r * 0.14], [jl * 0.9, -r * 0.08], [jl, r * 0.02], [jl * 0.8, r * 0.16], [r * 0.1, r * 0.24], [-r * 0.2, r * 0.08]], R.lighten(c.belly, 0.05));
+R.blob(ctx, [[-r * 0.12, -r * 0.14], [jl * 0.9, -r * 0.08], [jl, r * 0.02], [jl * 0.8, r * 0.16], [r * 0.1, r * 0.24], [-r * 0.2, r * 0.08]], R.lighten(c.belly, 0.05), { halo: DRAGON_HALO });
 if (jaw > 0.15) {
   ctx.fillStyle = "#ffffff";
   for (let i = 0; i < 2; i++) {
@@ -771,6 +816,8 @@ const shapes = [
   () => { ctx.beginPath(); ctx.ellipse(0, 0, r, r * (f === 0 ? 0.92 : 0.8), f === 0 ? 0 : 0.12, 0, PI * 2); },
   () => { ctx.beginPath(); ctx.ellipse(snX, snY, snRx, snRy, -0.08, 0, PI * 2); },
 ];
+ctx.lineWidth = R.LINE * 2 + 3.6; ctx.strokeStyle = DRAGON_HALO;
+for (const s of shapes) { s(); ctx.stroke(); }
 ctx.lineWidth = R.LINE * 2; ctx.strokeStyle = R.INK;
 for (const s of shapes) { s(); ctx.stroke(); }
 const vol = R.volume(ctx, r * 0.1, -r * 0.05, r * 1.15, c.body);
@@ -794,14 +841,14 @@ if (jaw < 0.1) {
 
 if (f >= 1) horn(ctx, R, 0, 0, r, P.horn, c.horn, f);
 else {
-  R.ellipse(ctx, -r * 0.05, -r * 0.88, 3.2, 4.6, c.horn, { rot: -0.4, lw: 1.8 });
+  R.ellipse(ctx, -r * 0.05, -r * 0.88, 3.2, 4.6, c.horn, { rot: -0.4, lw: 1.8, halo: DRAGON_HALO });
 }
 
 if (f === 0) {
   // Dino & Dragón · no shell cap: the hatchling wears an ember tuft and ivory horn buds.
   // Dragoncito wears a living ember tuft and two soft ivory horn buds.
   const flick = pose.reduceMotion ? 0 : Math.sin(t * 0.21) * 0.12;
-  R.ellipse(ctx, r * 0.32, -r * 0.84, 3.2, 4.6, c.horn, { rot: 0.35, lw: 1.8 });
+  R.ellipse(ctx, r * 0.32, -r * 0.84, 3.2, 4.6, c.horn, { rot: 0.35, lw: 1.8, halo: DRAGON_HALO });
   flame(ctx, R, -r * 0.18, -r * 0.86, 4.4, -PI / 2 - 0.35 + flick, t, 2, { outer: "#ff5a2a", mid: "#ffc234" });
   flame(ctx, R, -r * 0.46, -r * 0.7, 3, -PI / 2 - 0.85 + flick, t, 4, { outer: "#ff5a2a", mid: "#ffc234" });
 }
@@ -860,7 +907,7 @@ if (hurtEyes) {
   }
   ctx.restore();
 } else {
-  R.eye(ctx, ex, ey, er, pose, { iris: final ? "#ffb400" : c.iris, pupil: final ? "#8a3a00" : "#1a0a10", mood: eyeMood });
+  R.eye(ctx, ex, ey, er, { ...pose, blink: Math.max(pose.blink || 0, o.blink || 0) }, { iris: final ? "#ffb400" : c.iris, pupil: final ? "#8a3a00" : "#1a0a10", mood: eyeMood });
 }
 if (f >= 2 && eyeMood !== "angry" && eyeMood !== "happy" && !hurtEyes) {
   ctx.strokeStyle = R.darken(c.body, 0.35); ctx.lineWidth = 3; ctx.lineCap = "round";
@@ -876,9 +923,9 @@ if (f >= 1) {
   const sx = tipX - r * 0.32, sy = snY - snRy * 0.1;
   const w1 = (pose.reduceMotion ? 0 : Math.sin(t * 0.08) * 2.5) + swayK * 6;
   ctx.lineCap = "round";
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.strokeStyle = pass ? (final ? c.gold : c.horn) : R.INK;
-    ctx.lineWidth = pass ? 1.6 : 1.6 + 2.2;
+  for (let pass = 0; pass < 3; pass++) {
+    ctx.strokeStyle = pass === 2 ? (final ? c.gold : c.horn) : pass === 1 ? R.INK : DRAGON_HALO;
+    ctx.lineWidth = pass === 2 ? 1.6 : 1.6 + 2.2 + (pass === 0 ? 3.6 : 0);
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.bezierCurveTo(sx - wl * 0.35, sy - wl * 0.25, sx - wl * 0.7, sy + wl * 0.2 + w1 * 0.4, sx - wl * 1.05 + w1 * 0.5, sy - wl * 0.05 + w1);
@@ -906,9 +953,8 @@ if (final) {
 }
 
 if (o.smoke) {
-  const cyc = (t % 150) / 150;
-  if (cyc < 0.5) {
-    const k = cyc / 0.5;
+  const k = o.smokeK != null ? o.smokeK : (t % 150) / 75;
+  if (k > 0 && k < 1) {
     for (let i = 0; i < 2; i++) {
       const kk = clamp(k * 1.3 - i * 0.3, 0, 1);
       if (kk > 0) puff(ctx, R, tipX + kk * 8 + i * 2, snY - snRy * 0.4 - kk * 14 - i * 2, 1.8 + kk * 3.5, (1 - kk) * 0.85);
@@ -989,7 +1035,7 @@ if (o.roar > 0.2) {
 function horn(ctx, R, ox, oy, r, h, col, f) {
 const bx = ox - r * 0.2, by = oy - r * 0.72;
 const tx = bx - r * 0.35 - h * 0.9, ty = by - r * 0.25 - h * 0.85;
-R.blob(ctx, [[bx + r * 0.18, by + 1], [bx - h * 0.25, by - r * 0.3 - h * 0.35], [tx, ty], [bx - r * 0.25 - h * 0.25, by - r * 0.05 - h * 0.12], [bx - r * 0.2, by + r * 0.14]], col, { lw: 2.4 });
+R.blob(ctx, [[bx + r * 0.18, by + 1], [bx - h * 0.25, by - r * 0.3 - h * 0.35], [tx, ty], [bx - r * 0.25 - h * 0.25, by - r * 0.05 - h * 0.12], [bx - r * 0.2, by + r * 0.14]], col, { lw: 2.4, halo: DRAGON_HALO });
 if (h > 8) {
   ctx.strokeStyle = R.darken(col, 0.3); ctx.lineWidth = 1.3;
   for (let i = 1; i <= 2; i++) {
@@ -1011,7 +1057,7 @@ if (h > 8) {
 export function dragonBodyLanguage(pose) {
   const p = pose || {};
   const state = p.state || "idle";
-  if (state === "dead" || state === "hurt" || state === "wall") return null;
+  if (state === "dead" || state === "hurt" || state === "wall" || state === "rest" || state === "taunt") return null;
   const unit = (v) => typeof v === "number" && Number.isFinite(v) ? clamp(v, 0, 1) : 0;
   const signed = (v) => typeof v === "number" && Number.isFinite(v) ? clamp(v, -1, 1) : 0;
   const form = typeof p.form === "number" && Number.isFinite(p.form) ? Math.round(clamp(p.form, 0, 4)) : 0;
