@@ -4,6 +4,7 @@ import {powerStatus} from './power-status.js';
 import {kiloComboStatus} from './kilo-combo.js';
 import {extraAbility} from './evolution-attacks.js';
 import {dragonLinkState} from './hero-melee.js';
+import {stitchTutorial,stitchHudModel} from './stitcho-costura.js'; // ohana-843
 
 export function combatRules(hero){
   const special=extraAbility(hero,4),finale=extraAbility(hero,5);
@@ -42,6 +43,16 @@ export function combatCoach(g){
       accessible:cooling?'La carga de I está preparada. Espera '+finisher.short+' de recuperación.':kilo.ready?'I preparado. Pulsa I para rematar.':'Para preparar I, acierta tres ataques H o J. Cada lanzamiento cuenta una vez y la carga se conserva.'};
   }
   const next=powerStatus(g,1),third=powerStatus(g,2),last=keys.at(-1);
+  if(p.id==='stitcho'){ // ohana-843 tutorial 4 etapas + «falta X»
+    const tut=stitchTutorial(p._stitchTutorial||{});
+    const hud=stitchHudModel(p._stitch||{},Number(p.evo)||0,now*16.7);
+    if(tut)return {mode:'learn',title:'✂ '+tut.text.toUpperCase(),footer,
+      progress:(tut.stage-1)/4,accessible:tut.text+'. '+hud.label};
+    if(hud.ready)return {mode:'link',title:'✂ FALTA '+hud.missing[0]+' · POTENCIADA Y TIRÓN',footer,
+      progress:hud.remaining,accessible:hud.label};
+    if(hud.lockout>0)return {mode:'learn',title:'✂ AGUJA CALIENTE · ESPERA PARA COSER',footer,
+      progress:1-hud.lockout/3000,accessible:'Costura potenciada. Aguja caliente: espera tres segundos para volver a coser.'};
+  }
   if(p.id==='dragon'){
     const evo=Number(p.evo)||0;
     const link=dragonLinkState({chain,now,evo,kReady:next?.kind==='ready',usedAt:p._dragonLinkUsedAt});

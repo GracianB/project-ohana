@@ -61,7 +61,7 @@ export function createStitchoRoom(base){
   [3730,1010,'cucaracho',false,{role:'pursuer',name:'Último chatarrero',anchorY:1010}]
  ];
  return {...base,name:'Archipiélago del Caos',short:'Archipiélago',world:4,color:'#8bc8e5',
-  hint:'Recoge 8 fragmentos, activa tres antenas y vence al Núcleo Glitch. J corta los arcos eléctricos; los raíles y trampolines abren las rutas altas.',
+  hint:'Recoge 8 fragmentos, activa tres antenas y vence al Núcleo Glitch. Cose J·K·L distintos: el botón ✂ se pega al enemigo que aciertes y el hilo entre cosidos tira, comparte daño y sirve de trampa y trampolín.', // ohana-843
   doors:{...base.doors,up:null},plats:platforms,foes,
   orbs:[
    [360,820],[660,580],[900,480],[980,370],

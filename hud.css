@@ -372,6 +372,21 @@ body.compact-play.playing .ability-slot.stitch-slot .name{display:block;position
 body.compact-play.playing .ability-slot.stitch-slot .stitch-label{display:none}
 body.compact-play.playing .ability-slot.stitch-slot .stitch-pips{font-size:11px}
 body.compact-play.playing .ability-slot.stitch-slot .skill-icon{width:22px;height:22px}
+/* ohana-843 · pips forma+letra por slot, candado por forma, falta X */
+.ability-slot .stitch-pips i{font-style:normal;opacity:.38;margin-right:.28em}
+.ability-slot .stitch-pips i[data-slot="0"]{color:#62f3ff}
+.ability-slot .stitch-pips i[data-slot="1"]{color:#7d9bff}
+.ability-slot .stitch-pips i[data-slot="2"]{color:#ff8ce8}
+.ability-slot .stitch-pips i.stitch-pip-sewn{opacity:1;text-shadow:0 0 8px currentColor}
+.ability-slot .stitch-pips i.stitch-pip-locked{opacity:.25;filter:grayscale(1)}
+.ability-slot .stitch-missing{color:#ff8ce8;font-size:11px;white-space:nowrap}
+.ability-slot.stitch-ready{border-color:#ff8ce8;box-shadow:0 0 0 1px #ff8ce888,0 12px 28px rgba(0,0,0,.28)}
+.ability-slot.stitch-lockout{border-color:#ff8ce8aa}
+.ability-slot .stitch-window{display:block;height:3px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden;margin-top:2px}
+.ability-slot .stitch-window i{display:block;height:100%;width:0;background:#62f3ff}
+.ability-slot.stitch-lockout .stitch-window i{background:#ff8ce8}
+body.compact-play.playing .ability-slot.stitch-slot .stitch-missing{display:none}
+body.gentle-motion .ability-slot.stitch-slot{animation:none!important;transition:none!important}
 
 /* ohana-834 · Marea de perlas permanente, espejo de Costura */
 .ability-slot.marea-slot{min-width:118px}

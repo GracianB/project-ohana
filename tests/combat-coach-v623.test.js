@@ -8,16 +8,18 @@ test('the coach never recommends locked or cooling powers and does not grant act
   for(const def of ROSTER){
     const g=make(def.id),before=JSON.stringify(g.player);
     // ohana-838: Dragón bebé enlaza J→H; el resto aprende H cerca / J distancia.
-    assert.match(combatCoach(g).title,def.id==='dragon'?/J → H/:/H CERCA/);assert.match(combatCoach(g).footer,/I · forma 4/);
+    // ohana-843: Stitcho enseña su tutorial de Costura (4 etapas), no el enlace.
+    assert.match(combatCoach(g).title,def.id==='dragon'?/J → H/:def.id==='stitcho'?/COSE UN BOTÓN/:/H CERCA/);assert.match(combatCoach(g).footer,/I · forma 4/);
     assert.equal(JSON.stringify(g.player),before);
-    g.player.evo=1;assert.match(combatCoach(g).title,/J → K/);
+    g.player.evo=1;assert.match(combatCoach(g).title,def.id==='stitcho'?/COSE UN BOTÓN/:/J → K/);
     g.player.cds[g.player.abilities[1]]=10000;
     assert.doesNotMatch(combatCoach(g).title,/→ K|AHORA K/);
-    g.player.evo=2;assert.match(combatCoach(g).title,def.id==='dragon'?/K RECARGANDO/:/J → L/);
+    g.player.evo=2;assert.match(combatCoach(g).title,def.id==='dragon'?/K RECARGANDO/:def.id==='stitcho'?/COSE UN BOTÓN/:/J → L/);
   }
 });
 test('the guide reflects real registered actions, expires them, and rejects future timestamps',()=>{
-  const g=make('stitcho',1);registerCombatAction(g,'J');assert.match(combatCoach(g).title,/AHORA K/);
+  const g=make('stitcho',1);g.player._stitchTutorial={anchored:true,tethered:true,empowered:true,tripwire:true}; // ohana-843: tutorial completo → coach genérico
+  registerCombatAction(g,'J');assert.match(combatCoach(g).title,/AHORA K/);
   g.t+=12;registerCombatAction(g,'K');const before=JSON.stringify(g),view=combatCoach(g);
   assert.equal(view.mode,'link');assert.match(view.title,/J → K/);assert.match(view.accessible,/2 ataques distintos/);
   assert.equal(JSON.stringify(g),before,'presentation cannot spend or grant anything');
