@@ -144,7 +144,7 @@ function springTail(ctx, R, x, y, axis, len, amp, turns, col, f, t, glow) {
   ctx.save();
   ctx.translate(ex, ey); ctx.rotate(axis);
   if (glow > 0.05) {
-    ctx.fillStyle = "rgba(160,255,245," + (0.35 * Math.min(1, glow)) + ")";
+    ctx.fillStyle = "rgba(255,90,216," + (0.35 * Math.min(1, glow)) + ")";
     ctx.beginPath(); ctx.arc(6, 0, 10 + glow * 5, 0, TAU); ctx.fill();
   }
   ctx.beginPath(); ctx.roundRect(0, -5, 12, 10, 3.5);
@@ -287,7 +287,7 @@ function figure(ctx, R, pose, f, S, C, o) {
       ctx.beginPath(); ctx.moveTo(ex - 4, ey - 3); ctx.lineTo(ex + 2, ey); ctx.lineTo(ex - 4, ey + 3); ctx.stroke();
     }
   } else {
-    const iris = f === 4 ? "#2a5fd0" : "#d27a12";
+    const iris = f === 4 ? "#7a1e5e" : "#d27a12";
     R.eye(ctx, -hr * 0.02, ey + 1, S.eye * 0.82, pose, { iris, mood: o.eyes, lash: true });
     R.eye(ctx, hr * 0.7, ey + 1.5, S.eye * 0.9, pose, { iris, mood: o.eyes, lash: true });
   }
@@ -317,7 +317,7 @@ function figure(ctx, R, pose, f, S, C, o) {
       const a = t * 0.03 + i * (TAU / 3), z = Math.sin(a);
       if (z < 0) cloud(ctx, R, Math.cos(a) * 16, z * 3, 5, "#fff", true);
     }
-    bolt(ctx, -4, 2, -8, 14, Math.floor(t / 4), "#9fd8ff", 1.8, true);
+    bolt(ctx, -4, 2, -8, 14, Math.floor(t / 4), "#ff5ad8", 1.8, true);
     for (let i = 0; i < 3; i++) {
       const a = t * 0.03 + i * (TAU / 3), z = Math.sin(a);
       if (z >= 0) cloud(ctx, R, Math.cos(a) * 16, z * 3, 5.5, "#fff", true);

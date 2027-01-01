@@ -12,11 +12,11 @@ function fixture(evo=4){
  t:100,roomId:'hub',cam:{x:0,y:0},enemies:[{x:230,y:300,w:24,h:30,hp:10000,max:10000}],platforms:[{x:0,y:360,w:1000,h:40}],
  projectiles:[],ghosts:[],slashes:[],bolts:[],fx:{emit(){}},nums:{add(){}},rng:()=>.5};
 }
-test('J marks real hits for 150 simulation ticks across every evolution',()=>{
+test('J marks real hits for 180 simulation ticks with 1 stack across every evolution (ohana-837)',()=>{
  for(let evo=0;evo<5;evo++){
   clearAbilityFx();const g=fixture(evo);assert.equal(useAbility(g,0),true);
-  const e=g.enemies[0];assert.ok(e.hp<10000);assert.equal(e._chispaMarkUntil,250);
-  assert.ok(chispaMarked(e,249));assert.equal(chispaMarked(e,250),false);
+  const e=g.enemies[0];assert.ok(e.hp<10000);assert.equal(e._chispaMarkUntil,280);assert.equal(e._chispaMarkStacks,1);
+  assert.ok(chispaMarked(e,279));assert.equal(chispaMarked(e,280),false);
   assert.ok(chispaKit(evo).targets<=5);
  }clearAbilityFx();
 });
@@ -31,7 +31,7 @@ test('L prioritizes an in-range mark and consumes its bonus, allowing integer da
   assert.equal(useAbility(g,2),true);
   for(let i=0;i<12;i++){g.t++;updateAbilityFx(g);}
   damage.push(10000-e.hp);if(mark)assert.equal(e._chispaMarkUntil,0);
- }assert.ok(damage[0]>0);assert.ok(Math.abs(damage[1]-damage[0]*1.2)<=1);clearAbilityFx();
+ }assert.ok(damage[0]>0);assert.ok(Math.abs(damage[1]-damage[0]*1.15)<=1);clearAbilityFx(); // ohana-837: marca legacy = 1 stack ×1,15
 });
 test('Recasting replaces the sanctuary instead of stacking autonomous damage',()=>{
  clearAbilityFx();const g=fixture();useAbility(g,2);g.t+=1000;g.player.cds={};

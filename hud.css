@@ -398,3 +398,16 @@ body.compact-play.playing .ability-slot.vigilia-slot .vigilia-label{display:none
 body.compact-play.playing .ability-slot.vigilia-slot .vigilia-pips{font-size:11px}
 body.compact-play.playing .ability-slot.vigilia-slot .vigilia-hint{display:none}
 body.compact-play.playing .ability-slot.vigilia-slot .skill-icon{width:22px;height:22px}
+
+/* ohana-837 · Sobrecarga permanente, espejo de Costura/Marea/Vigilia */
+.ability-slot.overload-slot{min-width:132px}
+.ability-slot .overload-pips{color:#ffe14a;letter-spacing:.18em;font-size:15px}
+.ability-slot .overload-marked{color:#ff5ad8;font-size:12px}
+.ability-slot.overload-ready{border-color:#ffe14a;box-shadow:0 0 0 1px #ffe14a88,0 12px 28px rgba(0,0,0,.28)}
+.ability-slot.overload-ready .overload-pips{text-shadow:0 0 8px #ffe14a}
+.ability-slot .overload-window{display:block;height:3px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
+.ability-slot .overload-window i{display:block;height:100%;width:0;background:#ff5ad8}
+body.compact-play.playing .ability-slot.overload-slot .name{display:block;position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:none;border:0;padding:0;white-space:nowrap}
+body.compact-play.playing .ability-slot.overload-slot .overload-label{display:none}
+body.compact-play.playing .ability-slot.overload-slot .overload-pips{font-size:11px}
+body.compact-play.playing .ability-slot.overload-slot .skill-icon{width:22px;height:22px}

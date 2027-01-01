@@ -515,7 +515,7 @@ const n=parseInt(h.slice(1),16);
 return "rgba("+(n>>16)+","+((n>>8)&255)+","+(n&255)+","+a+")";
 }
 
-export function drawEvolutionSignatureFX(ctx, p, H, pose, t) {
+export function drawEvolutionSignatureFX(ctx, p, H, pose, t, alphaScale=1) {
 const e = evolutionProfile(p, pose?.form);
 const active = Math.max(
 Number(pose?.speed) || 0,
@@ -530,7 +530,7 @@ if (active < 0.06) return;
 const color = p?.color || "#fff6c8";
 const pulse = 1 + Math.sin((Number(t) || 0) * 0.035 * e.pulse) * 0.08;
 const front = stage >= 2;
-const opacity = (0.10 + active * 0.26) * e.ornament;
+const opacity = (0.10 + active * 0.26) * e.ornament * alphaScale;
 
 ctx.save();
 ctx.globalCompositeOperation = "lighter";
@@ -598,7 +598,7 @@ ctx.restore();
 }
 
 
-export function drawEvolutionCombatFX(ctx, p, H, pose, t) {
+export function drawEvolutionCombatFX(ctx, p, H, pose, t, alphaScale=1) {
 const e = evolutionProfile(p, pose?.form);
 if (pose?.state !== "attack" && pose?.state !== "cast") return;
 const impact = Math.max(0, Math.min(1, Number(pose?.impact) || 0));
@@ -611,7 +611,7 @@ const color = d.accent || p?.color || "#fff6c8";
 const reach = H * (0.34 + e.evo * 0.08) * (0.8 + e.combat.impact * 0.2);
 ctx.save();
 ctx.globalCompositeOperation="lighter";
-ctx.globalAlpha=Math.min(0.9, k * (0.28 + e.evo * 0.08));
+ctx.globalAlpha=Math.min(0.9, k * (0.28 + e.evo * 0.08)) * alphaScale;
 ctx.strokeStyle=color;
 ctx.lineCap="round";
 ctx.lineWidth=Math.max(2.4,H*(0.028+e.evo*0.008));

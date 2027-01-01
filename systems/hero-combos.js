@@ -86,7 +86,7 @@ export function updateHeroPowers(g,s,hit,color){
   }else if(m.id==='stitcho'){
    if(a%20===1){const x=m.start.x+m.face*260,y=m.start.y;for(const side of [-1,1])s.drones.push({id:'stitcho',x:x+side*220,y:y-160,age:0,life:38,index:side===1?1:0,count:2,next:8,noCharge:true});field(m,x,y,150,38,'burst',18);}
   }else if(m.id==='chispin'){
-   if(a%20===1){const list=close(g,c.x,c.y,900).sort((u,v)=>(v._chispaMarkUntil||0)-(u._chispaMarkUntil||0));let from=c;for(const e of list.slice(0,3+(Number(p.evo)||0))){const q=mid(e),marked=e._chispaMarkUntil>(g.t||0);s.beams.push({id:m.id,x:from.x,y:from.y,tx:q.x,ty:q.y,life:10});field(m,q.x,q.y,55,marked?70:32,'thunder',8);e._chispaMarkUntil=0;from=q;}}
+   if(a%20===1){const list=close(g,c.x,c.y,900).sort((u,v)=>(v._chispaMarkUntil||0)-(u._chispaMarkUntil||0));let from=c;for(const e of list.slice(0,3+(Number(p.evo)||0))){const q=mid(e),marked=e._chispaMarkUntil>(g.t||0);s.beams.push({id:m.id,x:from.x,y:from.y,tx:q.x,ty:q.y,life:10});field(m,q.x,q.y,55,marked?70:32,'thunder',8);e._chispaMarkStacks=marked?1:0;e._chispaMarkUntil=marked?(g.t||0)+120:0;e._chispaMarkMax=120;from=q;}}
   }else if(m.id==='cat'){
    if(a<85){const target=(m.prey||[]).find(living)||close(g,c.x,c.y,600).find(e=>!m.hit.has(e));if(target){const q=mid(target);p.vx=Math.sign(q.x-c.x)*12;if(a%24===1)p.vy=-9;pulse(m,c.x,c.y,70,48);}}
    else {p.vy=Math.max(p.vy||0,10);if(p.grounded||a===119){pulse(m,c.x,c.y,220,65);s.lunarDrop={x:c.x,y:c.y,radius:220,age:0};m.life=0;}}

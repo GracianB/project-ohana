@@ -48,7 +48,7 @@ ctx.fill();
 }
 
 const VISUAL_H = [36, 48, 58, 68, 80];
-const ABILITY_ACCENTS = { ukulele:"#ffb347", hula:"#ff5ad5", ohana:"#ffd36a", plasma:"#5ad1ff", rollo:"#2f6bff", caos:"#8f7bff", chain:"#ffe14a", blink:"#fff3a0", storm:"#99ccff", yarn:"#ff8ad4", purr:"#ffb6e4", ninetails:"#b78bff", breath:"#ff6a2a", gust:"#bfefff", meteor:"#ff4a20", bite:"#e8ffe0", charge:"#4cbf56", quake:"#c8a060", salt:"#fff3c0", ketchup:"#e23b3b", fryer:"#ffd36a", pepperoni:"#e0402a", cheese:"#ffd84a", oven:"#ff8a2a", ofuda:"#4ff0c8", sleeve:"#7ef7e4", maw:"#ff7f6e", gleam:"#ffe9a8", gallop:"#f2c1ff", rainbow:"#fff6c8" };
+const ABILITY_ACCENTS = { ukulele:"#ffb347", hula:"#ff5ad5", ohana:"#ffd36a", plasma:"#5ad1ff", rollo:"#2f6bff", caos:"#8f7bff", chain:"#ffe14a", blink:"#fff3a0", storm:"#ff5ad8", yarn:"#ff8ad4", purr:"#ffb6e4", ninetails:"#b78bff", breath:"#ff6a2a", gust:"#bfefff", meteor:"#ff4a20", bite:"#e8ffe0", charge:"#4cbf56", quake:"#c8a060", salt:"#fff3c0", ketchup:"#e23b3b", fryer:"#ffd36a", pepperoni:"#e0402a", cheese:"#ffd84a", oven:"#ff8a2a", ofuda:"#4ff0c8", sleeve:"#7ef7e4", maw:"#ff7f6e", gleam:"#ffe9a8", gallop:"#f2c1ff", rainbow:"#fff6c8" };
 
 const CHARACTER_ACCENTS = {
 kilo: "#ffd36a", stitcho: "#67ddff", chispin: "#fff29a", cat: "#ffb8e8",
@@ -103,7 +103,7 @@ ctx.stroke();
 ctx.restore();
 }
 
-function drawCastFX(ctx, H, color, pose, slot, abilityId) {
+function drawCastFX(ctx, H, color, pose, slot, abilityId, alphaScale=1) {
 const abilityColor = (abilityId && ABILITY_ACCENTS[abilityId]) || color;
 color = abilityColor;
 if (pose.state !== "cast" || pose.cast <= 0 || pose.cast >= 1.02) return;
@@ -113,7 +113,7 @@ const r = H * (0.28 + pulse * 0.28);
 ctx.save();
 ctx.translate(0, -H * 0.50);
 ctx.rotate((pose.t || 0) * 0.035 * (slot === 1 ? -1 : 1));
-ctx.globalAlpha = 0.18 + pulse * 0.42;
+ctx.globalAlpha = (0.18 + pulse * 0.42) * alphaScale;
 ctx.strokeStyle = color;
 ctx.lineWidth = Math.max(1.2, H * 0.018);
 const parts = slot === 2 ? 8 : slot === 1 ? 4 : 3;
@@ -129,11 +129,11 @@ for (let i = 0; i < 5; i++) {
   const a = (Math.PI * 2 * i) / 5 + (pose.t || 0) * 0.06;
   const rr = r * 0.62;
   const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
-  ctx.globalAlpha = 0.32 + pulse * 0.36;
+  ctx.globalAlpha = (0.32 + pulse * 0.36) * alphaScale;
   star(ctx, x, y, Math.max(2, H * 0.035), color);
 }
 } else {
-ctx.globalAlpha = 0.16 + pulse * 0.30;
+ctx.globalAlpha = (0.16 + pulse * 0.30) * alphaScale;
 ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.stroke();
 }
 ctx.restore();
@@ -1057,10 +1057,10 @@ drawLocomotionFX(ctx, H, color, pose, t);
 drawMasteryMotionFX(ctx, p, H, t);
 drawLandingImpact(ctx, H, color, pose);
 if(p.id==="kilo"||!BASIC_ATTACK_SIGNATURES[p.id])drawAttackFX(ctx, H, color, pose);
-if(p.id!=="chispin")drawEvolutionCombatFX(ctx, p, H, pose, t);
+drawEvolutionCombatFX(ctx, p, H, pose, t, p.id==="chispin"?(pose.form>=4?0.3:0.45):1);
 // Independent, low-cost character acting layered atop the original art.
 drawKineticSignature(ctx,p,H,pose,t,reduceMotion);
-if(p.id!=="chispin"&&p.id!=="yomi")drawCastFX(ctx, H, color, pose, pose.castSlot | 0, p._cast && p._cast.id);
+if(p.id!=="yomi")drawCastFX(ctx, H, color, pose, pose.castSlot | 0, p._cast && p._cast.id, p.id==="chispin"?0.7:1);
 if (pose.state === "jump" && pose.stretch > 0.12) {
 ctx.save();
 ctx.globalAlpha = 0.22 + pose.stretch * 0.18;
@@ -1095,8 +1095,8 @@ kilo:    { kind: "petal", colors: ["#ff9ab0", "#ffd36a", "#ffffff"] },
 lilo:    { kind: "petal", colors: ["#ff9ab0", "#ffd36a", "#ffffff"] },
 stitcho: { kind: "spark", colors: ["#7ef0ff", "#3fa8ff", "#ffffff"] },
 stitch:  { kind: "spark", colors: ["#7ef0ff", "#3fa8ff", "#ffffff"] },
-chispin: { kind: "bolt",  colors: ["#fff36a", "#ffd000", "#ffffff"] },
-pikachu: { kind: "bolt",  colors: ["#fff36a", "#ffd000", "#ffffff"] },
+chispin: { kind: "bolt",  colors: ["#ffe17b", "#ff5ad8", "#fff3a0"] },
+pikachu: { kind: "bolt",  colors: ["#ffe17b", "#ff5ad8", "#fff3a0"] },
 cat:     { kind: "star",  colors: ["#ffd0ee", "#fff6a8", "#c9a8ff"] },
 dragon:  { kind: "ember", colors: ["#ff7a2a", "#ffd84a", "#ff3b2a"] },
 frita:   { kind: "salt",  colors: ["#ffffff", "#fff3c4", "#ff4a3a"] },
@@ -1125,7 +1125,7 @@ ctx.stroke();
 ctx.restore();
 }
 
-function drawFlavor(ctx, id, H, t, evo, front) {
+function drawFlavor(ctx, id, H, t, evo, front, alphaScale=1) {
 const fl = FLAVOR[id];
 if (!fl || evo < 2) return;
 if (front && H > 140) return;
@@ -1141,14 +1141,14 @@ let x = Math.cos(a) * rx;
 let y = -H * 0.5 + Math.sin(a * 0.7 + seed) * H * 0.32;
 const col = fl.colors[i % fl.colors.length];
 const s = (1.4 + (i % 3) * 0.6) * (0.75 + 0.25 * (z + 1)) * (H / 48);
-ctx.globalAlpha = 0.55 + 0.4 * Math.abs(z);
+ctx.globalAlpha = (0.55 + 0.4 * Math.abs(z)) * alphaScale;
 ctx.fillStyle = col;
 ctx.strokeStyle = col;
 if (fl.kind === "ember") {
   const life = ((t * 0.6 + i * 23) % (H * 1.1)) / (H * 1.1);
   y = -H * 0.2 - life * H * 0.95;
   x = Math.sin(t / 11 + i) * H * 0.35;
-  ctx.globalAlpha = 0.85 * Math.sin(life * Math.PI);
+  ctx.globalAlpha = 0.85 * Math.sin(life * Math.PI) * alphaScale;
   ctx.beginPath(); ctx.arc(x, y, s * 0.9, 0, Math.PI * 2); ctx.fill();
 } else if (fl.kind === "petal") {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a * 2);
@@ -1590,8 +1590,9 @@ drawShadow(ctx, 0, 2 + (air ? 3 : 0), H * (p.id==='stitcho'?.38:.3) * airK * sx,
 ctx.scale(facing, 1);
 ctx.translate(recoilX + lunge, -formLift-(pose.powerLift||0)*H);
 
-if (!michiRig && p.id!=="chispin" && evo >= 1 && !air) drawGroundRing(ctx, H, color, t);
-if(!michiRig&&p.id!=="chispin")drawFlavor(ctx, p.id, H, t, evo, false);
+const chispaRm=options.reduceMotion===true;
+if (!michiRig && evo >= 1 && !air && !(p.id==="chispin"&&chispaRm)) { if(p.id==="chispin"){ctx.save();ctx.globalAlpha*=0.5;drawGroundRing(ctx,H,evo>=4?"#ff5ad8":color,t);ctx.restore();} else drawGroundRing(ctx, H, color, t); }
+if(!michiRig)drawFlavor(ctx, p.id, H, t, evo, false, p.id==="chispin"?(chispaRm?0.35:0.55):1);
 // Kilo's pale solar orbit belongs behind the body; the active L hoop keeps its own split depth.
 if(p.id==='kilo')drawEvolutionSignatureFX(ctx,p,H,pose,t);
 if (moving&&!michiRig) drawDust(ctx, H, t, speed);
@@ -1637,8 +1638,8 @@ drawHulaDepth(ctx,p,H,t,true,options.reduceMotion===true);
 ctx.restore();
 
 drawMichiAura(ctx,p,H,t,options.reduceMotion===true);
-if(!michiRig&&p.id!=="chispin"&&!ownAura)drawFlavor(ctx, p.id, H, t, evo, true);
-if(!michiRig&&p.id!=="chispin"&&p.id!=="kilo"&&!ownAura)drawEvolutionSignatureFX(ctx, p, H, pose, t);
+if(!michiRig&&!ownAura&&!(p.id==="chispin"&&(evo>=4||chispaRm)))drawFlavor(ctx, p.id, H, t, evo, true, p.id==="chispin"?0.7:1);
+if(!michiRig&&p.id!=="kilo"&&!ownAura&&!(p.id==="chispin"&&evo>=4))drawEvolutionSignatureFX(ctx, p, H, pose, t, p.id==="chispin"?0.5:1);
 if(!michiRig)drawCharacterMotionFX(ctx, p, H, pose, t, options.reduceMotion===true);
 if (burstK > 0) {
 if(michiRig){
