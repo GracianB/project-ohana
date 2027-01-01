@@ -641,7 +641,7 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 .astral-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .astral-actions button{min-height:44px;min-width:0;padding:7px;color:#f2e7d2;border:1px solid #9a8dbb;background:#34334c;border-radius:8px;font:600 12px sans-serif}
 .astral-actions button:disabled{opacity:.5}
-.astral-goals{display:grid;gap:6px;padding:10px;background:#23384e;border:1px solid #8b87b4;border-radius:9px;color:#f5dfb1;font-size:12px}
+.astral-goals{display:grid;gap:6px;margin:8px 0;padding:10px;background:#23384e;border:1px solid #8b87b4;border-radius:9px;color:#f5dfb1;font-size:12px}
 .astral-goals[hidden]{display:none}
 .astral-goal{display:grid;gap:3px}
 .astral-goal progress{height:9px}
@@ -655,7 +655,7 @@ body.hoku-atlas-on #char-select #hoku-atlas .atlas-setting{display:block;backgro
 [data-astral-file-status]{min-height:1.4em}
 
 .astral-race,#battle-duel {
- padding:10px;border:1px solid #aa91e2;border-radius:10px;
+ margin:8px 0;padding:10px;border:1px solid #aa91e2;border-radius:10px;
  background:linear-gradient(115deg,#342556,#192f49);color:#ede6ff;
  font:600 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;
 }

@@ -1,5 +1,6 @@
-// V900 · ASTRAL ODYSSEY. Independent session expedition over the original
-// four-phase battle simulation. No writes to campaign, profile or localStorage.
+// V900 · ASTRAL ODYSSEY. Independent expedition over the original four-phase
+// battle simulation. No writes to campaign or profile; persistence is injected
+// storage holding the ordinary passport, re-verified on load (see below).
 import {createBattleLab,advanceBattleLab,battleSnapshot,BATTLE_LIMIT} from './quimera-observatory-battle.js';
 import {QUIMERA_ANCHORS} from './quimera-arena.js';
 import {WORLD1_FLOOR as F} from './world1-rooms.js';
@@ -27,6 +28,12 @@ const verifiedPassports=new WeakMap(),verifiedEchoes=new WeakMap();
 export const ASTRAL_ECHO_LIMIT=180000;
 export const ASTRAL_GUEST_CAPACITY=5;
 export const ASTRAL_PASSPORT_LIMIT=600000;
+export const ASTRAL_PASSPORT_KEY='ohana-astral-passport-v1';
+// Storage is injected: the model never touches localStorage itself. Loading
+// must run createAstralPassportVerifier + restoreVerified, exactly like a
+// passport file; a stored value is never trusted as-is.
+export function saveAstralPassport(expedition,storage){try{storage.setItem(ASTRAL_PASSPORT_KEY,JSON.stringify(expedition.passport()));return true;}catch{return false;}}
+export function loadAstralPassport(storage){try{return storage.getItem(ASTRAL_PASSPORT_KEY);}catch{return null;}}
 export const astralMission=id=>missions.get(id)||null;
 export function astralMetrics(run){
  const s=battleSnapshot(run);

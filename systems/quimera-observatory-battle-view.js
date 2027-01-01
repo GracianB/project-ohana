@@ -9,6 +9,8 @@ import {drawQuimeraMinion,drawQuimeraStars} from './quimera-pressure.js';
 import {WORLD1_ARENA as A,WORLD1_FLOOR as F} from './world1-rooms.js';
 import {PRACTICE_VARIANTS} from './quimera-observatory-records.js';
 import {battlePadIntent} from './quimera-observatory-pad.js';
+import {mountAstralMap,renderAstralGoals} from './astral-odyssey-view.js';
+import {astralMission,createAstralGuide,createAstralGhost} from './astral-odyssey.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const modeNames={rest:'Núcleo abierto',warn:'Aviso',attack:'Ataque activo',leap:'Salto',charge:'Embestida',special:'Movimiento especial'};
 export const BATTLE_PROJECTIONS=Object.freeze(ROSTER.flatMap(hero=>hero.forms.map((f,form)=>Object.freeze({hero:hero.id,form,name:f.name}))));
@@ -70,10 +72,13 @@ export function paintBattleLab(c,run,W,H,{projection=null,compact=false}={}){
  }
  c.restore();paintTacticalMap(c,run,W);
 }
-export function mountBattleLab(root,dialog,{onPractice}={}){
+export function mountBattleLab(root,dialog,{onPractice,expedition=null,astralOpen=false,onAstralStar}={}){
  const doc=root.ownerDocument,win=doc.defaultView;
  root.innerHTML=`
  <p class="lab-intro">Cuatro fases consecutivas, refuerzos, estrellas y los tres prismas originales. Tu avatar de laboratorio usa un pulso direccional de entrenamiento, no el repertorio de un héroe. Nada de lo que ocurra aquí modifica tu campaña.</p>
+ <details class="astral-expedition" id="battle-astral"><summary>✦ Astral Odyssey · constelación de misiones</summary><div id="battle-astral-map"></div></details>
+ <section id="battle-goals" class="astral-goals" hidden aria-label="Objetivos de misión"></section>
+ <section id="battle-duel" hidden><p id="battle-clock" role="status"></p><div class="astral-actions"><button type="button" id="battle-rematch" hidden>Revancha contra mi marca</button><button type="button" id="battle-next" hidden>Siguiente misión →</button></div></section>
  <div class="lab-options"><label>Dificultad del laboratorio<select id="battle-difficulty"></select></label><label>Semilla<select id="battle-seed"></select></label></div>
  <details id="battle-projections"><summary>Proyección de la familia · 60 apariencias</summary>
   <div class="lab-options"><label>Héroe<select id="battle-hero"></select></label><label>Forma<select id="battle-form"></select></label></div>
@@ -117,16 +122,18 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
  $('difficulty').value='normal';
  for(const v of PRACTICE_VARIANTS){const o=doc.createElement('option');o.value=String(v.seed);o.textContent=v.name;$('seed').append(o);}
  $('seed').value='638';
- const keys=new Set(),held=new Map(),buttonKeys=new Set(),cleanup=[];
- let run=null,tape=null,playback=null,raf=0,last=0,acc=0,running=false,disposed=false,pad=null,status='',review=null,reviewFrame=0,reviewReady=false,branchTick=null,originalTape=null,originalSnapshot=null;
+ const keys=new Set(),held=new Map(),buttonKeys=new Set(),latched=new Set(),cleanup=[];
+ let run=null,tape=null,playback=null,raf=0,last=0,acc=0,running=false,disposed=false,pad=null,status='',review=null,reviewFrame=0,reviewReady=false,branchTick=null,originalTape=null,originalSnapshot=null,map=null,missionId=null,demo=false,ghost=null,won=null,raceLabel='',raceMasks=null,guideSearch=null;
  const on=(t,e,f,opts)=>{t.addEventListener(e,f,opts);cleanup.push(()=>t.removeEventListener(e,f,opts));};
- const clear=()=>{keys.clear();held.clear();buttonKeys.clear();pad=null;};
+ const clear=()=>{keys.clear();held.clear();buttonKeys.clear();latched.clear();pad=null;};
  const active=v=>{running=v;dialog.dataset.practiceActive=String(v);};
  const cancelReview=()=>{win.cancelAnimationFrame(reviewFrame);reviewFrame=0;review=null;reviewReady=false;};
- const halt=()=>{active(false);win.cancelAnimationFrame(raf);raf=0;last=acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';$('difficulty').disabled=false;$('seed').disabled=false;$('finish').disabled=true;};
+ const halt=()=>{active(false);win.cancelAnimationFrame(raf);raf=0;last=acc=0;clear();$('pause').disabled=true;$('pause').textContent='Pausa';$('difficulty').disabled=$('seed').disabled=!!missionId;map?.busy(false);$('finish').disabled=true;};
  const setOrigin=()=>{$('origin').hidden=branchTick===null;$('origin').textContent=branchTick===null?'':'Ensayo alternativo desde '+(branchTick/60).toFixed(2)+' s · el intento original se conserva.';};
  const selected=()=>({difficulty:$('difficulty').value,seed:Number($('seed').value),reduceMotion:reduced});
  const message=text=>{if(text!==status){$('intent').textContent=text;status=text;}};
+ const renderGoals=()=>{if(expedition)renderAstralGoals($('goals'),astralMission(missionId),run,demo?'demo':missionId?(running?'mission':null):null);};
+ const clock=text=>{$('duel').hidden=false;$('clock').textContent=text;};
  const text=(tag,value)=>{const el=doc.createElement(tag);el.textContent=value;return el;};
  function render(){
   const s=battleSnapshot(run),g=run.game,b=g.boss._fusion;
@@ -138,6 +145,7 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
   const guide=quimeraArenaNavigation(g);
   $('prism').textContent=quimeraArenaPrompt(g)||(guide?guide.label+' · '+(guide.direction==='near'?'Cerca':(guide.direction==='left'?'← ':'→ ')+guide.distance+' u')+(guide.ready?'':' · recarga '+guide.cooldown+' s'):'Acércate a un prisma para usar E.');
   $('stats').textContent=(s.ticks/60).toFixed(1)+' s · '+s.hits+' impactos · '+s.accuracy+'% de precisión · '+s.echoes+' ecos · '+s.stars+' estrellas · '+s.prisms+' prismas';
+  renderGoals();
   paint(run);
  }
  function reviewAt(tick){
@@ -191,29 +199,46 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
   const i=battlePadIntent(current,pad);pad=i.state;return i;
  }
  function input(i){
-  const all=new Set([...keys,...held.values(),...buttonKeys]);
+  // Quick taps latch until the next simulation tick consumes them.
+  const all=new Set([...keys,...held.values(),...buttonKeys,...latched]);latched.clear();
   return Object.fromEntries(['left','right','jump','attack','interact','drop'].map(k=>[k,all.has(k)||!!i[k]]));
  }
  function loop(now){
   if(!running||disposed||!dialog.open)return;
   const i=readPad();if(i.pause){pause();$('pause').focus({preventScroll:true});return;}
   if(!last)last=now;acc+=Math.min(100,Math.max(0,now-last));last=now;
-  let n=0;while(acc>=1000/60&&n++<6&&!run.outcome){if(playback)advanceBattleTape(run,playback);else advanceBattleLab(run,input(i));acc-=1000/60;}
+  let n=0;while(acc>=1000/60&&n++<6&&!run.outcome&&!won&&!(demo&&run.ticks>=ghost.limit)){
+   if(demo)ghost.step();
+   else if(playback)advanceBattleTape(run,playback);
+   else{advanceBattleLab(run,input(i));ghost?.step();if(expedition&&missionId)won=expedition.observe(run)||won;}
+   acc-=1000/60;
+  }
   render();
-  if(run.outcome){if(!playback){tape=battleTape(run);if(branchTick===null){originalTape=tape;originalSnapshot=battleSnapshot(run);}}halt();debrief();$('start').textContent='Nueva batalla';$('replay').disabled=!originalTape;return;}
+  if(ghost&&!demo)clock(ghost.scene.ticks>=ghost.limit?'Eco en meta · '+(ghost.limit/60).toFixed(2)+' s del eco · tú '+(run.ticks/60).toFixed(2)+' s':'Duelo · '+raceLabel+' '+(ghost.limit/60).toFixed(2)+' s · tú '+(run.ticks/60).toFixed(2)+' s');
+  if(demo&&(run.ticks>=ghost.limit||run.outcome)){demo=false;ghost=null;halt();message('Demostración completada · sin estrella: la misión se gana jugando.');$('start').textContent='Iniciar batalla';return;}
+  if(won){const receipt=won;won=null;if(run.outcome&&!playback){tape=battleTape(run);if(branchTick===null){originalTape=tape;originalSnapshot=battleSnapshot(run);}}halt();if(run.outcome)debrief();map?.refresh();onAstralStar?.(receipt);
+   clock(ghost?'Contrato cumplido en '+(run.ticks/60).toFixed(2)+' s · '+(ghost.limit/60).toFixed(2)+' s del eco':'Contrato cumplido · ★ '+expedition.summary().completed+'/10 · '+astralMission(missionId).name);
+   $('rematch').hidden=!expedition.best(missionId);$('next').hidden=!expedition.next(missionId);
+   message('Contrato cumplido · '+(receipt.new?'★ nueva estrella':'contrato repetido')+' · '+astralMission(missionId).name);
+   $('start').textContent='Nueva batalla';$('replay').disabled=!originalTape;return;}
+  if(run.outcome){if(!playback){tape=battleTape(run);if(branchTick===null){originalTape=tape;originalSnapshot=battleSnapshot(run);}}halt();debrief();map?.refresh();$('start').textContent='Nueva batalla';$('replay').disabled=!originalTape;return;}
   raf=win.requestAnimationFrame(loop);
  }
- function prepare(){halt();cancelReview();playback=null;branchTick=null;setOrigin();run=createBattleLab(selected());$('debrief').hidden=true;$('comparison').hidden=true;$('replay').disabled=!originalTape;$('start').textContent='Iniciar batalla';render();message('Preparado · Núcleo abierto al iniciar.');}
+ function prepare(){halt();cancelReview();playback=null;demo=false;ghost=null;raceMasks=null;won=null;guideSearch?.cancel();guideSearch=null;expedition?.abandon();branchTick=null;setOrigin();const m=astralMission(missionId);run=createBattleLab(m?{difficulty:m.difficulty,seed:m.seed,reduceMotion:reduced}:selected());$('debrief').hidden=true;$('comparison').hidden=true;$('duel').hidden=true;$('replay').disabled=!originalTape;$('start').textContent='Iniciar batalla';render();message('Preparado · Núcleo abierto al iniciar.');}
  function launch(){
-  active(true);$('difficulty').disabled=true;$('seed').disabled=true;$('debrief').hidden=true;$('comparison').hidden=true;$('pause').disabled=false;$('finish').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});render();raf=win.requestAnimationFrame(loop);
+  active(true);map?.busy(true);$('difficulty').disabled=true;$('seed').disabled=true;$('debrief').hidden=true;$('comparison').hidden=true;$('pause').disabled=false;$('finish').disabled=false;$('replay').disabled=true;$('start').textContent='Reiniciar';canvas.focus({preventScroll:true});render();raf=win.requestAnimationFrame(loop);
  }
  function start(recording=null){
-  halt();cancelReview();branchTick=null;setOrigin();playback=recording;run=recording?openBattleTape(recording,{reduceMotion:reduced}):createBattleLab(selected());
+  if(!recording&&missionId&&ghost&&raceMasks){startRace(missionId,raceMasks,raceLabel);return;}
+  halt();cancelReview();guideSearch?.cancel();guideSearch=null;branchTick=null;setOrigin();playback=recording;demo=false;ghost=null;raceMasks=null;won=null;
+  if(recording||!missionId)expedition?.abandon();
+  run=recording?openBattleTape(recording,{reduceMotion:reduced}):missionId?expedition.begin(missionId,{reduceMotion:reduced}):createBattleLab(selected());
   if(recording){$('difficulty').value=recording.difficulty;$('seed').value=String(recording.seed);}
   launch();
  }
  function fork(){
   if(!review||!reviewReady||running)return;
+  expedition?.abandon();ghost=null;demo=false;raceMasks=null;$('duel').hidden=true;
   const scene=review.fork();halt();cancelReview();run=scene;branchTick=scene.ticks;playback=null;setOrigin();launch();
  }
  function pause(){
@@ -221,6 +246,48 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
   if(running){active(false);win.cancelAnimationFrame(raf);raf=0;clear();last=acc=0;$('pause').textContent='Continuar';message('Batalla en pausa.');}
   else{active(true);clear();last=acc=0;$('pause').textContent='Pausa';canvas.focus({preventScroll:true});raf=win.requestAnimationFrame(loop);}
  }
+ function selectMission(id){
+  missionId=id;ghost=null;raceMasks=null;demo=false;won=null;$('duel').hidden=true;
+  const m=astralMission(id);
+  if(m){$('difficulty').value=m.difficulty;$('seed').value=String(m.seed);}
+  prepare();
+  if(m)message('Misión preparada · '+m.name+' · pulsa Iniciar batalla');
+ }
+ function searchGuide(id,done){
+  guideSearch?.cancel();
+  const guide=createAstralGuide(id,{reduceMotion:reduced});guideSearch=guide;
+  map?.busy(true);message('Buscando una demostración real…');
+  const batch=()=>{
+   if(disposed||guideSearch!==guide)return;
+   let result;try{result=guide.step(360);}catch{result={done:true,found:false};}
+   if(!result.done){win.requestAnimationFrame(batch);return;}
+   guideSearch=null;map?.busy(false);
+   if(result.found)done(result.masks);else message('Sin demostración para esta misión.');
+  };
+  win.requestAnimationFrame(batch);
+ }
+ function guideDemo(id){
+  if(running||!id)return;
+  searchGuide(id,masks=>{
+   halt();cancelReview();expedition.abandon();playback=null;branchTick=null;setOrigin();won=null;raceMasks=null;
+   demo=true;ghost=createAstralGhost(id,masks,reduced);run=ghost.scene;
+   launch();message('Demostración · '+astralMission(id).name+' · no otorga estrellas');
+  });
+ }
+ function startRace(id,masks,label){
+  halt();cancelReview();branchTick=null;setOrigin();playback=null;demo=false;won=null;
+  ghost=createAstralGhost(id,masks,reduced);raceLabel=label;raceMasks=masks;
+  run=expedition.begin(id,{reduceMotion:reduced});
+  launch();clock('Duelo · '+label+' '+(ghost.limit/60).toFixed(2)+' s · tú 0.00 s');
+ }
+ function race(id,kind){
+  if(running||!id)return;
+  if(kind==='guide'){searchGuide(id,masks=>startRace(id,masks,'Eco Guía'));return;}
+  const masks=kind==='best'?expedition.best(id):expedition.guest(id)?.masks;
+  if(masks)startRace(id,masks,kind==='best'?'tu Marca':'Eco Invitado');
+ }
+ on($('rematch'),'click',()=>{const masks=expedition?.best(missionId);if(masks&&!running)startRace(missionId,masks,'tu Marca');});
+ on($('next'),'click',()=>{const next=expedition?.next(missionId);if(next&&!running)map?.choose(next.id);});
  on(hero,'change',()=>{fillForms();if(run)paint(run);});on(form,'change',()=>{if(run)paint(run);});
  on($('difficulty'),'change',prepare);on($('seed'),'change',prepare);on($('start'),'click',()=>start());on($('pause'),'click',pause);on($('replay'),'click',()=>{if(originalTape)start(originalTape);});
  on($('finish'),'click',()=>{prepare();message('Ensayo interrumpido · no se ha registrado ningún resultado.');});
@@ -231,18 +298,23 @@ export function mountBattleLab(root,dialog,{onPractice}={}){
  on($('fork'),'click',fork);
  on($('lessons'),'click',event=>{const b=event.target.closest('button[data-scenario]');if(!b||running||!run.outcome)return;onPractice?.({scenario:b.dataset.scenario,seed:Number(b.dataset.seed),fromBattle:true});});
  const keyMap={a:'left',d:'right',w:'jump',' ':'jump',j:'attack',e:'interact',s:'drop',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'drop'};
- on(canvas,'keydown',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();e.stopPropagation();keys.add(k);}});
+ on(canvas,'keydown',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();e.stopPropagation();keys.add(k);latched.add(k);}});
  on(canvas,'keyup',e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();keys.delete(k);}});
  on(canvas,'blur',()=>keys.clear());
  for(const b of root.querySelectorAll('[data-battle]')){
   const k=b.dataset.battle,release=e=>held.delete(e.pointerId);
-  on(b,'pointerdown',e=>{if(!running)return;e.preventDefault();held.set(e.pointerId,k);b.setPointerCapture?.(e.pointerId);});
+  on(b,'pointerdown',e=>{if(!running)return;e.preventDefault();held.set(e.pointerId,k);latched.add(k);b.setPointerCapture?.(e.pointerId);});
   for(const e of ['pointerup','pointercancel','lostpointercapture'])on(b,e,release);
-  on(b,'keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();buttonKeys.add(k);}});
+  on(b,'keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();buttonKeys.add(k);latched.add(k);}});
   on(b,'keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();buttonKeys.delete(k);}});
   on(b,'blur',()=>buttonKeys.delete(k));
  }
  on(win,'blur',()=>{clear();if(running)pause();});on(doc,'visibilitychange',()=>{if(doc.hidden&&running)pause();});
- const destroy=()=>{if(disposed)return;halt();cancelReview();disposed=true;for(const f of cleanup)f();};
- on(dialog,'close',destroy,{once:true});prepare();return destroy;
+ const destroy=()=>{if(disposed)return;halt();cancelReview();guideSearch?.cancel();guideSearch=null;map?.destroy();expedition?.abandon();disposed=true;for(const f of cleanup)f();};
+ on(dialog,'close',destroy,{once:true});
+ if(expedition){
+  map=mountAstralMap($('astral-map'),expedition,{onSelect:selectMission,onGuide:guideDemo,onRace:race,onImportBusy:busy=>{$('start').disabled=busy;},onProgress:()=>onAstralStar?.()});
+  if(astralOpen){$('astral').open=true;map.choose(expedition.next(null)?.id||'zenith');}
+ }else $('astral').hidden=true;
+ prepare();return destroy;
 }

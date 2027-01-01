@@ -90,10 +90,10 @@ test("828 g: index habla de doce héroes y la cine de diez sellos", () => {
   assert.equal(buildWorld1Scene("bossDefeat")[1].title, "Diez luces, diez sellos");
 });
 
-// Bump: una sola versión en index y sw (ohana-829 desde el frente de rendimiento).
+// Bump: una sola versión en index y sw (ohana-830 desde el frente Astral).
 test("828 bump: index.html y sw.js comparten versión", () => {
   const html = read("../index.html"), sw = read("../sw.js");
-  assert.match(sw, /const VERSION = "ohana-829"/);
-  assert.doesNotMatch(html, /ohana-828/);
-  assert.ok((html.match(/ohana-829/g) || []).length >= 37);
+  assert.match(sw, /const VERSION = "ohana-830"/);
+  assert.doesNotMatch(html, /ohana-829/);
+  assert.ok((html.match(/ohana-830/g) || []).length >= 37);
 });
