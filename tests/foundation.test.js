@@ -100,6 +100,8 @@ test('starting a new game clears both committed and staged checkpoints', () => {
   storage.setItem('ohana.tmp',JSON.stringify({v:2,id:'kilo',xp:55,revision:2}));
   assert.equal(store.clear(),true);
   assert.equal(store.readRaw(),null);
-  assert.equal(storage.data.size,0);
+  // Anti-borrado: clear rotates the erased save into ohana.bak.
+  assert.deepEqual([...storage.data.keys()],['ohana.bak']);
+  assert.equal(JSON.parse(storage.data.get('ohana.bak')).xp,55);
   assert.equal(createSaveStore(()=>{throw Error('blocked');}).clear(),false);
 });

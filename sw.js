@@ -1,4 +1,4 @@
-const VERSION = "ohana-826";
+const VERSION = "ohana-827";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -571,7 +571,7 @@ const PRECACHE = [
 const CORE_JS_EXCLUDED = new Set([
   "worlds/hero-worlds.js", // catálogo #388: bajo demanda
   "systems/cat-chapter-art-v609.js", // arte de capítulo: bajo demanda, compensa modulepreload
-  "systems/kilo-chapter-art-v606.js", // arte de capítulo: bajo demanda (ohana-826)
+  "systems/kilo-chapter-art-v606.js", // arte de capítulo: bajo demanda (ohana-827)
   "systems/quimera-observatory-analysis.js",
   "systems/quimera-observatory-battle.js",
   "systems/quimera-observatory-battle-view.js",
@@ -737,7 +737,7 @@ const PRECACHE_REVISIONS = {
   "worlds/kilo-living-grove.js": "0ba86d0bec6d1b08d5d92b4ac03719c089a6b23b",
   "systems/compact-hud.js": "d7b31fc6f5e2c5c67f27e2457e0483c388e1740d",
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
-  "systems/hoku-atlas.js": "47cc5edea5120b8a8d9e6f000efe6e27f97e3b76",
+  "systems/hoku-atlas.js": "7e9661103584b8af8062a31aa04e7932000788d2",
   "systems/hoku-atlas-model.js": "f5657462dc1ca6cad18705b2eb4180b715683d9d",
   "hoku-atlas.css": "49887891a858d48c4d30385b051bd39226d3916e",
   "multiplayer/entry.js": "96a9506a1342f646eaa461dc1e627c141c90457b",
@@ -956,7 +956,7 @@ const PRECACHE_REVISIONS = {
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
   "characters/visual-size.js": "ca56fb8427c946c3d714cbc007de86ba2e236e3c",
-  "index.html": "2b0bf462f9ecbce20a75bfa631ee44fece7742ab",
+  "index.html": "7b4fb956f94fbee8d8cb62558d4bc6d55ae98904",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -966,7 +966,7 @@ const PRECACHE_REVISIONS = {
   "manifest.json": "ea8252f4794142dec08834d1565ce8f5eeadd7fa",
   "favicon.svg": "0abf301dd591cf61ff22025c55d3308d6a61c8d7",
   "style.css": "be68061399e6acd87f1448c17a173dab33cd79e5",
-  "title-stage.css": "0f50cbb2acbc9ac3549a2c71a2045eb292091bd8",
+  "title-stage.css": "bd2ba1822f424cb9b75b8f34f8a0d7bb477d3a38",
   "atrium-interact.css": "d7da49b1a7d2c0d5ac3bef25d5ba8fd79e86ea5b",
   "hud.css": "7f8f9c39d300b51390b9bd291e2e0cb57a7ac902",
   "evo.css": "132220ace77530b5c4e976e03f43addfef22d343",
@@ -1176,11 +1176,11 @@ const PRECACHE_REVISIONS = {
   "systems/rain.js": "02c82578fd89f44120a607b21138c6ca62fe2be2",
   "systems/runtime-state.js": "7848eaa377179a12c6aa7af522aebbf80f173ebf",
   "systems/runtime.js": "3451fd3e34141e3098a6fb7f9e74cbd4ab948ea7",
-  "systems/save.js": "782a8b480cc6d8c2eadfc82ed0065f156b28f9b6",
+  "systems/save.js": "e9060ee5c8f7a7e667e5b978018bb9f9d43129aa",
   "systems/evolution-ownership.js": "02aaf00f2235556c5f71591c552d073e1bf64492",
   "systems/surprises.js": "9ac680c25713258f8e828eb396bf7f659ce390da",
   "systems/title-fx.js": "7adc1e040c49717db1f112e0aeb04be6840e4752",
-  "systems/title.js": "766e49dcca95eda7d143c64cfbbb3aa582f08115",
+  "systems/title.js": "8bdd7d2dd770cce8d4e0a0dfc2fe549f2dee745f",
   "systems/experience.js": "6b7873da5efd30fad389772837b53505d4a5cd29",
   "systems/online-coop.js": "02f884525069860faf139e02584cd1b085bcdf65",
   "systems/duo-altar-art.js": "2563f6d83f5428ff00af011fff13a542ba6dfae4",

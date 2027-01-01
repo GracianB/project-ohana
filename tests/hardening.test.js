@@ -590,7 +590,7 @@ test('phase 44: guardado transaccional, versionado y fallback quedan cerrados', 
   assert.match(source, /setItem\(SAVE_TMP_KEY, raw\)/);
   assert.match(source, /setItem\(SAVE_KEY, raw\)/);
   assert.match(source, /raw\.v != null && !\[2,3\]\.includes\(raw\.v\)/);
-  assert.match(source, /revision\(temporary\) > revision\(primary\)/);
+  assert.match(source, /revision\(temporary\?\.raw\) > revision\(primary\?\.raw\)/);
 });
 
 
