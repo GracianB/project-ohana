@@ -55,7 +55,9 @@ test("dead modules are not in the offline core", () => {
     "systems/yomi-encounters-v617.js",
     "systems/yomi-trail-v617.js",
     "systems/evo-cine/chispa-presentation.js",
-    "characters/art/_template.js"
+    "characters/art/_template.js",
+    "characters/art/redraw.js",
+    "characters/art/studio.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }
