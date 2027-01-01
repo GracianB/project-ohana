@@ -238,8 +238,11 @@ body.boss-fight #combo-chip { top: 168px; }
 /* V400 · A useful, calm pause with room to breathe on small screens. */
 #pause-overlay .panel.slim {
   width: min(940px, calc(100vw - 32px));
-  max-height: min(88vh, 560px);
-  overflow: hidden;
+  max-height: min(calc(100dvh - 24px), 560px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: clamp(16px, 2.2vw, 24px);
   position: relative;
   text-align: left;
@@ -335,10 +338,20 @@ body.boss-fight #combo-chip { top: 168px; }
 .help-controls div {padding:10px 12px;border-radius:10px;background:#a6deea0c;color:#dcebf5;font-size:13px;}
 .help-controls kbd {display:inline-block;margin-right:6px;color:#fff2c2;}
 @media(max-width:640px){
-  #pause-overlay .panel.slim {max-height:90vh;overflow-y:auto;}
+  #pause-overlay .panel.slim {max-height:calc(100dvh - 16px);}
   .pause-grid {grid-template-columns:1fr;gap:14px;}
   .pause-col-side {border-left:none;border-top:1px solid rgba(166,222,234,.15);padding-left:0;padding-top:14px;}
   #help .help-controls{grid-template-columns:1fr;} .pause-stats{gap:6px;} .pause-stats dd{font-size:18px;} .pause-controls{gap:8px;}
+}
+/* Landscape móvil: poco alto, mucho ancho. Compactar y dejar scrollear. */
+@media(max-height:500px){
+  #pause-overlay .panel.slim {max-height:calc(100dvh - 16px);padding:12px 16px;}
+  .pause-grid {height:auto;gap:14px;}
+  .pause-col-main,.pause-col-side {justify-content:flex-start;gap:6px;}
+  #pause-title {font-size:20px;}
+  .pause-stats dd {font-size:16px;}
+  .pause-controls {margin-bottom:6px;}
+  .pause-close-btn {position:sticky;top:8px;float:right;margin:0 0 -32px 8px;}
 }
 .pause-settings {border:1px solid rgba(122,240,224,.2);border-radius:14px;padding:10px 14px;margin:0 0 14px;color:#dcebf5;background:rgba(0,0,0,.15);}
 .pause-settings legend {padding:0 6px;font-size:11px;font-weight:700;color:#7af0e0;}

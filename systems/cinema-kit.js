@@ -4,6 +4,7 @@ import { drawCharacter } from "../characters/draw.js";
 import { ROSTER } from "../characters/roster.js";
 import {CUERNO_V373_HEIGHT} from "../characters/art/cuerno-v373.js";
 import {CUERNO_VISUAL_H} from "../characters/art/cuerno.js";
+import { applyCinePose } from "../characters/rig.js";
 
 const VISUAL_H = [34, 56, 76, 98, 124];
 const CHAR_K = { kilo: 1.0, lilo: 1.0, stitcho: 0.95, stitch: 0.95, chispin: 0.92, pikachu: 0.92, cat: 0.92, dragon: 1.0, frita: 1.04, dino: 1.0, pizza: 0.98, yomi: 0.96 };
@@ -288,3 +289,7 @@ export function drawDummy(ctx, p, fx, fy, scale, t) {
   drawCharacter(ctx, p, { x: 0, y: 0 }, t);
 }
 
+/** Fija pose + cinemática + mirada de un dummy antes de drawDummy. */
+export function poseDummy(p, acting = {}) {
+  return applyCinePose(p, acting);
+}
