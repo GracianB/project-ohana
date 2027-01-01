@@ -2,6 +2,16 @@ import {ROSTER} from '../characters/roster.js';
 import {WORLD1_ORDER} from './world1-rooms.js';
 import {canonId} from './save.js';
 const bound=v=>Math.max(0,Math.min(4,Math.floor(Number.isFinite(Number(v))?Number(v):0)));
+// Una sola decision: el heroe trae su sala. Nunca Chispin en la sala de Kilo.
+export const HERO_CHAPTER=Object.freeze({
+ kilo:{room:'w1-kilo',name:'Claro Ohana'},stitcho:{room:'w1-stitcho',name:'Archipiélago del Caos'},
+ chispin:{room:'w1-chispin',name:'La Red de Antenas'},cat:{room:'w1-cat',name:'Santuario Lunar'},
+ dragon:{room:'w1-dragon',name:'Cordillera de las Brasas'},dino:{room:'w1-dino',name:'Valle que Recuerda'},
+ frita:{room:'w1-frita',name:'Mercado Centella'},pizza:{room:'w1-pizza',name:'La Cena que el Eco Enfrió'},
+ cuerno:{room:'w1-cuerno',name:'Bosque del Prisma'},yomi:{room:'w1-yomi',name:'Senda de los Faroles'},
+ nacar:{room:'w1-nacar',name:'Catedral de la Marea'},ia:{room:'w1-yomi',name:'Senda de los Faroles · junto a Yomi'},
+});
+export function heroChapter(hero){return HERO_CHAPTER[canonId(hero)]||HERO_CHAPTER.kilo;}
 export function atlasEarnedForm(hero,{save=null,seals=[],earned={}}={}){
  if(!ROSTER.some(r=>r.id===hero))return 0;
  return Math.max(bound(earned[hero]),seals.includes(hero)?4:0,save&&canonId(save.id)===hero?bound(save.evo):0);

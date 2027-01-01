@@ -10,7 +10,7 @@ import {WORLD1_ORDER} from './world1-rooms.js';
 import {world1SelectCards} from './world1-select.js';
 import {readKeepsakes} from './keepsakes.js';
 import {masteryOf} from './hero-mastery.js';
-import {atlasEarnedForm,atlasProgress,atlasSelection,atlasControllerGate,ATLAS_MODES} from './hoku-atlas-model.js';
+import {atlasEarnedForm,atlasProgress,atlasSelection,atlasControllerGate,ATLAS_MODES,heroChapter} from './hoku-atlas-model.js';
 import {menuPaintAllowedInDocument} from './menu-visibility.js';
 
 const TAU=Math.PI*2;
@@ -450,11 +450,11 @@ export function mountAtlasWelcome(el,finish){
       </div>
       <p class="atlas-eyebrow"><span class="atlas-eyebrow-dot" aria-hidden="true"></span>ISLA HOKU · SANTUARIO ESTELAR</p>
       <h1>OHA<span>NA</span><i>Un lugar al que volver.</i></h1>
-      <p class="atlas-welcome-lead">Elige entre ${ROSTER.length} héroes, despierta cinco formas y recupera los ${WORLD1_ORDER.length} sellos de la isla.</p>
+      <p class="atlas-welcome-lead">Doce luces. Un mismo hogar. Nadie se queda atrás. Elige tu héroe y entra en su casa.</p>
       <div class="atlas-welcome-constellation" aria-hidden="true">${constellationStrip}</div>
       <div class="atlas-welcome-actions">
         ${valid?'<button class="atlas-primary atlas-resume" type="button">Continuar tu historia <span>→</span></button>':''}
-        <button class="${valid?'atlas-secondary':'atlas-primary'} oi-enter" type="button">Preparar aventura <span>→</span></button>
+        <button class="${valid?'atlas-secondary':'atlas-primary'} oi-enter" type="button">Elegir héroe <span>→</span></button>
         <button class="atlas-online" type="button">2 jugadores <span>→</span></button>
       </div>
       <div class="atlas-welcome-minor">
@@ -506,11 +506,6 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
         <button type="button" data-atlas-dialog="settings" aria-label="Ajustes">⚙</button>
       </nav>
     </header>
-    <nav class="atlas-steps" aria-label="Preparar aventura">
-      <button type="button" data-atlas-step="0"><span>01</span> Personaje</button>
-      <button type="button" data-atlas-step="1"><span>02</span> Destino</button>
-      <button type="button" data-atlas-step="2"><span>03</span> Forma</button>
-    </nav>
     <div class="atlas-main">
       <section class="atlas-stage-wrap">
         <img class="atlas-stage-art" src="assets/startup/hoku-showroom.webp" alt="" decoding="async" draggable="false" onerror="this.remove()">
@@ -526,8 +521,6 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
         <p id="atlas-description"></p>
         <p class="atlas-hero-profile" id="atlas-hero-profile"></p>
         <div id="atlas-characters" class="atlas-panel"></div>
-        <div id="atlas-destinations" class="atlas-panel" hidden></div>
-        <div id="atlas-forms" class="atlas-panel" hidden></div>
         <details id="atlas-details">
           <summary>Conocer a este héroe <span>+</span></summary>
           <p id="atlas-mastery"></p>
@@ -543,7 +536,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     <footer class="atlas-confirm">
       <button class="atlas-back" type="button">← Atrás</button>
       <div class="atlas-summary"><strong id="atlas-summary-hero"></strong><span id="atlas-summary-route"></span></div>
-      <button type="button" class="atlas-primary" id="atlas-next">Elegir destino <span>→</span></button>
+      <button type="button" class="atlas-primary" id="atlas-next" data-hero-cta>Jugar <span>→</span></button>
     </footer>
     <dialog class="atlas-dialog ocean-journal-dialog" id="atlas-ocean-journal-dialog" aria-labelledby="ocean-journal-title">
       <button type="button" class="atlas-dialog-close" aria-label="Cerrar bitácora">×</button>
@@ -587,7 +580,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
     portrait.replaceChildren(thumb);const c=thumb.getContext('2d');drawFamilyActor(c,id,75,110,1.42,73,{form:0},true);
     const def=ROSTER.find(r=>r.id===id);const label=doc.createElement('span');label.className='atlas-hero-label';label.textContent=def.name;button.append(label);button.style.setProperty('--hero-card-accent',def.color);button.setAttribute('aria-label',def.name);
   }
-  const $=id=>host.querySelector('#'+id);let hero=menu.dataset.hero||'kilo',room=hero==='ia'?'w1-yomi':'w1-'+hero,form=0,step=0,progress;
+  const $=id=>host.querySelector('#'+id);let hero=menu.dataset.hero||'kilo',progress;const roomOf=()=>heroChapter(hero).room;const formOf=()=>atlasEarnedForm(hero,progress);
   const refresh=()=>{progress=atlasProgress(localStorage,saveStore.read(),readWorld1Seals());};
   const cards=()=>world1SelectCards({seals:progress.seals,keepsakes:readKeepsakes()});
   const expedition=createAstralExpedition(),astralBtn=host.querySelector('.atlas-astral');
@@ -608,46 +601,28 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
    }catch{discard();settle();}
   }
 
-  function drawDestinations(destinations,sealCount){
-    const panel=$('atlas-destinations');
-    const focusedRoom=panel.contains(doc.activeElement)?doc.activeElement.dataset.atlasRoom:null;
-    panel.innerHTML=destinations.map((card,i)=>`<button type="button" class="atlas-destination ${card.room===room?'is-selected':''}" data-atlas-room="${card.room}" aria-pressed="${card.room===room}" ${card.unlocked?'':'aria-disabled="true"'}><span class="atlas-destination-number">${card.final?'✦':String(i+1).padStart(2,'0')}</span><span><strong>${card.roomName}</strong><small>${card.final?(card.unlocked?'Relevo de guardianes antes de Quimera':`Requiere los diez sellos · ${sealCount} / ${WORLD1_ORDER.length}`):card.sealed?'Sello recuperado':card.hero==='nacar'?'Capítulo opcional':`Capítulo de ${card.name}`}</small></span><b aria-hidden="true">${card.final&&!card.unlocked?'◇':card.sealed?'✓':'→'}</b></button>`).join('');
-    if(focusedRoom)panel.querySelector(`[data-atlas-room="${focusedRoom}"]`)?.focus({preventScroll:true});
-  }
-  function drawForms(def,max){
-    const panel=$('atlas-forms');
-    const focusedForm=panel.contains(doc.activeElement)?doc.activeElement.dataset.atlasForm:null;
-    panel.innerHTML=def.forms.map((f,i)=>`<button type="button" data-atlas-form="${i}" class="atlas-form ${i===form?'is-selected':''}" aria-pressed="${i===form}" ${i>max?'disabled':''}><span>${i>max?'◇':String(i+1).padStart(2,'0')}</span><strong>${f.name}</strong><small>${i>max?'Consíguela durante su aventura':i===0?'Tu primera forma':'Conseguida'}</small></button>`).join('');
-    if(focusedForm!=null)panel.querySelector(`[data-atlas-form="${focusedForm}"]`)?.focus({preventScroll:true});
-  }
   function update(){
     astralBadge();refresh();$('atlas-memory').hidden=!localStorage.getItem('ohana-family-memory-v500');
     const saved=progress.save;$('atlas-resume').hidden=!(saved&&ROSTER.some(r=>r.id===canonId(saved.id)));
-    const def=ROSTER.find(r=>r.id===hero),mastery=masteryOf(hero),max=atlasEarnedForm(hero,progress);
-    const destinations=cards(),destination=destinations.find(c=>c.room===room);
-    form=Math.min(form,max);host.dataset.hero=hero;host.dataset.final=String(room==='w1-final');host.dataset.world='1';host.dataset.form=String(form);host.dataset.step=String(step);host.style.setProperty('--atlas-accent',def.color);
-    for(const button of host.querySelectorAll('[data-atlas-step]')){const active=Number(button.dataset.atlasStep)===step;button.setAttribute('aria-current',active?'step':'false');button.classList.toggle('is-current',active);}
-    $('atlas-characters').hidden=step!==0;$('atlas-destinations').hidden=step!==1;$('atlas-forms').hidden=step!==2;
-    $('atlas-kicker').textContent=[mastery.name,'Destino',`${max+1} de ${def.forms.length} formas disponibles`][step];
-    $('atlas-title').textContent=step===0?def.name:step===1?'Elige tu rumbo.':'Tu forma de jugar.';
-    $('atlas-description').textContent=step===0?mastery.desc:step===1?'Elige un capítulo. El Corazón de Ohana se abre con los diez sellos.':room==='w1-final'?'Cada héroe combate contra su guardián. Al reunir los diez recuerdos, elige quién desafía a Quimera.':'Elige con qué forma empezar este capítulo.';
-    $('atlas-hero-profile').hidden=step!==0;$('atlas-hero-profile').textContent=mastery.name+' · '+(max+1)+' de '+def.forms.length+' formas';for(const b of chars.querySelectorAll('.char-card'))b.setAttribute('aria-pressed',String(b.dataset.id===hero));$('atlas-stage-form').textContent=def.forms[form].name;$('atlas-stage-index').textContent=String(ROSTER.indexOf(def)+1).padStart(2,'0')+' / '+ROSTER.length;$('atlas-stage').setAttribute('aria-label',def.name+' · '+def.forms[form].name+' · personaje animado real');
-    $('atlas-summary-hero').textContent=def.name+' · '+def.forms[form].name;$('atlas-summary-route').textContent=destination?.roomName||'';
-    $('atlas-next').innerHTML=(step===0?'Elegir destino':step===1?'Elegir forma':'Entrar en '+(destination?.roomName||'su capítulo')+(saved?' · nueva partida':''))+' <span>→</span>';
-    $('atlas-mastery').textContent=`Destino · ${destination?.roomName||''}`;$('atlas-form-name').textContent=def.forms[form].name;
-    $('atlas-details').hidden=step===1;
+    const def=ROSTER.find(r=>r.id===hero),mastery=masteryOf(hero),chapter=heroChapter(hero),form=formOf(),max=form;
+    host.dataset.hero=hero;host.dataset.room=chapter.room;host.dataset.form=String(form);host.dataset.step='0';host.style.setProperty('--atlas-accent',def.color);
+    $('atlas-kicker').textContent=mastery.name+' · '+chapter.name;
+    $('atlas-title').textContent=def.name;
+    $('atlas-description').textContent=mastery.desc+' Su casa es '+chapter.name+': entras con '+(form===0?'su primera forma':'la forma que ya ganaste')+', sin elegir sala ni evolución.';
+    $('atlas-hero-profile').hidden=false;$('atlas-hero-profile').textContent=mastery.name+' · '+(max+1)+' de '+def.forms.length+' formas'+(hero==='nacar'||hero==='ia'?' · luz sin sello robado':'');
+    for(const b of chars.querySelectorAll('.char-card'))b.setAttribute('aria-pressed',String(b.dataset.id===hero));
+    $('atlas-stage-form').textContent=def.forms[form].name;$('atlas-stage-index').textContent=String(ROSTER.indexOf(def)+1).padStart(2,'0')+' / '+ROSTER.length;
+    $('atlas-stage').setAttribute('aria-label',def.name+' · '+def.forms[form].name+' · personaje animado real');
+    $('atlas-summary-hero').textContent=def.name;$('atlas-summary-route').textContent='→ '+chapter.name;
+    $('atlas-next').innerHTML='Jugar con '+def.name+' → '+chapter.name+(saved?' · nueva partida':'')+' <span>→</span>';
+    $('atlas-mastery').textContent='Su casa · '+chapter.name;$('atlas-form-name').textContent=def.forms[form].name+' · forma final ??? hasta ganarla';
+    $('atlas-details').hidden=false;
     host.querySelector('.atlas-ocean-journal').hidden=hero!=='nacar';
-    drawDestinations(destinations,progress.seals.length);
-    drawForms(def,max);
   }
-  function choose(id){if(!ROSTER.some(r=>r.id===id))return;hero=id;room=hero==='ia'?'w1-yomi':'w1-'+hero;form=0;select?.(id);update();}
+  function choose(id){if(!ROSTER.some(r=>r.id===id))return;hero=id;select?.(id);update();}
   const external=e=>{if(e.detail?.id&&e.detail.id!==hero)choose(e.detail.id);};addEventListener('ohana-title-hero',external);
-  function move(next){step=Math.max(0,Math.min(2,next));$('atlas-feedback').textContent='';update();$('atlas-title').tabIndex=-1;$('atlas-title').focus({preventScroll:true});host.scrollIntoView({block:'start'});}
-  for(const b of host.querySelectorAll('[data-atlas-step]'))b.onclick=()=>move(Number(b.dataset.atlasStep));
-  $('atlas-next').onclick=()=>{if(step<2)return move(step+1);const selection=atlasSelection(hero,room,form,progress);if(!selection.allowed){$('atlas-feedback').textContent='Reúne los diez sellos antes de entrar en el Corazón.';return;}globalThis.__ohanaWorld1Start=selection.room;globalThis.__ohanaStartHero=selection.hero;globalThis.__ohanaStartForm=selection.form;select?.(selection.hero);onBegin?.();};
-  host.querySelector('.atlas-back').onclick=()=>step?move(step-1):onHome?.();host.querySelector('.atlas-home').onclick=()=>onHome?.();
-  $('atlas-destinations').onclick=e=>{const button=e.target.closest('[data-atlas-room]');if(!button)return;if(button.getAttribute('aria-disabled')==='true'){$('atlas-feedback').textContent='El Corazón se abre al recuperar los diez sellos.';return;}room=button.dataset.atlasRoom;const owner=cards().find(c=>c.room===room)?.hero;if(owner&&owner!==hero&&!(hero==='ia'&&room==='w1-yomi')){hero=owner;form=0;select?.(hero);}update();};
-  $('atlas-forms').onclick=e=>{const b=e.target.closest('[data-atlas-form]');if(!b||b.disabled)return;form=Number(b.dataset.atlasForm);update();};
+  $('atlas-next').onclick=()=>{const selection=atlasSelection(hero,roomOf(),formOf(),progress);globalThis.__ohanaWorld1Start=selection.room;globalThis.__ohanaStartHero=selection.hero;globalThis.__ohanaStartForm=selection.form;globalThis.__ohanaIntroStart={hero:selection.hero,room:selection.room,form:selection.form,via:'selector'};select?.(selection.hero);onBegin?.();};
+  host.querySelector('.atlas-back').onclick=()=>onHome?.();host.querySelector('.atlas-home').onclick=()=>onHome?.();
   let destroyObservatory=null,destroyBattleLab=null;
   const openObservatory=(options={})=>{
     const dialog=$('atlas-observatory-dialog');if(dialog.open)return;
@@ -673,9 +648,9 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
   // navigate within a group; selecting never doubles as starting the adventure.
   host.addEventListener('keydown',e=>{
     if(e.target.closest('dialog'))return;
-    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();step?move(step-1):onHome?.();return;}
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();onHome?.();return;}
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
-      const group=e.target.closest('#chars-grid,#atlas-destinations,#atlas-forms,.atlas-steps');if(!group)return;
+      const group=e.target.closest('#chars-grid');if(!group)return;
       const buttons=[...group.querySelectorAll('button:not([disabled])')],i=buttons.indexOf(e.target.closest('button'));if(i<0)return;
       const vertical=e.key==='ArrowUp'||e.key==='ArrowDown';
       const columns=group.id==='chars-grid'?getComputedStyle(group).gridTemplateColumns.split(' ').length:1;
@@ -684,7 +659,7 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
       e.preventDefault();e.stopImmediatePropagation();buttons[n].focus();if(group.id==='chars-grid')buttons[n].click();
     }
   },true);
-  const stop=animate($('atlas-stage'),(c,w,h,t)=>{drawAtlasSky(c,w,h,t,hero,form);const cv=$('atlas-stage');cv.dataset.paintedHero=hero;cv.dataset.paintedForm=String(form);},()=>menuPaintAllowedInDocument(doc));
+  const stop=animate($('atlas-stage'),(c,w,h,t)=>{drawAtlasSky(c,w,h,t,hero,formOf());const cv=$('atlas-stage');cv.dataset.paintedHero=hero;cv.dataset.paintedForm=String(formOf());},()=>menuPaintAllowedInDocument(doc));
   const observer=new MutationObserver(()=>{if(menuPaintAllowedInDocument(doc))update();});observer.observe(doc.body,{attributes:true,attributeFilter:['class']});update();
   return{choose,destroy(){destroyObservatory?.();destroyBattleLab?.();stop();observer.disconnect();removeEventListener('ohana-title-hero',external);removeEventListener('ohana-atlas-open',open);removeEventListener('ohana-atlas-continue',resume);host.remove();}};
 }
