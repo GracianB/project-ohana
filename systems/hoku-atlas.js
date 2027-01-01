@@ -568,17 +568,6 @@ export function mountHokuAtlas({select,onBegin,onContinue,onStory,onHome,documen
       <h2>Compartid la aventura.</h2>${online()}
       <p class="atlas-muted">El vestíbulo online permite crear sala, entrar con código y elegir héroes.</p>
     </dialog>
-    <dialog class="atlas-dialog observatory-dialog" id="atlas-observatory-dialog" aria-labelledby="observatory-title">
-      <button type="button" class="atlas-dialog-close" aria-label="Cerrar observatorio">×</button>
-      <p class="atlas-eyebrow">OHANA · V638 REBORN</p>
-      <h2 id="observatory-title">Observatorio del eclipse</h2>
-      <div id="atlas-observatory-content"></div>
-    </dialog>
-    <dialog class="atlas-dialog battle-lab-dialog" id="atlas-battle-lab-dialog" aria-labelledby="battle-lab-title">
-      <button type="button" class="atlas-dialog-close" aria-label="Cerrar laboratorio">×</button>
-      <p class="atlas-eyebrow">OHANA · V638 REBORN</p><h2 id="battle-lab-title">Laboratorio del eclipse</h2>
-      <div id="atlas-battle-lab-content"></div>
-    </dialog>
     <dialog class="atlas-dialog" id="atlas-settings-dialog">
       <button type="button" class="atlas-dialog-close" aria-label="Cerrar ajustes">×</button>
       <p class="atlas-eyebrow">A TU MANERA</p>

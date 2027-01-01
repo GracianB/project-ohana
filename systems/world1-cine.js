@@ -120,7 +120,7 @@ export function buildWorld1Scene(id, hero = null, ctx = {}) {
         title:item.name,line:item.memory,handoff,nextFighter:ctx.nextFighter}];
     }
     case "intro": return [
-      { dur: 200, bg: "#1a1030", color: "#ffd6f2", layout: "circle", heroes: ALL, lit: ALL, kicker: "Ohana · la familia", title: "Diez héroes, una canción", line: "En Ohana cada héroe guardaba una nota. Juntas sonaban a hogar." },
+      { dur: 200, bg: "#1a1030", color: "#ffd6f2", layout: "circle", heroes: ALL, lit: ALL, kicker: "Ohana · la familia", title: "Diez sellos, una canción", line: "En Ohana cada héroe guardaba una nota. Juntas sonaban a hogar." },
       { dur: 190, bg: "#12081f", color: "#ff7ad0", layout: "fused", heroes: ALL, kicker: "Una noche…", title: "EL ECO", line: "Una sombra que solo sabe copiar robó las diez notas para hacerse un cuerpo." },
       { dur: 200, bg: "#0e0a1c", color: "#cfc4ff", layout: "scatter", heroes: ALL, lit: ALL, kicker: "Sin su canción", title: "Dispersos", line: "Los héroes se apagaron y cayeron, cada uno en una sala lejana y enorme." },
       { dur: 220, bg: "#1e1838", color: WORLD1_THEMES.kilo.color, layout: "one", heroes: ["kilo"], kicker: WORLD1_TITLE, title: "Despierta el primer sello", line: WORLD1_PREMISE }
@@ -167,7 +167,7 @@ export function buildWorld1Scene(id, hero = null, ctx = {}) {
       { dur: 150, bg: "#0d0516", color: "#ff7ad0", layout: "converge", heroes: ALL, kicker: "El Eco", title: FUSION_STORY.intro[0], line: FUSION_STORY.intro[1] },
       { dur: 190, bg: "#0d0516", color: "#ff3a8a", layout: "fused", heroes: ALL, shake: true, kicker: "Jefe final del Mundo 1", title: FUSION_STORY.intro[2], line: "Tiene la voz de todos… pero ninguna suena a hogar. Esquiva sus ecos y golpéala entre ataques." }
     ];
-    case "bossDefeat": return FUSION_STORY.fall.map((line, i) => ({ dur: 150, bg: i === 2 ? "#1e1838" : "#12081f", color: i === 2 ? "#ffe9a8" : "#ffd6f2", layout: i === 0 ? "fused" : i === 1 ? "burst" : "circle", heroes: ALL, lit: i ? ALL : [], shake: i === 0, kicker: "La Quimera cae", title: ["Se sueltan las costuras", "Diez luces, diez héroes", "Ohana"][i], line }));
+    case "bossDefeat": return FUSION_STORY.fall.map((line, i) => ({ dur: 150, bg: i === 2 ? "#1e1838" : "#12081f", color: i === 2 ? "#ffe9a8" : "#ffd6f2", layout: i === 0 ? "fused" : i === 1 ? "burst" : "circle", heroes: ALL, lit: i ? ALL : [], shake: i === 0, kicker: "La Quimera cae", title: ["Se sueltan las costuras", "Diez luces, diez sellos", "Ohana"][i], line }));
     case "ending": return [
       { dur: 220, bg: "#1e1838", color: "#ffe9a8", layout: "circle", heroes: ALL, lit: ALL, dance: true, kicker: WORLD1_ENDING.kicker, title: WORLD1_ENDING.act, line: "Kilo rasguea, Chispín ríe en truenos, Dragón calienta el banquete de Frita y Pizza." },
       { dur: 200, bg: "#1a1030", color: "#ffacc2", layout: "line", heroes: ALL, lit: ALL, kicker: "Juntos", title: WORLD1_ENDING.title, line: "Michi sueña, Cuerno pinta la aurora, Dino pisa fuerte, Stitcho cose la nave y Yomi vigila las estrellas." },
@@ -402,9 +402,10 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
   // Halo plano del color del plano (círculos concéntricos, sin degradado).
   ctx.fillStyle = s.color; for (let i = 3; i >= 1; i--) { ctx.globalAlpha = (s.burst ? 0.09 : 0.05) * i * fadeIn; ctx.beginPath(); ctx.arc(W / 2, H * 0.5, Math.min(W, H) * (0.12 + 0.1 * (4 - i)) * (s.burst ? 0.8 + stageProgress * 0.5 : 1), 0, Math.PI * 2); ctx.fill(); }}
   if (s.layout === "portal") { ctx.globalAlpha = fadeIn; ctx.strokeStyle = "#8fe9ff"; ctx.lineWidth = 8; const r = Math.min(W, H) * 0.2; ctx.beginPath(); ctx.ellipse(W * 0.82, H * 0.5, r * 0.7, r * (0.9 + 0.05 * Math.sin(t * 0.06)), 0, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = "#2a1f4a"; ctx.fill(); ctx.fillStyle = "#8fe9ff"; ctx.font = `bold ${Math.round(H * 0.035)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("MUNDO 2", W * 0.82, H * 0.48); ctx.font = `bold ${Math.round(H * 0.022)}px sans-serif`; ctx.fillText("en construcción", W * 0.82, H * 0.54); }
-  const actor=(...args)=>{
-    if(tryFamilyActorAdapter(args[0],drawActor,...args.slice(1)))return;
-    return drawFamilyActor(...args.slice(0,5),reduce?0:t,args[5]||{},reduce);
+  const actor=(ctx,h,x,y,scale,acting={})=>{
+    const a={...acting,clock:reduce?0:t};
+    if(tryFamilyActorAdapter(ctx,drawActor,h,x,y,scale,a))return;
+    return drawFamilyActor(ctx,h,x,y,scale,reduce?0:t,a,reduce);
   };
   // Héroes: el adaptador por defecto dibuja los mismos actores de la partida.
   const lit = new Set(s.lit || (["one","arrival","sealClose"].includes(s.layout) ? s.heroes : [])), n = s.heroes.length;
@@ -426,8 +427,8 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
     if((painted&&c.id==='ending')||(s.layout==='arrival'||s.layout==='sealClose'))stageShadow(ctx,x,foot,size*.29,.39);
     actor(ctx,h,x,foot,size/60,
       s.layout==='arrival'
-        ? {pose:reduce?'idle':s.close?s.pose:k<.35?'run':s.pose||'cast',form:0}
-        : {pose:on?(s.dance||c.id==='bossDefeat'||s.layout==='sealClose'?'victory':'idle'):'idle',form:s.form??0,facing:s.layout==='reunion'&&x>W*.53?-1:1});
+        ? {pose:reduce?'idle':s.close?s.pose:k<.35?'run':s.pose||'cast',form:0,facing:1,look:1}
+        : {pose:on?(s.dance||c.id==='bossDefeat'||s.layout==='sealClose'?'victory':'idle'):'idle',form:s.form??0,facing:s.layout==='reunion'&&x>W*.53?-1:1,look:x<W*.5?1:-1});
     ctx.globalAlpha=fadeIn*fadeOut;
     if (s.dim && s.layout === "one") { ctx.globalAlpha = 0.5 * fadeIn; ctx.fillStyle = s.bg; ctx.fillRect(x - size, y - size * 0.8 + size * 1.6 * k * 0.6, size * 2, size * 1.6 * (1 - k * 0.6)); }
   });
@@ -447,7 +448,7 @@ export function drawWorld1Cine(ctx, g, W, H, t = 0, { drawActor = null } = {}) {
    const speaker=s.fighter||hero;
    stageShadow(ctx,left,foot,height*.29,.65);
    if (!keep) stageShadow(ctx,right,foot,height*.36,.62);
-   actor(ctx,speaker,left,foot-poseOffset,height/60,{form:4,facing:1,pose:keep?'victory':reduce?'idle':k<.25?'run':k<.69?'idle':'cast'});
+   actor(ctx,speaker,left,foot-poseOffset,height/60,{form:4,facing:1,look:{x:1,y:-0.15},pose:keep?'victory':reduce?'idle':k<.25?'run':k<.69?'idle':'cast'});
    if(!keep){
     const e=g.finalGauntlet?.guardian;
     if(e){

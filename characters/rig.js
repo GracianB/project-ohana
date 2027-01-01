@@ -151,7 +151,8 @@ return {
   phase: r.phase, speed: Math.min(1, speed), vy: clamp(vy / 12, -1, 1), air, land: r.land,
   atk, cast, castSlot, hurt, blink,
   nineLives: Math.max(0, Number(p._nineT) || 0),
-  look: { x: 1, y: clamp(vy / 14, -0.6, 0.6) },
+  look: { x: Number.isFinite(p._lookX) ? clamp(p._lookX, -1, 1) : 1,
+          y: Number.isFinite(p._lookY) ? clamp(p._lookY, -1, 1) : clamp(vy / 14, -0.6, 0.6) },
   sway: r.sway, bounce: r.bounce, breath: Math.sin(t * 0.07) * prof.breath * 1.35,
   flourish, flourishN: r.flourishN,
   evoT: p._evoT || 0,
@@ -166,6 +167,35 @@ return {
   brake: clamp(r.brake, 0, 1),
   secondary: r.sway * prof.sway,
 };
+}
+
+// Cinemática declarativa para actores de cinemática: la pose manda sobre
+// vx/vy/grounded (sin esto, un dummy con vx=0 corre sin mover las piernas).
+// acting.look es la dirección EN PANTALLA hacia el interlocutor (-1, 0, 1 o
+// {x,y}); se guarda en local porque drawCharacter voltea el lienzo con facing.
+const CINE_KINEMATICS = {
+  idle:[0,0,true], victory:[0,0,true], cast:[0,0,true], dance:[0,0,true],
+  hurt:[0,0,true], dead:[0,0,true], crouch:[0,0,true],
+  run:[4.2,0,true], roll:[5,0,true], attack:[1.6,0,true],
+  jump:[2.2,-6.5,false], fall:[2.2,7,false],
+  glide:[3.4,1.1,false], float:[3.4,1.1,false], wall:[0,1.8,false],
+};
+export function applyCinePose(p, acting = {}) {
+  const pose = acting.pose || "idle";
+  const facing = acting.facing === -1 ? -1 : 1;
+  const [vx, vy, grounded] = CINE_KINEMATICS[pose] || CINE_KINEMATICS.idle;
+  p._poseOverride = pose;
+  p.facing = facing;
+  p.vx = vx * facing;
+  p.vy = vy;
+  p.grounded = grounded;
+  const look = acting.look;
+  const lookX = Number.isFinite(look) ? look : Number.isFinite(look?.x) ? look.x : facing;
+  const lookY = Number.isFinite(acting.lookY) ? acting.lookY
+    : Number.isFinite(look?.y) ? look.y : null;
+  p._lookX = clamp(lookX * facing, -1, 1);
+  if (lookY === null) delete p._lookY; else p._lookY = clamp(lookY, -1, 1);
+  return p;
 }
 
 function hexToRgb(h) {

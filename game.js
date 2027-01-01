@@ -146,7 +146,7 @@ import { readWorld1Seals, storeWorld1Seals, world1StartRoom, world1ChapterEntry 
 import { createWorld1BossDirector, world1BossFilterDamage, updateWorld1BossDirector, drawWorld1BossBackdrop, drawWorld1BossTelegraphs, drawWorld1BossOverlay, world1BossAccessibleText, quimeraCameraZoom } from "./systems/world1-boss.js";
 import { playWorld1Cine, flushWorld1CineQueue, updateWorld1Cine, skipWorld1Cine, dismissWorld1Cine, drawWorld1Cine, world1CineActive, syncWorld1CineControls } from "./systems/world1-cine.js";
 import { atlasGamepadIntent } from "./systems/hoku-atlas-model.js";
-import { makeDummy as w1MakeDummy, drawDummy as w1DrawDummy, baseHeight as w1BaseHeight } from "./systems/cinema-kit.js";
+import { makeDummy as w1MakeDummy, drawDummy as w1DrawDummy, baseHeight as w1BaseHeight, poseDummy as w1PoseDummy } from "./systems/cinema-kit.js";
 // V468: Mundo 1 (diez salas de héroe + Corazón de Ohana) convive con el Mundo 2 (salas clásicas).
 const ROOMS = Object.freeze({ ...WORLD2_ROOMS, ...WORLD1_ROOMS });
 import { renderWorldGraphHTML, worldMapDetailHTML, drawWorldMinimap, worldGraphSnapshot } from "./systems/world-graph.js";
@@ -3388,7 +3388,7 @@ function drawWorld1Backdrop(world,W,H){
  if(game.roomDef.fusionBoss)drawWorld1BossBackdrop(ctx,game,game.cam,t);
 }
 const w1Actors=new Map();
-function w1CineActor(c,hero,x,y,scale,acting=null){const form=acting?.form??1,key=hero+':'+form;let d=w1Actors.get(key);if(!d){const def=ROSTER.find(r=>r.id===hero);if(!def)throw Error('hero');d=w1MakeDummy(hero,form,def.color);d.facing=1;d.grounded=true;w1Actors.set(key,d);}d._poseOverride=acting?.pose||'idle';d.facing=acting?.facing===-1?-1:1;d._theatreHQ=true;w1DrawDummy(c,d,x,y,Math.max(.2,scale)*60/Math.max(1,w1BaseHeight(hero,form)),reduceMotion?0:t);}
+function w1CineActor(c,hero,x,y,scale,acting=null){const form=acting?.form??1,key=hero+':'+form;let d=w1Actors.get(key);if(!d){const def=ROSTER.find(r=>r.id===hero);if(!def)throw Error('hero');d=w1MakeDummy(hero,form,def.color);w1Actors.set(key,d);}w1PoseDummy(d,acting||{});d._theatreHQ=true;const clock=Number.isFinite(acting?.clock)?acting.clock:(reduceMotion?0:t);w1DrawDummy(c,d,x,y,Math.max(.2,scale)*60/Math.max(1,w1BaseHeight(hero,form)),clock);}
 
 // B abre el álbum del Mundo 1 cuando estás en una de sus salas (un solo álbum).
 addEventListener("keydown",(e)=>{
@@ -3736,7 +3736,7 @@ if(game.boss?._fusionBoss&&!game.world1Boss&&!world1CineActive(game))drawFusionB
 if(game.world1Boss)drawWorld1BossOverlay(ctx,game,viewW,viewH,t);
 drawGauntletHud(ctx,game,viewW,viewH);
 drawGuardianCard(ctx,kiloGuardianPresentation(game),viewW,viewH);
-if(world1CineActive(game))drawWorld1Cine(ctx,game,viewW,viewH,t,{drawActor:w1CineActor});
+if(world1CineActive(game)){const cineClock=(game.reduceMotion||reduceMotion)?0:t+(game.world1Cine?.total||0);drawWorld1Cine(ctx,game,viewW,viewH,cineClock,{drawActor:w1CineActor});}
 drawRelicCinema(ctx,game,viewW,viewH,drawCharacter);
 }
 function castPower(index) {
