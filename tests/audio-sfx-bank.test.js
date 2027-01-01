@@ -51,7 +51,8 @@ function callArgs(source, names) {
 
 // Literales de sonido de un argumento: fuera los operandos de comparación
 // (kind === "water" ? "windChime1" : ...) y expandido el prefijo conocido
-// "windChime" + 1..3 de game.js. Otro prefijo dinámico = extender este test.
+// "windChime" + 1..3 de game.js y "pearlBoom" + 1..5 de Nácar (ohana-834).
+// Otro prefijo dinámico = extender este test.
 function literalsOf(arg, where, refs, problems) {
   const clean = arg
     .replace(/!?=+(\s*)(["'])[^"']*\2/g, "")
@@ -61,6 +62,7 @@ function literalsOf(arg, where, refs, problems) {
     const concatenated = /^\s*\+/.test(clean.slice(m.index + m[0].length));
     if (!concatenated) refs.set(name, [...(refs.get(name) || []), where]);
     else if (name === "windChime") for (const n of [1, 2, 3]) refs.set(name + n, [...(refs.get(name + n) || []), where]);
+    else if (name === "pearlBoom") for (const n of [1, 2, 3, 4, 5]) refs.set(name + n, [...(refs.get(name + n) || []), where]); // cadena de perlas Nácar (ohana-834)
     else problems.push(`${where}: prefijo dinámico "${name}" + ... sin cubrir por el guardián`);
   }
 }

@@ -130,12 +130,19 @@ else if (speed > 0.08) state = "run";
 
 if (state === "idle") {
   r.idleT += dt;
-  const idleNeed = p.id === "stitcho" ? 70 : 200;
+  // Nácar (ohana-834): primer flourish a 54 frames (0,9 s ≤ 1,2 s, provocación),
+  // después cada 210 (3,5 s) alternando con descanso. Espeja NACAR_*_FRAMES
+  // de characters/nacar-revolution.js.
+  const idleNeed = p.id === "stitcho" ? 70
+    : p.id === "nacar" ? (r.flourishN === 0 ? 54 : 210) : 200;
   if (r.flourishT < 0 && r.idleT > idleNeed) { r.flourishT = 0; r.idleT = 0; }
 } else { r.idleT = 0; r.flourishT = -1; }
 let flourish = 0;
 if (r.flourishT >= 0) {
-  r.flourishT += dt / (p.id === "stitcho" ? 110 : 80);
+  // Nácar: provocación 66 frames (1,1 s), descanso 144 (burbuja-z 2,4 s).
+  const flourishLen = p.id === "stitcho" ? 110
+    : p.id === "nacar" ? (r.flourishN % 2 === 0 ? 66 : 144) : 80;
+  r.flourishT += dt / flourishLen;
   if (r.flourishT >= 1) { r.flourishT = -1; r.flourishN++; }
   else flourish = r.flourishT;
 }

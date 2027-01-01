@@ -134,9 +134,18 @@ const THEMES = {
     melody: { rhythm: "x.x.x...x.x.x...", inst: "flute", oct: 12, seed: 5 },
     drums: { k: "x.......x.......", s: "....x.......x...", h: "..x...x...x...x." },
   },
+  // ohana-834 · jardín del fondo marino de Nácar: Mi dórico a 72 bpm (el más
+  // lento de World 1), swing de balanceo, campana y sin caja.
+  marea: {
+    bpm: 72, root: 52, scale: "dorian", swing: 0.18,
+    chords: [[0, "min"], [3, "maj"], [10, "maj"], [5, "maj"]],
+    pad: 0.55, bass: "x.......x.......", arp: "x..x..x.........", arpInst: "bell",
+    melody: { rhythm: "x.....x...x.....", inst: "bell", oct: 12, seed: 103 },
+    drums: { k: "x...............", s: null, h: "....x.......x..." },
+  },
 };
 
-// Ten authored variations, one identity per World 1 room. Legacy scores stay intact.
+// Eleven authored variations, one identity per World 1 room (Nácar, ohana-834). Legacy scores stay intact.
 const WORLD1_SCORES = {
  kilo:['claro',106,55,[0,2,4,2,1,0,4,2]],
  stitcho:['lab',116,50,[0,4,2,5,3,1,4,0]],
@@ -147,7 +156,8 @@ const WORLD1_SCORES = {
  dino:['jungla',100,43,[0,0,3,2,4,1,3,0]],
  frita:['costa',124,58,[0,2,1,4,3,5,2,0]],
  pizza:['costa',114,53,[0,1,4,2,5,4,1,0]],
- yomi:['abismo',88,59,[0,3,5,2,6,4,1,0]]
+ yomi:['abismo',88,59,[0,3,5,2,6,4,1,0]],
+ nacar:['marea',72,52,[0,2,4,2,4,2,0,2]]
 };
 for(const [hero,[base,bpm,root,motif]] of Object.entries(WORLD1_SCORES)){
  THEMES['w1-'+hero]={...THEMES[base],bpm,root,motif,swing:hero==='frita'?.14:THEMES[base].swing,

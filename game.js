@@ -131,7 +131,8 @@ import { getLook, paintFit, PAINT_WORLD } from "./characters/look.js";
 import { clearRank, formatClear, rememberBest } from "./systems/save.js";
 import { earnKiloPetal } from "./systems/kilo-rhythm.js";
 import {POWER_LEVELS,extraAbility,powerAbility} from "./systems/evolution-attacks.js";
-import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy } from "./systems/abilities.js";
+import { ABILITY_DEFS, abilityDef, useAbility, drawProjectile, drawSlash, drawBolt, supremeOf, specialOf, registerCombatAction,hitEnemy as hitArenaEnemy, registerPearls, tickPearls, drawPearls } from "./systems/abilities.js";
+import { nacarHudSlotHtml, pearlHud } from "./characters/nacar-revolution.js";
 import { showSystemMessage, showRoomMessage, showErrorMessage, showObjectiveMessage, showCombatMessage, showBossMessage, showEvolutionMessage, dismissNotifications, setPersistentObjective, clearPersistentObjective, messageManager } from "./systems/notify.js";
 import { ParticleSystem } from "./engine/particles.js";
 import { sfx, heroContactSound, guardianCombatSound, relicMemoryPhrase, relicUkulele, setMuted as setAudioMuted } from "./engine/audio.js";
@@ -1655,6 +1656,7 @@ const p = game.player;
 if (!p || p.dead || p.invuln > 0 || (p._armorT > 0) || p._abilMove === "dino-roll" || p._abilMove === "charge" || p._abilMove === "roll") return;
 if (game.boss?._fusionBoss && game.world1Boss) { amount = world1BossFilterDamage(game, amount); if (!(amount > 0)) return; }
 if(absorbMichiGardenHit(game,amount))return;
+if((Number(p._nacarShieldHits)||0)>0){p._nacarShieldHits--;p.invuln=Math.max(p.invuln||0,30);game.nums.add(p.x,p.y-24,"● PERLA ESCUDO","#3ae6ff",true);beep("pearlCollect");return;}
 const diffMul = readCombatDifficulty(game.roomId).damage;
 amount = Magic.onHurt(game, Passives.onHurt(game, amount)) * diffMul;
 if (!(amount > 0)) return;
@@ -3217,7 +3219,7 @@ if (pr.homing && game.enemies[0]) { pr.vx += Math.sign(game.enemies[0].x - pr.x)
 const previous = { x: pr.x, y: pr.y };
 pr.x += pr.vx; pr.y += pr.vy; pr.life--;
 if (hitsSolid(pr, game.platforms, previous)) {
-  pr.life = 0;
+  pr.life = 0; pr._pearlSpent = true;
   game.fx.emit(pr.x, pr.y, { color: pr.color || "#fff", count: 4, size: 2, up: 0.6, life: 10 });
   continue;
 }
@@ -3229,7 +3231,7 @@ if (pr.trail && pr.life % 2 === 0) {
 if (pr.owner === "player") {
   for (const e of game.enemies) {
     if (!pr.pickup && !e.dying && !(e.invuln > 0) && !(pr.hit && pr.hit.has(e)) && aabb({ x: pr.x, y: pr.y, w: pr.w, h: pr.h }, e)) {
-    let dmg = pr.dmg * (1 + game.player.evo * 0.35); if (e.boss) dmg *= 0.55;
+    let dmg = pr.dmg * (1 + game.player.evo * 0.35); if (e.boss) dmg *= 0.55; if ((Number(e._nacarLightUntil)||0) > (Number(game.t)||0)) dmg *= 1.15;
       dmg = Math.round(dmg);
       const before=e.hp;damageEnemy(e,dmg);dmg=Math.max(0,before-e.hp);
       if(!dmg){showBlockedHit(game,e);pr.life=0;continue;}
@@ -3242,8 +3244,8 @@ if (pr.owner === "player") {
       if (pr.pierce) {
         if (!pr.hit) pr.hit = new Set();
         pr.hit.add(e);
-        if (pr.hit.size >= pr.pierce) pr.life = 0;
-      } else pr.life = 0;
+        if (pr.hit.size >= pr.pierce) { pr.life = 0; pr._pearlSpent = true; }
+      } else { pr.life = 0; pr._pearlSpent = true; }
       const heroImpact=addHeroImpact(game,e,{color:pr.color,dir:Math.sign(pr.vx),tier:dmg>=40?3:1});
       punch(e.x, e.y, pr.color, 1, !heroImpact); addPlayerXp(game.player, game.roomDef?.kiloEncounterVersion?1:3);
       game.nums.add(e.x, e.y, "" + dmg, "#ffe66a", dmg >= 40);
@@ -3254,6 +3256,10 @@ if (pr.owner === "player") {
     if (game.player.invuln <= 0) hurtPlayer(pr.dmg, "-" + Math.round(pr.dmg));
     pr.life = 0;
   }
+}
+if (pr.pearlSeed && pr.anchorOnExpire && pr.life <= 0 && !pr._pearlSpent && game.player?.id === "nacar" && !game.player.dead) {
+  registerPearls(game, game.player, { type: "anchor", x: pr.x + pr.w / 2, y: pr.y + pr.h / 2 });
+  pr._pearlSpent = true;
 }
 }
 compactLiveList(game.projectiles);
@@ -3576,6 +3582,7 @@ Passives.draw(ctx, game, t);
 const peerCombatFresh=onlineCoop.hasFreshCombat(game);
 if(game.onlineAdventure&&game.coopAuthority===false&&game.roomId==='w1-final')for(const shot of game.coopFinalShots||[])if(shot.life>0)drawGauntletProjectile(ctx,shot,game.cam,t,game.reduceMotion||reduceMotion);
 for (const pr of game.projectiles) if ((!peerCombatFresh || pr.owner === "player") && visibleForRender(pr,game.cam,viewportW,viewportH)) {if(!drawGauntletProjectile(ctx,pr,game.cam,t,game.reduceMotion||reduceMotion)&&!drawClaroProjectile(ctx,pr,game.cam))drawProjectile(ctx, pr, game.cam, t);}
+drawPearls(ctx, game, game.cam, t);
 for (const b of game.bolts) if (visibleForRender(b,game.cam,viewportW,viewportH)) drawBolt(ctx, b, game.cam, t);
 for (const s of game.slashes || []) drawSlash(ctx, s, game.cam);
 onlineCoop.render(ctx, game, t);
@@ -3707,6 +3714,14 @@ ctx.globalAlpha = Math.min(1, u * 2);
 ctx.fillText(game.ult.name || "", viewW / 2, Math.max(105,viewH*.15));
 ctx.restore();
 }
+if (game._nacarDarken && t < game._nacarDarken.until) {
+  const left = game._nacarDarken.until - t;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, game._nacarDarken.alpha * Math.min(1, left / Math.max(1, game._nacarDarken.total * 0.5)));
+  ctx.fillStyle = "#04101f";
+  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.restore();
+}
 if (game.flash > 0) {
 const fa = (reduceMotion ? Math.min(game.flash, 5) : game.flash) / 20;
 if (game.flashColor && !game._portalFlash) {
@@ -3771,7 +3786,8 @@ const slots = (game.player.abilities || []).map((id, i) => ({ id, need: [0, 1, 2
 slots.push(...[4,5].map(index=>({id:extraAbility(game.player.id,index).id,need:POWER_LEVELS[index],index})));
 slots.push({ id: "supreme", need: 0, supreme: true, index:3 });
 const stitchHud = game.player.id==="stitcho" ? '<div class="ability-slot stitch-slot" data-stitch="1" role="status" aria-live="polite" style="--abil:#62f3ff" title="Costura de caos: alterna J K L"><span class="skill-icon">✂</span><span class="key">J→K→L</span><span class="name"><span class="stitch-label">COSTURA</span> <b class="stitch-pips">○○○</b></span></div>' : "";
-bar.innerHTML = stitchHud + slots.map((slot) => {
+const mareaHud = game.player.id==="nacar" ? nacarHudSlotHtml(game.player.evo) : "";
+bar.innerHTML = stitchHud + mareaHud + slots.map((slot) => {
 const d = slot.supreme
   ? supremeOf(game.player.id)
   : slot.index>3?extraAbility(game.player.id,slot.index):abilityDef(slot.id, game.player.id);
@@ -3789,7 +3805,21 @@ slot, fill: slot.querySelector("i"), sec: slot.querySelector(".cd-sec")
 touchPowers = Array.from(document.querySelectorAll(".touch-btn.pw"));
 abilityBarKey = game.player.id + ":" + evo + ":" + (game.player.abilities || []).join(",")
  + ":" + game.player.uPartner;
-syncStitchHud();
+syncStitchHud();syncMareaHud();
+}
+// La Marea de perlas se actualiza en su sitio, espejo de la Costura (ohana-834).
+function syncMareaHud(){
+const slot=DOM.abilityBar?.querySelector(".marea-slot");
+if(!slot||!game.player)return;
+const hud=pearlHud(game.player._pearlField||{},(Number(game.t)||0)*16.7,game.player.evo);
+const key=hud.count+":"+(hud.ready?1:0)+":"+(hud.expiring?1:0);
+if(slot.dataset.count===key)return;
+slot.dataset.count=key;
+const pips=slot.querySelector(".marea-pips");
+if(pips)pips.textContent=hud.pips;
+slot.classList.toggle("marea-ready",hud.ready);
+slot.classList.toggle("marea-expiring",hud.expiring>0);
+slot.setAttribute("aria-label",hud.ariaLabel);
 }
 // La Costura se actualiza en su sitio: nunca reconstruye la barra (ohana-826).
 // Antes la clave de render llevaba _stitchCount y la de updateHUD no, así que
@@ -3906,7 +3936,7 @@ if (game.world1CollectHero) {
   album?.setAttribute("aria-expanded",String(!!game.world1CollectUI?.open));
 }
 const nextAbilityBarKey = p.id + ":" + (Number(p.evo) || 0) + ":" + (p.abilities || []).join(",") + ":" + p.uPartner;
-if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else syncStitchHud();
+if (abilityBarKey !== nextAbilityBarKey) renderAbilityBar(); else { syncStitchHud(); syncMareaHud(); }
 setText(DOM.hudName, p.name);
 const mk = markAt(p.id, p.evo);
 const mastery = masteryOf(p.id);
@@ -4141,7 +4171,7 @@ tickWorldSummon();
 if (!canAct()) return;
 updateCampaignExploration(game);
 updateKiloGrove(game);updateStitchoTrail(game,hurtPlayer);updateChispinTrail(game,hurtPlayer);updateMichiTrail(game,hurtPlayer);updateDragonTrail(game,hurtPlayer);updateDinoTrail(game,hurtPlayer);updateFritaTrail(game,hurtPlayer);updatePizzaTrail(game,hurtPlayer);updateYomiTrail(game,hurtPlayer);updateCuernoTrail(game,hurtPlayer);updateJungleLiving(game);
-updateQuimeraArena(game);updatePlayer();updateKiloA1(game);
+updateQuimeraArena(game);updatePlayer();tickPearls(game);updateKiloA1(game);
 updateRoomAlbum(game);updateHeroCollection(game);updateWorld1(game,hurtPlayer);if(game.roomDef?.world1)updateWorld1Collect(game);
 if(game.world1Boss&&game.roomId==="w1-final"){const ev=updateWorld1BossDirector(game);if(ev==="defeated")playWorld1Cine(game,"bossDefeat");}
 if(game.relicScene)return;

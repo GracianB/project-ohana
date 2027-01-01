@@ -47,7 +47,7 @@ test("install only downloads the core; the rest is cached on demand", () => {
   assert.doesNotMatch(sw, /const work=PRECACHE\.filter/);
 });
 
-test("dead modules are not in the offline core", () => {
+test("dead and lazy modules are not in the offline core", () => {
   const corePaths = new Set(core.map(pathOf).filter(Boolean));
   for (const path of [
     "systems/yomi-boss-v617.js",
@@ -57,7 +57,10 @@ test("dead modules are not in the offline core", () => {
     "systems/evo-cine/chispa-presentation.js",
     "characters/art/_template.js",
     "characters/art/redraw.js",
-    "characters/art/studio.js"
+    "characters/art/studio.js",
+    // ohana-834: módulos lazy de la oleada S de Nácar, fuera del núcleo.
+    "characters/nacar-revolution.js",
+    "worlds/nacar-seabed.js"
   ]) {
     assert.equal(corePaths.has(path), false, "dead module in core: " + path);
   }

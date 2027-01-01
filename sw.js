@@ -1,4 +1,4 @@
-const VERSION = "ohana-833";
+const VERSION = "ohana-834";
 const CACHE = "ohana-static-" + VERSION;
 const PRECACHE = [
   "./systems/quimera-observatory-battle-view.js?v=" + VERSION,
@@ -91,6 +91,7 @@ const PRECACHE = [
   "./compact-play.css?v=" + VERSION,
   "./systems/hoku-atlas.js?v=" + VERSION,
   "./characters/ia-revolution.js?v=" + VERSION,
+  "./characters/nacar-revolution.js?v=" + VERSION,
   "./characters/ia-voice.js?v=" + VERSION,
   "./engine/ia-audio.js?v=" + VERSION,
   "./systems/ia-kit.js?v=" + VERSION,
@@ -574,6 +575,8 @@ const PRECACHE = [
 // módulos opcionales se cachean bajo demanda en el fetch handler.
 const CORE_JS_EXCLUDED = new Set([
   "characters/ia-revolution.js", "characters/ia-voice.js", "engine/ia-audio.js", "systems/ia-kit.js", // IA revolucion: bajo demanda (ohana-833)
+  "characters/nacar-revolution.js", // Nácar revolución: bajo demanda (ohana-834)
+  "worlds/nacar-seabed.js", // arte de capítulo Nácar: bajo demanda, compensa la oleada S (ohana-834)
   "characters/art/redraw.js", // redraw 807 retirado en 823: sin importadores, fuera del núcleo (ohana-833)
   "characters/art/studio.js", // solo lo importa redraw.js: bajo demanda (ohana-833)
   "worlds/hero-worlds.js", // catálogo #388: bajo demanda
@@ -705,7 +708,7 @@ const PRECACHE_REVISIONS = {
   "systems/michi-adventure.js": "1a78a910a2336e49990192260d48c149caf9159a",
   "worlds/michi-adventure-art.js": "1636aabb4493316763af546204ad067449d27e2f",
   "engine/foes/michi-sanctuary-fauna.js": "29f7d4f1e736410ca703e9198a242e1b46a86812",
-  "characters/art/nacar.js": "eafa5c2808f90b1dd3aba57227206b6e9d046f14",
+  "characters/art/nacar.js": "0f63bfc32869a397848124bef7068301838754d1",
   "characters/art/yomi-lantern.js": "0617a522ab546b9cf623ceb4602468994e6b041b",
   "systems/quimera-pressure.js": "d2f92470f86f55dedb289b76d6130128894b6cdc",
   "systems/quimera-telegraphs.js": "977db755af2b14f971068228d5ba800d0ed5f90d",
@@ -746,6 +749,7 @@ const PRECACHE_REVISIONS = {
   "compact-play.css": "c926daf38945171ad3e814b39e34abd183a1f4cc",
   "systems/hoku-atlas.js": "1f884efdfde25d6c70d06aaeb5c1b4044a75a3dd",
   "characters/ia-revolution.js": "f23573e1ed3834ee9874b8d8eca004a169927266",
+  "characters/nacar-revolution.js": "14e8d8127a144fee57890deac822adb786ac3fd2",
   "characters/ia-voice.js": "d6d2b1b19f24e631b69e3b84753541b650ce996c",
   "engine/ia-audio.js": "cff9c61e3b0fb78940da4cffc6ff87439212b208",
   "systems/ia-kit.js": "e07e2cf3fec63ac48eb1596faa07afc08220e1cc",
@@ -802,7 +806,7 @@ const PRECACHE_REVISIONS = {
   "caprichos.css": "7d395b7b53c6b2ca31f553eb5c65d33a4126c916",
   "systems/field-guide.js": "733a89a4b205f1ec5fb56b3a7f1cf5a6161439b0",
   "worlds/living-realms.js": "eea31bae5af939c2e6b87eb1e3eb2c981d238bbe",
-  "versus.html": "c4a181bf9d8f733f7013e87f3e58cb5978fa6476",
+  "versus.html": "57ce12ec76106d21b74e2651adedc9fd74fafa83",
   "versus.css": "1342f8b77b943437a13eba326cb3d0f0dd948991",
   "multiplayer/versus-client.js": "1bc9f1f41d54ed74ca137e0e15f44b2cd41e1509",
   "multiplayer/match-rules-v604.js": "22e0ec2591bf777b323edbd5b854aae0fa10f6e1",
@@ -930,7 +934,7 @@ const PRECACHE_REVISIONS = {
   "systems/local-map.js": "0c11c9f43973e981505ea26899588a6654f22f07",
   "systems/finisher.js": "d9a753cd38abd7759ecd3dad9408ce815c108b4d",
   "systems/family-islands.js": "2cb7fa8e4cc3147c653a07c28614b14f5b30cb97",
-  "systems/hero-combos.js": "22db4743f1b53d23b7dde5fd9417cb55125ad452",
+  "systems/hero-combos.js": "285da80ef89926a48112bcbd97eef6224bd290dd",
   "systems/campaign-enemies.js": "ffb44ce1318be87dc3b47d469c6d512dff4acdde",
   "systems/jump-audit.js": "46702fd22db697bc7db4393296b3f5105ce7dac6",
   "systems/nest-arena.js": "fa87a72d0fe59d75c8efe505238fa52cc8bd0d73",
@@ -966,8 +970,8 @@ const PRECACHE_REVISIONS = {
   "systems/evo-cine/real-actor.js": "83631db7ee750595a45ca35200b8331198a7742d",
   "characters/cuerno-stagecraft.js": "ccf06814e5665398d3b608f0ec27724ba3209e3c",
   "systems/roster-navigation.js": "424d91e1dd30404a83119ceb13ebcbbccdcfb54a",
-  "characters/visual-size.js": "ca56fb8427c946c3d714cbc007de86ba2e236e3c",
-  "index.html": "8ae6d62ef805ff7778b426b2732b970bf8d3e0ce",
+  "characters/visual-size.js": "11294235cb9d4610d86cd5d3f7cd811de40923bf",
+  "index.html": "b3c23222302c5ce9d9db45b94349329a4149b7be",
   "multiplayer.html": "97e67651dfb5b7f07c06c39e254c859c87c2adbf",
   "multiplayer.css": "f42e0d36ae703d189fe41d5addba8fd1cca1d18d",
   "multiplayer.js": "a74b9e2ba3a3023e5ca715491afed74311963f9c",
@@ -979,7 +983,7 @@ const PRECACHE_REVISIONS = {
   "style.css": "be68061399e6acd87f1448c17a173dab33cd79e5",
   "title-stage.css": "bd2ba1822f424cb9b75b8f34f8a0d7bb477d3a38",
   "atrium-interact.css": "d7da49b1a7d2c0d5ac3bef25d5ba8fd79e86ea5b",
-  "hud.css": "0c129c9c0e7b146d3f901bcc59dea2b5361db634",
+  "hud.css": "53ee09e1222c6e497707012c170183b820252816",
   "evo.css": "132220ace77530b5c4e976e03f43addfef22d343",
   "ending.css": "8d067f8d5ac45bc28d0bdc8efc9f7517620b69bc",
   "intro.css": "381966d3992981d9fe065bb0ef827ddda9bc6c63",
@@ -993,9 +997,9 @@ const PRECACHE_REVISIONS = {
   "v100-2.css": "f17852938ed2e501b6208cfe46bdda9f4ae41bdd",
   "v101-milestones.css": "580faa55039560a48a88844578ac30bbab5087c3",
   "v106-memory-museum.css": "ac809c9d0a468b6798968fc0a54bcee10d34cdc2",
-  "game.js": "529c5849aa1c118819034f8d6384c62d9069b9fc",
+  "game.js": "3d7195c90083c7ceaa1722719b0d2f0adc8a3a20",
   "systems/hero-melee.js": "7f20cd4fbb3b705d531cdadbac9637ee259ca0d5",
-  "systems/hero-specials.js": "ed5661b3eabcd118ebfac479950f712cf83f3dc1",
+  "systems/hero-specials.js": "f773e802921284081a6ffe6580cfa8bf32ccb575",
   "characters/art/redraw.js": "f214564245554d5cc02f06ce8032aaac527aed03",
   "characters/art/studio.js": "bb97a6635cc9189bd041163b8cee167275c4dd38",
   "characters/specials.js": "c3ea64878e268cfe3f066f3b5ecb951118a2dc5a",
@@ -1021,11 +1025,11 @@ const PRECACHE_REVISIONS = {
   "characters/costume.js": "ac0a620099244df844bee9cddac6c68149a0a960",
   "characters/definitive.js": "de08a60a9ae7198707cb68f557a6d7be15b2ea3a",
   "characters/look.js": "f9e1d610ba74bec6823cc8fcc093d3b2875f7c07",
-  "characters/rig.js": "cd9ac34fad417f787cce99039123caacc42678d9",
+  "characters/rig.js": "99b92f6731cee2e4a84f73da11d72e6aaa3741b0",
   "characters/roster.js": "0ed99579919c7df6cbb668e932981b56c30a3029",
   "characters/signature.js": "b7d830ace9aa71aebcbfdcf851bcdfd73d465c34",
   "characters/sprites.js": "3c1785be5f0da46f16d277ca56091fa35f6f764a",
-  "engine/audio.js": "eabaabbef09c841f3afbcbf4728c009fd08ccc28",
+  "engine/audio.js": "f4d42103a09aec868f3faa45d36aa9f5c3331d08",
   "engine/boss-art.js": "c3e1c244e70cd95197aaffc173683961b373b899",
   "engine/clock.js": "106823291b4a2ee05eaab098704322207ef26e2e",
   "engine/collide.js": "297d1ffc91157d6126fc6f95624b909010f2e3d9",
@@ -1057,16 +1061,16 @@ const PRECACHE_REVISIONS = {
   "engine/foes.js": "250d28a48300ca924fb7da7edf12674a5798bd6c",
   "engine/input.js": "7acfab4e704ada18daadb9e049be4ded5330e0cf",
   "engine/platform-drop.js": "ec1f2a91aa47bfeba0b387d560bf736a1217bd84",
-  "engine/music.js": "378371c4d659151a2abffbebe86b1cc3635933cc",
+  "engine/music.js": "1a47ce77992909b0381893544bce90df41242333",
   "engine/particles.js": "f9846627187b481a8716480f388539b7257560e8",
   "systems/atrium-interact.js": "866c92d53da9dd65c4b4181552d5b5f556847ab1",
-  "systems/abilities.js": "121fc6adacb533264d6f0d89dc95c8f7e1196bfc",
+  "systems/abilities.js": "0d09506a143d3a9f406c3c0e05bef9ae351633d9",
   "systems/u-field-targeting.js": "9a90034059647cd7b8f9c4b0c08a500344513c9c",
   "systems/family-duets.js": "ecf3e92b4c34fceeecea315cb609da403128b0f8",
   "systems/u-partners.js": "c779247588981d47fa6f8c36c810fa75c8c3428a",
   "systems/u-duet-chemistry.js": "72adf278950ce7e09e85e25cd6e61dcc8bcef70c",
   "systems/u-duet-direction-v315.js": "eff48353135eb709278e04fa98fec5bebefa57b4",
-  "systems/ability-catalog.js": "77ccfe37e7af9fd7cc88997a24498047c4d20f1c",
+  "systems/ability-catalog.js": "89a6a3c4dfa2eafd4c8a42a655343356ebbe5fc0",
   "systems/boss-fall-scene.js": "fd1eb014e509495a167dbcffc49261351df950e8",
   "systems/dragon-trial.js": "60c9f165f8057b3a48c67a0f0a0f0a01b33a4b7f",
   "systems/canvas-gradient-cache.js": "a33dd6799c3dff42fc484c16a4aff51b6ec31072",
