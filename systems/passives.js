@@ -11,7 +11,7 @@
 // ============================================================================
 import { sfx } from "../engine/audio.js";
 import { setPlayerHealth } from "./mutations.js";
-import { abilityPreMove, updateAbilityFx, drawAbilityFx, clearAbilityFx, hitEnemy, registerDinoEcho } from "./abilities.js";
+import { abilityPreMove, updateAbilityFx, drawAbilityFx, clearAbilityFx, hitEnemy, registerDinoEcho, gainSal, salHurt } from "./abilities.js";
 import { updateHeroMastery, afterMoveHeroMastery, onDinoPoundImpact, masteryHurt, onMasteryRoom, drawHeroMastery } from "./hero-mastery.js";
 
 const TAU = Math.PI * 2;
@@ -36,7 +36,7 @@ function reset(p) {
   sparks.length = 0;
   rings.length = 0;
   if (!p) return;
-  p._move = null; p._gliding = false; p._pound = false; p._slideT = 0; p._runT = 0; p._climbT = 0; p._stitchoZipT = 0; p._bounceT = 0; p._puntT = 0;
+  p._move = null; p._gliding = false; p._pound = false; p._slideT = 0; p._sal = null; p._salSlideHits = 0; p._runT = 0; p._climbT = 0; p._stitchoZipT = 0; p._bounceT = 0; p._puntT = 0;
 }
 
 // Pared trepable: lado de una plataforma (también ligeramente por debajo de un
@@ -195,6 +195,7 @@ export const Passives = {
         sfx("slide");
         p._slideDir = p.facing;
         p._slideId = (p._slideId || 0) + 1;
+        p._salSlideHits = 0; // ohana-840: tope 3 enemigos por derrape
         game.fx.emit(cx(p), p.y + p.h, { color: "#ffe8a0", count: 8, size: 3, speed: 2.4, up: 0.6 });
       }
       if (p._slideT > 0) {
@@ -207,6 +208,8 @@ export const Passives = {
         if ((input.t % 2) === 0) game.fx.emit(cx(p) - p._slideDir * p.w * 0.5, p.y + p.h, { color: "#e8d8a8", count: 2, size: 2.5, up: 0.8, speed: 1.4, life: 14 });
         if (p._slideT === 0) p._slideCd = 18;
       }
+      // ohana-840 · Punto de sal: correr carga +1/90 px sobre el 50 % de velocidad
+      if (p.grounded && Math.abs(p.vx) > 0) gainSal(game, p, { kind: "run", px: Math.abs(p.vx), speedK: Math.abs(p.vx) / Math.max(3, p.speed * 1.18) });
     } else if (id === "punta") {
       // A trail of one soft pearl follows the highest innate jump.
       if(!p.grounded && (Number(input.t)||0)%8===0){
@@ -263,6 +266,7 @@ export const Passives = {
       for (const e of game.enemies) {
         if (!canHit(e) || !aabb(box, e) || e._slideHit === p._slideId) continue;
         e._slideHit = p._slideId;
+        if ((p._salSlideHits || 0) < 3) { p._salSlideHits = (p._salSlideHits || 0) + 1; gainSal(game, p, { kind: "slideHit", enemies: 1 }); } // ohana-840: +12/enemigo
         hitEnemy(game, e, (16 + evo * 3) * pw(p), { kx: p._slideDir * 10, ky: -8, stun: 30, color: "#ffd36a" });
       }
     }
@@ -331,6 +335,7 @@ export const Passives = {
   onHurt(game, amount) {
     const p = game.player;
     if (p && p._armorT > 0) return 0;
+    if (p?.id === "frita" && amount > 0) salHurt(game, p); // ohana-840: −25 o −1 s de ventana
     return masteryHurt(game, amount);
   },
 

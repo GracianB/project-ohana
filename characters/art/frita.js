@@ -528,7 +528,7 @@ if (st === "run" && pose.move !== "slide") {
   P.armF = { ang: Math.max(-0.3, -s * 1.1), bend: 4 + Math.max(0, s) * 2 };
   P.armB = { ang: Math.min(0.5, s * 1.1), bend: -4 };
   P.mouth = "open";
-  P.capeFlow = 20 + pose.speed * 12;
+  P.capeFlow = 20 + pose.speed * 12 + (pose.fritaBoost?.capeFlow || 0) * 14; // ohana-840
   P.capeWind = 0.8;
 } else if (st === "jump") {
   P.bend = -0.55 + pose.bounce * 0.2;
@@ -654,7 +654,7 @@ if (st === "run" && pose.move !== "slide") {
 }
 
 if (st === "idle" && pose.flourish > 0) {
-  const k = pose.flourish, n = (pose.flourishN || 0) % 4;
+  const k = pose.flourish, n = (pose.flourishN || 0) % 6; // ohana-840: ciclo de 6, ≤1,2 s
   const b = Math.sin(k * Math.PI);
   if (n === 0) {
     const d = seg(k, 0.05, 0.4) * (1 - seg(k, 0.6, 0.9)) * dipInfo(f, F).d;
@@ -676,6 +676,17 @@ if (st === "idle" && pose.flourish > 0) {
     P.armF = { ang: 1.4 + Math.sin(k * TAU * 2) * 0.2, bend: 3 };
     P.item = "spin"; P.spin = k * TAU * 3;
     P.mood = "happy"; P.mouth = "smile";
+  } else if (n === 4) {
+    // ohana-840 · siesta en el cartón: se acurruca, capa de manta, ojos cerrados
+    P.cup = b; P.a0 = 0.35 * b; P.bend = 0.55 * b; P.wig = 0.1 * b; P.lift = 2 * b;
+    P.armF = { ang: 0.2 * b, bend: 3 }; P.armB = { ang: -0.2 * b, bend: -3 };
+    P.capeFlow = 4; P.mood = "closed"; P.mouth = "smile";
+  } else if (n === 5) {
+    // ohana-840 · «ven, que te frío»: señala, pecho fuera, salero en alto
+    P.bend = -0.25 * b; P.wig = -0.12 * b; P.flex = b;
+    P.armF = { ang: 1.55 * b, bend: 1 }; P.armB = { ang: -0.9 * b, bend: -4 };
+    P.legF = [0.35 * b, 2]; P.legB = [-0.35 * b, -2];
+    P.item = "salt"; P.mood = "angry"; P.mouth = "grin";
   } else {
     // cuarta microescena: lanza una pizca de sal, falla y la atrapa al vuelo
     const throwK = seg(k, 0.08, 0.31), catchK = seg(k, 0.58, 0.85);

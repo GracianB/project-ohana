@@ -25,6 +25,7 @@ import {startStitchoDuet,updateStitchoDuet,drawStitchoDuet} from './stitcho-duet
 import {momentCast,updateMoments,drawMoments} from './stitcho-cuerno-play.js';
 import {nextStitch} from '../characters/stitcho-revolution.js';
 import {nextDinoEcho} from '../characters/dino-revolution.js';
+import {nextSal,salEmpowers} from '../characters/frita-revolution.js';
 import {nextOverload,applyChispaMark,consumeChispaMark,markStacksAt,overloadDetonationPlan} from '../characters/chispin-revolution.js';
 import {nextVigilia,createVigilia} from '../characters/yomi-revolution.js';
 import {nextPearlField,planBubble,planSharedTide,nacarKitNumbers,PEARL_LIGHT_R,PEARL_WARN_MS,PEARL_LIFE_MS} from '../characters/nacar-revolution.js';
@@ -223,6 +224,7 @@ if(index===3&&p.uSurprise){p.uPartner=rollUPartner(p.id,game.uRandom||Math.rando
 const bondGain=gainUExp(p,index);
 if(bondGain){try{persistUBonds(globalThis.localStorage,p.id,p.uBonds);}catch{}}
 
+if(p.id==="frita"&&index<3){const r=salEmpowers(p._sal,["J","K","L"][index]);p._sal=r.state;p._salBoost=r.empowered?["J","K","L"][index]:null;} // ohana-840
 if (index > 3) castEvolutionAttack(game,index);
 else if (index === 3) castSupreme(game, p, flow);
 else if (!cuernoKey) fn(game, p, evo);
@@ -230,6 +232,7 @@ if (index < 3) {
 juiceSpecial(game, p, index);
 applySpecialEvolution(game, p, index, evo);
 }
+p._salBoost=null;
 game.onHeroAbility?.(p,index);
 if (signatureLink) game._combatFlow = { ...game._combatFlow, signature: signatureLink.name };
 
@@ -704,6 +707,7 @@ clearAbilityFx();
 return;
 }
 syncState(p);
+if(p.id==='frita'&&p._sal)gainSal(game,p,{kind:'tick',dtMs:16.7,still:!!p.grounded&&Math.abs(p.vx||0)<0.5}); // ohana-840
 if ((p._flowT || 0) > 0) p._flowT--;
 if ((p._flowPowerT || 0) > 0) p._flowPowerT--;
 else p._flowPower = 1;
@@ -1323,6 +1327,23 @@ export function registerDinoEcho(g,p,action){
   return r.empowered;
 }
 
+// ohana-840 · Punto de sal (Frita): solo el movimiento carga el salero
+// (correr/derrape/géiser/corrección/pizca); impacto J y charco K no cargan.
+export function gainSal(g,p,event){
+  if(!g||!p||p.id!=="frita"||p.dead)return null;
+  const r=nextSal(p._sal||{},event,(Number(g.t)||0)*16.7);
+  p._sal=r;
+  if(r.justActivated){
+    armor(p,12); // 200 ms de invulnerabilidad de entrada
+    g.nums?.add?.(cx(p),p.y-56,r.line||"¡PUNTO DE SAL!","#ffcf3a",true);
+    g.fx?.emit?.(cx(p),cy(p),{color:"#ffd23a",count:18,size:3.5,up:1.6,star:true});
+    g.fx?.emit?.(cx(p),cy(p),{color:"#2c4aa6",count:10,size:3,up:1.2,star:true});
+    g.shake=Math.min(14,(g.shake||0)+4);
+  }
+  return r;
+}
+export function salHurt(g,p){ return gainSal(g,p,{kind:"hurt"}); }
+
 // ohana-837 · Sobrecarga de Chispín: espejo de la Costura. Alternar J/K/L
 // sin repetir carga; a la tercera, potenciada + detonación de los marcados
 // previos (snapshot: conservan 1 stack). Sin save ni coop, como la Costura.
@@ -1783,13 +1804,15 @@ quake(g, p, evo) {
 },
 salt(g, p, evo) {
 const h = hand(p);
-const n = 5 + (evo >= 2 ? 2 : 0) + (evo >= 4 ? 2 : 0);
+const boost = p._salBoost === "J"; // ohana-840: +2 granos y corroe escudos
+if (boost) p._salCast = (p._salCast || 0) + 1;
+const n = 5 + (evo >= 2 ? 2 : 0) + (evo >= 4 ? 2 : 0) + (boost ? 2 : 0);
 for (let i = 0; i < n; i++) {
   const a = (i / (n - 1) - 0.5) * 0.8 + (gameRand(g) - 0.5) * 0.08;
   const sp = 10 + gameRand(g) * 3;
   pushRuntime(g.projectiles, {
     x: h.x - 4, y: h.y - 4, vx: Math.cos(a) * sp * p.facing, vy: Math.sin(a) * sp,
-    w: 8, h: 8, life: 14 + (gameRand(g) * 5 | 0), dmg: 6, color: "#fff8e0", shape: "salt", spin: true, rot: gameRand(g) * 6, owner: "player", trail: false,
+    w: 8, h: 8, life: 14 + (gameRand(g) * 5 | 0), dmg: 6, color: boost ? "#ffd23a" : "#fff8e0", shape: "salt", spin: true, rot: gameRand(g) * 6, owner: "player", trail: boost, _salCorrode: boost, _salCast: p._salCast || 0,
   }, MAX_RUNTIME_PROJECTILES);
 }
 add({ kind: "muzzle", life: 8, color: "#fff3c0" });
@@ -1797,16 +1820,18 @@ p.vx -= p.facing * 2.5;
 },
 ketchup(g, p, evo) {
 const h = hand(p);
-add({ kind: "blob", x: h.x, y: h.y, vx: (6 + evo * 0.4) * p.facing, vy: -6, r: 8 + evo, life: 120, w: 90 + evo * 16, plife: 240 + evo * 30, dmg: 4 * pw(p) });
+const boost = p._salBoost === "K"; // ohana-840: ancho ×1,40, tick 6, freno ×0,45
+add({ kind: "blob", x: h.x, y: h.y, vx: (6 + evo * 0.4) * p.facing, vy: -6, r: 8 + evo, life: 120, w: (90 + evo * 16) * (boost ? 1.4 : 1), plife: 240 + evo * 30, dmg: (boost ? 6 : 4) * pw(p), slow: boost ? 0.45 : 0.6 });
 boom(g, h.x, h.y, "#e23b3b", 6);
 },
 fryer(g, p, evo) {
-const n = 4 + evo;
+const boost = p._salBoost === "L"; // ohana-840: +1 columna, aviso 133 ms
+const n = 4 + evo + (boost ? 1 : 0);
 for (let i = 0; i < n; i++) {
   const x = cx(p) + p.facing * (70 + i * 62);
   const top = groundNear(g, x, p.y + p.h, 140);
   if (top === null) continue;
-  add({ kind: "geyser", x, y: top, delay: i * 6, warn: 12, up: 24, H: 150 + evo * 15, hit: new Set(), dmg: (30 + evo * 3) * pw(p) });
+  add({ kind: "geyser", x, y: top, delay: i * 6, warn: boost ? 8 : 12, up: 24, H: 150 + evo * 15, hit: new Set(), dmg: (30 + evo * 3) * pw(p) });
 }
 g.shake = Math.min(18, (g.shake || 0) + 3);
 },
@@ -2640,7 +2665,7 @@ if (top === null) {
   }
 }
 if (top !== null) {
-  add({ kind: "puddle", x: f.x, y: top, w: f.w, life: f.plife, max: f.plife, dmg: f.dmg, grow: 0 });
+  add({ kind: "puddle", x: f.x, y: top, w: f.w, life: f.plife, max: f.plife, dmg: f.dmg, grow: 0, slow: f.slow });
   boom(g, f.x, top, "#e23b3b", 10, { up: 1.6 });
   return false;
 }
@@ -2655,7 +2680,7 @@ for (const e of g.enemies) {
   if (!canHit(e)) continue;
   if (cx(e) + e.w / 2 < f.x - half || cx(e) - e.w / 2 > f.x + half) continue;
   if (Math.abs(e.y + e.h - f.y) > 16) continue;
-  if (!e.boss) { e.stun = Math.max(e.stun || 0, 7); e.vx *= 0.6; }
+  if (!e.boss) { e.stun = Math.max(e.stun || 0, 7); e.vx *= f.slow ?? 0.6; }
   if ((e._puddleT || 0) <= g.t) {
     e._puddleT = g.t + 20;
     hitEnemy(g, e, f.dmg, { stun: 8, color: "#ff6a6a", xp: 0, shake: 0, parts: 3 });

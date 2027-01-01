@@ -68,6 +68,7 @@ export function isDuetProtected(p,t){
 export const FLOURISH_TIMING = Object.freeze({
   stitcho: Object.freeze({ need: 70, dur: 110 }),
   dino: Object.freeze({ need: 60, dur: 66 }),
+  frita: Object.freeze({ need: 66, dur: 72 }), // ohana-840: gesto ≤1,2 s, ciclo de 6
   nacar: Object.freeze({ need: n => (n === 0 ? 54 : 210), dur: n => (n % 2 === 0 ? 66 : 144) }),
 });
 export function computePose(p, t, opts = {}) {
